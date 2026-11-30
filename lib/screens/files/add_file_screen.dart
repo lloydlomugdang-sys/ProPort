@@ -15,6 +15,7 @@ import '../../services/document_picker.dart';
 import '../../services/document_scope.dart';
 import '../../services/document_service.dart';
 import '../../widgets/grad_app_bar.dart';
+import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/primary_button.dart';
 import 'batch_review_screen.dart';
 import 'compiled_review_screen.dart';
@@ -1011,137 +1012,211 @@ class _AddFileScreenState extends State<AddFileScreen>
         .map((category) => category.name)
         .toList();
     final folderOptions = _folderOptions(service.categories);
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const GradBackAppBar(title: 'Add a File'),
-      body: FadeTransition(
-        opacity: _fadeAnim,
-        child: SlideTransition(
-          position: _slideAnim,
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Section 1: Upload ─────────────────────────────
-                Text('1. Upload file', style: AppTextStyles.h4),
-                const SizedBox(height: 10),
-                UploadCard(
-                  // Replacing pages within the explicit one-document workflow
-                  // keeps that intent; ordinary selection always opens review.
-                  onTap: () =>
-                      _onUploadTap(oneDocument: _pickedFiles.isNotEmpty),
-                  fileName: _pickedFiles.isEmpty
-                      ? null
-                      : _pickedFiles.length == 1
-                      ? _pickedFiles.first.name
-                      : '${_pickedFiles.first.name} (+${_pickedFiles.length - 1} pages)',
-                  pageCount: _pickedFiles.length,
-                ),
-                TextButton.icon(
-                  onPressed: _isSubmitting
-                      ? null
-                      : () => _onUploadTap(oneDocument: true),
-                  icon: const Icon(Icons.collections_rounded),
-                  label: const Text('Add pages to one document'),
-                ),
-
-                if (_pickedFiles.isEmpty) ...[
+    return UnsavedChangesGuard(
+      hasChanges: _hasUnsavedInput,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: const GradBackAppBar(title: 'Add a File'),
+        body: FadeTransition(
+          opacity: _fadeAnim,
+          child: SlideTransition(
+            position: _slideAnim,
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ── Section 1: Upload ─────────────────────────────
+                  Text('1. Upload file', style: AppTextStyles.h4),
                   const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _onCameraCaptureTap,
-                          icon: const Icon(Icons.camera_alt_rounded, size: 18),
-                          label: Text(
-                            'Scan Camera',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppColors.primary,
-                            side: const BorderSide(
-                              color: AppColors.primary,
-                              width: 1.2,
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _onPickCompiledPortfolioTap,
-                          icon: const Icon(Icons.splitscreen_rounded, size: 18),
-                          label: Text(
-                            'Split Portfolio',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppColors.primary,
-                            side: const BorderSide(
-                              color: AppColors.primary,
-                              width: 1.2,
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  UploadCard(
+                    // Replacing pages within the explicit one-document workflow
+                    // keeps that intent; ordinary selection always opens review.
+                    onTap: () =>
+                        _onUploadTap(oneDocument: _pickedFiles.isNotEmpty),
+                    fileName: _pickedFiles.isEmpty
+                        ? null
+                        : _pickedFiles.length == 1
+                        ? _pickedFiles.first.name
+                        : '${_pickedFiles.first.name} (+${_pickedFiles.length - 1} pages)',
+                    pageCount: _pickedFiles.length,
                   ),
-                ],
+                  TextButton.icon(
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => _onUploadTap(oneDocument: true),
+                    icon: const Icon(Icons.collections_rounded),
+                    label: const Text('Add pages to one document'),
+                  ),
 
-                if (_pickedFiles.length == 1 &&
-                    _pickedFiles.first.mimeType == 'application/pdf') ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
+                  if (_pickedFiles.isEmpty) ...[
+                    const SizedBox(height: 10),
+                    Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.auto_awesome,
-                            size: 20,
-                            color: AppColors.primary,
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _onCameraCaptureTap,
+                            icon: const Icon(
+                              Icons.camera_alt_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              'Scan Camera',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: AppColors.primary,
+                              side: const BorderSide(
+                                color: AppColors.primary,
+                                width: 1.2,
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 10),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: OutlinedButton.icon(
+                            onPressed: _onPickCompiledPortfolioTap,
+                            icon: const Icon(
+                              Icons.splitscreen_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              'Split Portfolio',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: AppColors.primary,
+                              side: const BorderSide(
+                                color: AppColors.primary,
+                                width: 1.2,
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+
+                  if (_pickedFiles.length == 1 &&
+                      _pickedFiles.first.mimeType == 'application/pdf') ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.auto_awesome,
+                              size: 20,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Compiled Portfolio?',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  'Auto-separate individual documents in this PDF',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ElevatedButton(
+                            onPressed: _isSuggesting || _isSubmitting
+                                ? null
+                                : () => _startCompiledSeparation(
+                                    _pickedFiles.first,
+                                  ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            child: Text(
+                              'Separate',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  if (_pickedFiles.isNotEmpty &&
+                      !_pickedFiles.any(
+                        (f) => f.mimeType == 'application/pdf',
+                      )) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Compiled Portfolio?',
+                                'Document Pages (${_pickedFiles.length})',
                                 style: GoogleFonts.poppins(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -1149,7 +1224,7 @@ class _AddFileScreenState extends State<AddFileScreen>
                                 ),
                               ),
                               Text(
-                                'Auto-separate individual documents in this PDF',
+                                'Max 10 pages',
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
                                   color: AppColors.textMuted,
@@ -1157,367 +1232,311 @@ class _AddFileScreenState extends State<AddFileScreen>
                               ),
                             ],
                           ),
-                        ),
-                        ElevatedButton(
-                          onPressed: _isSuggesting || _isSubmitting
-                              ? null
-                              : () => _startCompiledSeparation(
-                                  _pickedFiles.first,
-                                ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          child: Text(
-                            'Separate',
+                          const SizedBox(height: 4),
+                          Text(
+                            'Pages will be saved together as one document.',
                             style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 11,
+                              color: AppColors.textMuted,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-
-                if (_pickedFiles.isNotEmpty &&
-                    !_pickedFiles.any(
-                      (f) => f.mimeType == 'application/pdf',
-                    )) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.cardBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Document Pages (${_pickedFiles.length})',
-                              style: GoogleFonts.poppins(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                          if (_pickedFiles.length > 1) ...[
+                            const SizedBox(height: 8),
+                            for (var i = 0; i < _pickedFiles.length; i++)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary.withValues(
+                                          alpha: 0.1,
+                                        ),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        'Page ${i + 1}',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _pickedFiles[i].name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 12,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    if (i > 0)
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.arrow_upward,
+                                          size: 16,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: () => _movePageUp(i),
+                                        tooltip: 'Move page up',
+                                      ),
+                                    if (i < _pickedFiles.length - 1)
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.arrow_downward,
+                                          size: 16,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: () => _movePageDown(i),
+                                        tooltip: 'Move page down',
+                                      ),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.close,
+                                        size: 16,
+                                        color: Colors.red,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () => _removePage(i),
+                                      tooltip: 'Remove page',
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            Text(
-                              'Max 10 pages',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                color: AppColors.textMuted,
+                          ],
+                          if (_pickedFiles.length < 10) ...[
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              key: const Key('add-pages-to-document-button'),
+                              onPressed: _onAddPageTap,
+                              icon: const Icon(
+                                Icons.add_photo_alternate_rounded,
+                                size: 16,
+                              ),
+                              label: Text(
+                                'Add pages to this document (${_pickedFiles.length}/10)',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.primary,
+                                side: const BorderSide(
+                                  color: AppColors.cardBorder,
+                                  width: 1.2,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Pages will be saved together as one document.',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                        if (_pickedFiles.length > 1) ...[
-                          const SizedBox(height: 8),
-                          for (var i = 0; i < _pickedFiles.length; i++)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary.withValues(
-                                        alpha: 0.1,
-                                      ),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      'Page ${i + 1}',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      _pickedFiles[i].name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 12,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  if (i > 0)
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.arrow_upward,
-                                        size: 16,
-                                      ),
-                                      visualDensity: VisualDensity.compact,
-                                      onPressed: () => _movePageUp(i),
-                                      tooltip: 'Move page up',
-                                    ),
-                                  if (i < _pickedFiles.length - 1)
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.arrow_downward,
-                                        size: 16,
-                                      ),
-                                      visualDensity: VisualDensity.compact,
-                                      onPressed: () => _movePageDown(i),
-                                      tooltip: 'Move page down',
-                                    ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.close,
-                                      size: 16,
-                                      color: Colors.red,
-                                    ),
-                                    visualDensity: VisualDensity.compact,
-                                    onPressed: () => _removePage(i),
-                                    tooltip: 'Remove page',
-                                  ),
-                                ],
-                              ),
-                            ),
                         ],
-                        if (_pickedFiles.length < 10) ...[
-                          const SizedBox(height: 8),
-                          OutlinedButton.icon(
-                            key: const Key('add-pages-to-document-button'),
-                            onPressed: _onAddPageTap,
-                            icon: const Icon(
-                              Icons.add_photo_alternate_rounded,
-                              size: 16,
-                            ),
-                            label: Text(
-                              'Add pages to this document (${_pickedFiles.length}/10)',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.primary,
-                              side: const BorderSide(
-                                color: AppColors.cardBorder,
-                                width: 1.2,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                            ),
+                      ),
+                    ),
+                  ],
+
+                  if (_pickedFiles.isNotEmpty) ...[
+                    if (_isSuggesting)
+                      const Row(
+                        children: [
+                          SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
                           ),
+                          SizedBox(width: 8),
+                          Text('Reading document...'),
                         ],
-                      ],
+                      ),
+                    if (_suggestionFailed ||
+                        (!_isSuggesting &&
+                            (_lastPreviewOcr?.hasFailedPages ?? false)))
+                      TextButton.icon(
+                        onPressed: _isSubmitting ? null : _suggestDetails,
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Retry automatic reading'),
+                      ),
+                    if (_suggestionMessage != null)
+                      Text(
+                        _suggestionMessage!,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    if (_suggestions != null &&
+                        !_suggestions!.isEmpty &&
+                        (!_suggestedByAi || _hasEditedAiSuggestion))
+                      TextButton(
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => _applySuggestions(replace: true),
+                        child: Text(
+                          _suggestedByAi
+                              ? 'Reapply AI suggestions'
+                              : 'Apply OCR suggestions',
+                        ),
+                      ),
+                  ],
+
+                  const SizedBox(height: 24),
+
+                  // ── Section 2: Details ────────────────────────────
+                  Text('2. Add Details', style: AppTextStyles.h4),
+                  const SizedBox(height: 12),
+
+                  // Content* dropdown
+                  _withError(
+                    _FormField.content,
+                    CustomDropdown(
+                      label: 'Content',
+                      hint: 'Select content',
+                      items: categoryNames,
+                      value: _selectedContent,
+                      required: true,
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedContent = val;
+                          _selectedFolder = null; // reset folder
+                          _clearFieldError(_FormField.content);
+                          _markManual(_OcrField.content);
+                          _markManual(_OcrField.folder);
+                        });
+                      },
                     ),
                   ),
-                ],
+                  const SizedBox(height: 14),
 
-                if (_pickedFiles.isNotEmpty) ...[
-                  if (_isSuggesting)
-                    const Row(
-                      children: [
-                        SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        SizedBox(width: 8),
-                        Text('Reading document...'),
-                      ],
-                    ),
-                  if (_suggestionFailed ||
-                      (!_isSuggesting &&
-                          (_lastPreviewOcr?.hasFailedPages ?? false)))
-                    TextButton.icon(
-                      onPressed: _isSubmitting ? null : _suggestDetails,
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Retry automatic reading'),
-                    ),
-                  if (_suggestionMessage != null)
-                    Text(
-                      _suggestionMessage!,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  if (_suggestions != null &&
-                      !_suggestions!.isEmpty &&
-                      (!_suggestedByAi || _hasEditedAiSuggestion))
-                    TextButton(
-                      onPressed: _isSubmitting
-                          ? null
-                          : () => _applySuggestions(replace: true),
-                      child: Text(
-                        _suggestedByAi
-                            ? 'Reapply AI suggestions'
-                            : 'Apply OCR suggestions',
-                      ),
-                    ),
-                ],
-
-                const SizedBox(height: 24),
-
-                // ── Section 2: Details ────────────────────────────
-                Text('2. Add Details', style: AppTextStyles.h4),
-                const SizedBox(height: 12),
-
-                // Content* dropdown
-                _withError(
-                  _FormField.content,
-                  CustomDropdown(
-                    label: 'Content',
-                    hint: 'Select content',
-                    items: categoryNames,
-                    value: _selectedContent,
-                    required: true,
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedContent = val;
-                        _selectedFolder = null; // reset folder
-                        _clearFieldError(_FormField.content);
-                        _markManual(_OcrField.content);
+                  // Folder* dropdown — options depend on content selection
+                  _withError(
+                    _FormField.folder,
+                    CustomDropdown(
+                      label: 'Folder',
+                      hint: 'Select a folder',
+                      items: folderOptions,
+                      value: _selectedFolder,
+                      required: true,
+                      enabled: _selectedContent != null,
+                      onChanged: (val) => setState(() {
+                        _selectedFolder = val;
+                        _clearFieldError(_FormField.folder);
                         _markManual(_OcrField.folder);
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // Folder* dropdown — options depend on content selection
-                _withError(
-                  _FormField.folder,
-                  CustomDropdown(
-                    label: 'Folder',
-                    hint: 'Select a folder',
-                    items: folderOptions,
-                    value: _selectedFolder,
-                    required: true,
-                    enabled: _selectedContent != null,
-                    onChanged: (val) => setState(() {
-                      _selectedFolder = val;
-                      _clearFieldError(_FormField.folder);
-                      _markManual(_OcrField.folder);
-                      // Keep the category that owns a manually selected folder.
-                      _markManual(_OcrField.content);
-                    }),
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // Title*
-                _withError(
-                  _FormField.title,
-                  _buildTextField(
-                    label: 'Title',
-                    hint: 'Enter title',
-                    controller: _titleCtrl,
-                    required: true,
-                    maxLength: 200,
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // Date*
-                _withError(
-                  _FormField.date,
-                  DatePickerField(
-                    label: 'Date',
-                    selectedDate: _selectedDate,
-                    required: true,
-                    onDateSelected: (d) => setState(() {
-                      _selectedDate = d;
-                      _clearFieldError(_FormField.date);
-                      _markManual(_OcrField.date);
-                    }),
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // Description (optional)
-                OptionalField(
-                  label: 'Description',
-                  hint: 'Enter description',
-                  controller: _descriptionCtrl,
-                  isEnabled: _descriptionEnabled,
-                  onToggle: () => setState(() {
-                    _descriptionEnabled = !_descriptionEnabled;
-                    _markManual(_OcrField.description);
-                  }),
-                ),
-                const SizedBox(height: 14),
-
-                if (_selectedFolder == 'Unofficial TOR with Reflections')
-                  ScholasticFields(
-                    value: _scholastic,
-                    enabled: !_isSubmitting,
-                    onChanged: (value) => setState(() {
-                      _scholastic = value;
-                      _clearFieldError(_FormField.reflection);
-                    }),
-                  ),
-                // A TOR requires reflection text unless inclusion is confirmed.
-                _withError(
-                  _FormField.reflection,
-                  OptionalField(
-                    label: 'Reflection',
-                    hint: 'Enter reflection',
-                    controller: _reflectionCtrl,
-                    isEnabled:
-                        _reflectionEnabled ||
-                        _selectedFolder == 'Unofficial TOR with Reflections',
-                    onToggle: () => setState(
-                      () => _reflectionEnabled = !_reflectionEnabled,
+                        // Keep the category that owns a manually selected folder.
+                        _markManual(_OcrField.content);
+                      }),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 14),
 
-                const SizedBox(height: 28),
+                  // Title*
+                  _withError(
+                    _FormField.title,
+                    _buildTextField(
+                      label: 'Title',
+                      hint: 'Enter title',
+                      controller: _titleCtrl,
+                      required: true,
+                      maxLength: 200,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
 
-                // ── Add File button ───────────────────────────────
-                PrimaryButton(
-                  label: 'Add File',
-                  icon: Icons.add_rounded,
-                  onPressed: _onAddFile,
-                  isLoading: _isSubmitting,
-                  height: 52,
-                ),
-              ],
+                  // Date*
+                  _withError(
+                    _FormField.date,
+                    DatePickerField(
+                      label: 'Date',
+                      selectedDate: _selectedDate,
+                      required: true,
+                      onDateSelected: (d) => setState(() {
+                        _selectedDate = d;
+                        _clearFieldError(_FormField.date);
+                        _markManual(_OcrField.date);
+                      }),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Description (optional)
+                  OptionalField(
+                    label: 'Description',
+                    hint: 'Enter description',
+                    controller: _descriptionCtrl,
+                    isEnabled: _descriptionEnabled,
+                    onToggle: () => setState(() {
+                      _descriptionEnabled = !_descriptionEnabled;
+                      _markManual(_OcrField.description);
+                    }),
+                  ),
+                  const SizedBox(height: 14),
+
+                  if (_selectedFolder == 'Unofficial TOR with Reflections')
+                    ScholasticFields(
+                      value: _scholastic,
+                      enabled: !_isSubmitting,
+                      onChanged: (value) => setState(() {
+                        _scholastic = value;
+                        _clearFieldError(_FormField.reflection);
+                      }),
+                    ),
+                  // A TOR requires reflection text unless inclusion is confirmed.
+                  _withError(
+                    _FormField.reflection,
+                    OptionalField(
+                      label: 'Reflection',
+                      hint: 'Enter reflection',
+                      controller: _reflectionCtrl,
+                      isEnabled:
+                          _reflectionEnabled ||
+                          _selectedFolder == 'Unofficial TOR with Reflections',
+                      onToggle: () => setState(
+                        () => _reflectionEnabled = !_reflectionEnabled,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 28),
+
+                  // ── Add File button ───────────────────────────────
+                  PrimaryButton(
+                    label: 'Add File',
+                    icon: Icons.add_rounded,
+                    onPressed: _onAddFile,
+                    isLoading: _isSubmitting,
+                    height: 52,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  bool _hasUnsavedInput() =>
+      !_isSubmitting &&
+      (_pickedFiles.isNotEmpty ||
+          _titleCtrl.text.trim().isNotEmpty ||
+          _descriptionCtrl.text.trim().isNotEmpty ||
+          _reflectionCtrl.text.trim().isNotEmpty);
 
   void _clearFieldError(_FormField field) {
     if (!_fieldErrors.containsKey(field)) return;

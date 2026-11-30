@@ -52,7 +52,8 @@ class GradAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading: leading,
       automaticallyImplyLeading: false,
       actions: actions,
-      bottom: bottom ??
+      bottom:
+          bottom ??
           PreferredSize(
             preferredSize: const Size.fromHeight(1),
             child: Container(
@@ -105,7 +106,7 @@ class GradBackAppBar extends StatelessWidget implements PreferredSizeWidget {
         tooltip: MaterialLocalizations.of(context).backButtonTooltip,
         icon: const Icon(Icons.arrow_back_ios_new, size: 18),
         color: fg,
-        onPressed: onBack ?? () => Navigator.of(context).pop(),
+        onPressed: onBack ?? () => Navigator.of(context).maybePop(),
       ),
       actions: actions,
       bottom: PreferredSize(

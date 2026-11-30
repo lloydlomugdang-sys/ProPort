@@ -7,6 +7,7 @@ import '../../constants/app_text_styles.dart';
 import '../../services/api_client.dart';
 import '../../services/portfolio_scope.dart';
 import '../../widgets/grad_app_bar.dart';
+import '../../widgets/unsaved_changes_guard.dart';
 import 'models/portfolio_models.dart';
 import 'models/portfolio_schedule.dart';
 import 'models/academic_term.dart';
@@ -250,6 +251,7 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
       final existing = widget.portfolio;
       if (existing != null) {
         await service.updatePortfolio(existing.id, info);
+        _edited.clear();
         if (mounted) Navigator.pop(context, true);
         return;
       }
@@ -259,6 +261,7 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
           ? await service.createPortfolio(info)
           : await service.updatePortfolio(created.id, info);
       _createdPortfolio = saved;
+      _edited.clear();
       if (!mounted) return;
       await Navigator.push<void>(
         context,
@@ -310,210 +313,216 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
   // ─── Build ────────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: GradBackAppBar(
-        title: widget.portfolio == null
-            ? 'Generate Portfolio'
-            : 'Edit Portfolio',
-      ),
-      body: FadeTransition(
-        opacity: _fadeAnim,
-        child: SlideTransition(
-          position: _slideAnim,
-          child: Column(
-            children: [
-              // Scrollable form content
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // ── Section label ──────────────────────────────
-                      Text('Title Page', style: AppTextStyles.h3),
-                      const SizedBox(height: 16),
+    return UnsavedChangesGuard(
+      hasChanges: () => _edited.isNotEmpty && !_isSaving,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: GradBackAppBar(
+          title: widget.portfolio == null
+              ? 'Generate Portfolio'
+              : 'Edit Portfolio',
+        ),
+        body: FadeTransition(
+          opacity: _fadeAnim,
+          child: SlideTransition(
+            position: _slideAnim,
+            child: Column(
+              children: [
+                // Scrollable form content
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // ── Section label ──────────────────────────────
+                        Text('Title Page', style: AppTextStyles.h3),
+                        const SizedBox(height: 16),
 
-                      // ── Full Name* ─────────────────────────────────
-                      PortfolioTextField(
-                        controller: _fullNameCtrl,
-                        key: _fieldKeys['fullName'],
-                        focusNode: _focusNodes['fullName'],
-                        errorText: _errors['fullName'],
-                        onChanged: (_) => setState(() {
-                          _edited.add('fullName');
-                          _errors.remove('fullName');
-                        }),
-                        label: 'Full Name',
-                        hint: 'Dela Cruz, John',
-                        required: true,
-                        keyboardType: TextInputType.name,
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 14),
+                        // ── Full Name* ─────────────────────────────────
+                        PortfolioTextField(
+                          controller: _fullNameCtrl,
+                          key: _fieldKeys['fullName'],
+                          focusNode: _focusNodes['fullName'],
+                          errorText: _errors['fullName'],
+                          onChanged: (_) => setState(() {
+                            _edited.add('fullName');
+                            _errors.remove('fullName');
+                          }),
+                          label: 'Full Name',
+                          hint: 'Dela Cruz, John',
+                          required: true,
+                          keyboardType: TextInputType.name,
+                          textInputAction: TextInputAction.next,
+                        ),
+                        const SizedBox(height: 14),
 
-                      // ── Year & Section* ────────────────────────────
-                      PortfolioTextField(
-                        controller: _yearSectionCtrl,
-                        key: _fieldKeys['yearAndSection'],
-                        focusNode: _focusNodes['yearAndSection'],
-                        errorText: _errors['yearAndSection'],
-                        onChanged: (_) => setState(() {
-                          _edited.add('yearAndSection');
-                          _errors.remove('yearAndSection');
-                        }),
-                        label: 'Year & Section',
-                        hint: 'e.g. 4BSIT-1',
-                        required: true,
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 14),
+                        // ── Year & Section* ────────────────────────────
+                        PortfolioTextField(
+                          controller: _yearSectionCtrl,
+                          key: _fieldKeys['yearAndSection'],
+                          focusNode: _focusNodes['yearAndSection'],
+                          errorText: _errors['yearAndSection'],
+                          onChanged: (_) => setState(() {
+                            _edited.add('yearAndSection');
+                            _errors.remove('yearAndSection');
+                          }),
+                          label: 'Year & Section',
+                          hint: 'e.g. 4BSIT-1',
+                          required: true,
+                          textInputAction: TextInputAction.next,
+                        ),
+                        const SizedBox(height: 14),
 
-                      // ── Schedule* ──────────────────────────────────
-                      PortfolioSchedulePicker(
-                        key: _fieldKeys['schedule'],
-                        day: _scheduleDay,
-                        startTime: _scheduleStartTime,
-                        endTime: _scheduleEndTime,
-                        legacyValue: _legacySchedule,
-                        onDayChanged: (value) => setState(() {
-                          _edited.add('schedule');
-                          _scheduleDay = value;
-                          _legacySchedule = null;
-                        }),
-                        onStartTimeChanged: (value) => setState(() {
-                          _edited.add('schedule');
-                          _scheduleStartTime = value;
-                          _legacySchedule = null;
-                        }),
-                        onEndTimeChanged: (value) => setState(() {
-                          _edited.add('schedule');
-                          _scheduleEndTime = value;
-                          _legacySchedule = null;
-                        }),
-                      ),
-                      if (_errors['schedule'] != null)
-                        Text(
-                          _errors['schedule']!,
-                          style: const TextStyle(
-                            color: AppColors.danger,
-                            fontSize: 12,
+                        // ── Schedule* ──────────────────────────────────
+                        PortfolioSchedulePicker(
+                          key: _fieldKeys['schedule'],
+                          day: _scheduleDay,
+                          startTime: _scheduleStartTime,
+                          endTime: _scheduleEndTime,
+                          legacyValue: _legacySchedule,
+                          onDayChanged: (value) => setState(() {
+                            _edited.add('schedule');
+                            _scheduleDay = value;
+                            _legacySchedule = null;
+                          }),
+                          onStartTimeChanged: (value) => setState(() {
+                            _edited.add('schedule');
+                            _scheduleStartTime = value;
+                            _legacySchedule = null;
+                          }),
+                          onEndTimeChanged: (value) => setState(() {
+                            _edited.add('schedule');
+                            _scheduleEndTime = value;
+                            _legacySchedule = null;
+                          }),
+                        ),
+                        if (_errors['schedule'] != null)
+                          Text(
+                            _errors['schedule']!,
+                            style: const TextStyle(
+                              color: AppColors.danger,
+                              fontSize: 12,
+                            ),
                           ),
+                        const SizedBox(height: 14),
+
+                        // ── Instructor's Name* ─────────────────────────
+                        PortfolioTextField(
+                          controller: _instructorCtrl,
+                          key: _fieldKeys['instructorName'],
+                          focusNode: _focusNodes['instructorName'],
+                          errorText: _errors['instructorName'],
+                          onChanged: (_) => setState(() {
+                            _edited.add('instructorName');
+                            _errors.remove('instructorName');
+                          }),
+                          label: "Instructor's Name",
+                          hint: 'First Name, Middle Initial, Last name',
+                          required: true,
+                          keyboardType: TextInputType.name,
+                          textInputAction: TextInputAction.next,
                         ),
-                      const SizedBox(height: 14),
+                        const SizedBox(height: 14),
 
-                      // ── Instructor's Name* ─────────────────────────
-                      PortfolioTextField(
-                        controller: _instructorCtrl,
-                        key: _fieldKeys['instructorName'],
-                        focusNode: _focusNodes['instructorName'],
-                        errorText: _errors['instructorName'],
-                        onChanged: (_) => setState(() {
-                          _edited.add('instructorName');
-                          _errors.remove('instructorName');
-                        }),
-                        label: "Instructor's Name",
-                        hint: 'First Name, Middle Initial, Last name',
-                        required: true,
-                        keyboardType: TextInputType.name,
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 14),
-
-                      // ── Course ─────────────────────────────────────
-                      PortfolioTextField(
-                        controller: _courseCtrl,
-                        key: _fieldKeys['course'],
-                        focusNode: _focusNodes['course'],
-                        errorText: _errors['course'],
-                        onChanged: (_) => setState(() {
-                          _edited.add('course');
-                          _errors.remove('course');
-                        }),
-                        required: true,
-                        label: 'Course',
-                        hint: 'Free Elective',
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 14),
-
-                      // ── Course Code ────────────────────────────────
-                      PortfolioTextField(
-                        controller: _courseCodeCtrl,
-                        key: _fieldKeys['courseCode'],
-                        focusNode: _focusNodes['courseCode'],
-                        errorText: _errors['courseCode'],
-                        onChanged: (_) => setState(() {
-                          _edited.add('courseCode');
-                          _errors.remove('courseCode');
-                        }),
-                        required: true,
-                        label: 'Course Code',
-                        hint: 'e.g. CCSFE4-18',
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 14),
-
-                      // ── Semester & Academic Year ───────────────────
-                      if (_legacyTerm != null)
-                        Text(
-                          'Previously saved: $_legacyTerm. Select a semester and academic year to update it.',
+                        // ── Course ─────────────────────────────────────
+                        PortfolioTextField(
+                          controller: _courseCtrl,
+                          key: _fieldKeys['course'],
+                          focusNode: _focusNodes['course'],
+                          errorText: _errors['course'],
+                          onChanged: (_) => setState(() {
+                            _edited.add('course');
+                            _errors.remove('course');
+                          }),
+                          required: true,
+                          label: 'Course',
+                          hint: 'Free Elective',
+                          textInputAction: TextInputAction.next,
                         ),
-                      DropdownButtonFormField<String>(
-                        key: ValueKey('portfolio-semester-$_semester'),
-                        initialValue: _semester,
-                        decoration: const InputDecoration(
-                          labelText: 'Semester',
+                        const SizedBox(height: 14),
+
+                        // ── Course Code ────────────────────────────────
+                        PortfolioTextField(
+                          controller: _courseCodeCtrl,
+                          key: _fieldKeys['courseCode'],
+                          focusNode: _focusNodes['courseCode'],
+                          errorText: _errors['courseCode'],
+                          onChanged: (_) => setState(() {
+                            _edited.add('courseCode');
+                            _errors.remove('courseCode');
+                          }),
+                          required: true,
+                          label: 'Course Code',
+                          hint: 'e.g. CCSFE4-18',
+                          textInputAction: TextInputAction.next,
                         ),
-                        items: [
-                          for (final value in AcademicTerm.semesters)
-                            DropdownMenuItem(value: value, child: Text(value)),
-                        ],
-                        onChanged: (value) => setState(() {
-                          _edited.add('semesterAndYear');
-                          _semester = value;
-                          _errors.remove('semesterAndYear');
-                        }),
-                      ),
-                      const SizedBox(height: 14),
-                      PortfolioTextField(
-                        controller: _semesterYearCtrl,
-                        key: _fieldKeys['semesterAndYear'],
-                        focusNode: _focusNodes['semesterAndYear'],
-                        errorText: _errors['semesterAndYear'],
-                        onChanged: (_) => setState(() {
-                          _edited.add('semesterAndYear');
-                          _errors.remove('semesterAndYear');
-                        }),
-                        required: true,
-                        label: 'Academic Year',
-                        hint: '2025-2026',
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _onNext(),
-                      ),
+                        const SizedBox(height: 14),
 
-                      const SizedBox(height: 28),
+                        // ── Semester & Academic Year ───────────────────
+                        if (_legacyTerm != null)
+                          Text(
+                            'Previously saved: $_legacyTerm. Select a semester and academic year to update it.',
+                          ),
+                        DropdownButtonFormField<String>(
+                          key: ValueKey('portfolio-semester-$_semester'),
+                          initialValue: _semester,
+                          decoration: const InputDecoration(
+                            labelText: 'Semester',
+                          ),
+                          items: [
+                            for (final value in AcademicTerm.semesters)
+                              DropdownMenuItem(
+                                value: value,
+                                child: Text(value),
+                              ),
+                          ],
+                          onChanged: (value) => setState(() {
+                            _edited.add('semesterAndYear');
+                            _semester = value;
+                            _errors.remove('semesterAndYear');
+                          }),
+                        ),
+                        const SizedBox(height: 14),
+                        PortfolioTextField(
+                          controller: _semesterYearCtrl,
+                          key: _fieldKeys['semesterAndYear'],
+                          focusNode: _focusNodes['semesterAndYear'],
+                          errorText: _errors['semesterAndYear'],
+                          onChanged: (_) => setState(() {
+                            _edited.add('semesterAndYear');
+                            _errors.remove('semesterAndYear');
+                          }),
+                          required: true,
+                          label: 'Academic Year',
+                          hint: '2025-2026',
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => _onNext(),
+                        ),
 
-                      // ── Next button ────────────────────────────────
-                      _NextButton(
-                        onPressed: _onNext,
-                        label: widget.portfolio == null
-                            ? 'Next'
-                            : 'Save Changes',
-                        isLoading: _isSaving,
-                      ),
-                    ],
+                        const SizedBox(height: 28),
+
+                        // ── Next button ────────────────────────────────
+                        _NextButton(
+                          onPressed: _onNext,
+                          label: widget.portfolio == null
+                              ? 'Next'
+                              : 'Save Changes',
+                          isLoading: _isSaving,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (widget.portfolio == null)
-                Container(
-                  color: AppColors.background,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: const StepIndicatorLight(currentStep: 1),
-                ),
-            ],
+                if (widget.portfolio == null)
+                  Container(
+                    color: AppColors.background,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: const StepIndicatorLight(currentStep: 1),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

@@ -9,6 +9,7 @@ import '../auth/widgets/auth_form_feedback.dart';
 import '../../services/auth_scope.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/grad_app_bar.dart';
+import '../../widgets/unsaved_changes_guard.dart';
 import 'models/user_profile_model.dart';
 import 'widgets/avatar_action_sheet.dart';
 import 'widgets/profile_avatar.dart';
@@ -32,6 +33,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   late String _school;
 
   bool _hasChanges = false;
+  // Only edits the student made; the auto-filled school does not count.
+  bool _hasUserEdits = false;
   bool _isSaving = false;
   bool _isAvatarLoading = false;
   bool _optionsRequested = false;
@@ -184,7 +187,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     setState(() {
       _firstName = result.$1;
       _lastName = result.$2;
-      _hasChanges = true;
+      _hasChanges = _hasUserEdits = true;
     });
   }
 
@@ -244,7 +247,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 if (selected == null) return;
                 setState(() {
                   onChanged(selected);
-                  _hasChanges = true;
+                  _hasChanges = _hasUserEdits = true;
                 });
               },
       ),
@@ -325,6 +328,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       setState(() {
         _isSaving = false;
         _hasChanges = false;
+        _hasUserEdits = false;
       });
       _showSnackBar('Profile updated successfully.');
       Navigator.pop(context);
@@ -368,145 +372,151 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: GradBackAppBar(
-        title: 'Profile',
-        actions: [
-          _isSaving
-              ? const Padding(
-                  padding: EdgeInsets.only(right: 16),
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.primary,
+    return UnsavedChangesGuard(
+      hasChanges: () => _hasUserEdits && _hasChanges && !_isSaving,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: GradBackAppBar(
+          title: 'Profile',
+          actions: [
+            _isSaving
+                ? const Padding(
+                    padding: EdgeInsets.only(right: 16),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.primary,
+                        ),
                       ),
                     ),
+                  )
+                : IconButton(
+                    icon: const Icon(
+                      Icons.edit_outlined,
+                      color: AppColors.primary,
+                      size: 22,
+                    ),
+                    onPressed: _onSave,
+                    tooltip: 'Save profile',
                   ),
-                )
-              : IconButton(
-                  icon: const Icon(
-                    Icons.edit_outlined,
-                    color: AppColors.primary,
-                    size: 22,
+          ],
+        ),
+        body: FadeTransition(
+          opacity: _fadeAnim,
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+            child: Column(
+              children: [
+                ProfileAvatar(
+                  size: 110,
+                  avatarBytes: auth.avatarBytes,
+                  initials: widget.profile.initials,
+                  showEditBadge: true,
+                  isLoading: _isAvatarLoading,
+                  onTap: () => _handleAvatarTap(auth),
+                ),
+                const SizedBox(height: 16),
+                GestureDetector(
+                  onTap: _editName,
+                  child: Text(
+                    _fullName,
+                    style: AppTextStyles.h2.copyWith(color: AppColors.primary),
+                    textAlign: TextAlign.center,
                   ),
-                  onPressed: _onSave,
-                  tooltip: 'Save profile',
                 ),
-        ],
-      ),
-      body: FadeTransition(
-        opacity: _fadeAnim,
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
-          child: Column(
-            children: [
-              ProfileAvatar(
-                size: 110,
-                avatarBytes: auth.avatarBytes,
-                initials: widget.profile.initials,
-                showEditBadge: true,
-                isLoading: _isAvatarLoading,
-                onTap: () => _handleAvatarTap(auth),
-              ),
-              const SizedBox(height: 16),
-              GestureDetector(
-                onTap: _editName,
-                child: Text(
-                  _fullName,
-                  style: AppTextStyles.h2.copyWith(color: AppColors.primary),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              const SizedBox(height: 28),
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.cardBorder),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    ProfileInfoRow(
-                      icon: Icons.email_outlined,
-                      value: widget.profile.email,
-                    ),
-                    _selection(
-                      label: 'Program',
-                      options: _options?.programs ?? [],
-                      value: _program,
-                      onChanged: (value) => _program = value,
-                    ),
-                    _selection(
-                      label: 'Year Level',
-                      options: _options?.yearLevels ?? [],
-                      value: _yearLevel,
-                      onChanged: (value) => _yearLevel = value,
-                    ),
-                    ProfileInfoRow(
-                      icon: Icons.account_balance_outlined,
-                      value: _school,
-                      isLast: true,
-                      isLocked: true,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 28),
-              if (_options == null && _optionsError == null)
-                const CircularProgressIndicator(),
-              if (_optionsError != null) ...[
-                Text(_optionsError!),
-                TextButton(onPressed: _loadOptions, child: const Text('Retry')),
-              ],
-              AuthRetryNotice(seconds: retrySeconds),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _isSaving || isRateLimited || _options == null
-                      ? null
-                      : _onSave,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                const SizedBox(height: 28),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.cardBorder),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
+                  child: Column(
+                    children: [
+                      ProfileInfoRow(
+                        icon: Icons.email_outlined,
+                        value: widget.profile.email,
+                      ),
+                      _selection(
+                        label: 'Program',
+                        options: _options?.programs ?? [],
+                        value: _program,
+                        onChanged: (value) => _program = value,
+                      ),
+                      _selection(
+                        label: 'Year Level',
+                        options: _options?.yearLevels ?? [],
+                        value: _yearLevel,
+                        onChanged: (value) => _yearLevel = value,
+                      ),
+                      ProfileInfoRow(
+                        icon: Icons.account_balance_outlined,
+                        value: _school,
+                        isLast: true,
+                        isLocked: true,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 28),
+                if (_options == null && _optionsError == null)
+                  const CircularProgressIndicator(),
+                if (_optionsError != null) ...[
+                  Text(_optionsError!),
+                  TextButton(
+                    onPressed: _loadOptions,
+                    child: const Text('Retry'),
+                  ),
+                ],
+                AuthRetryNotice(seconds: retrySeconds),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _isSaving || isRateLimited || _options == null
+                        ? null
+                        : _onSave,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : Text(
+                            'Save Changes',
+                            style: GoogleFonts.poppins(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        )
-                      : Text(
-                          'Save Changes',
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

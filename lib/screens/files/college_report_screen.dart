@@ -5,6 +5,7 @@ import '../../services/college_report_models.dart';
 import '../../services/college_report_scope.dart';
 import '../../services/college_report_service.dart';
 import '../../widgets/grad_app_bar.dart';
+import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/primary_button.dart';
 import '../main_screen.dart';
 
@@ -37,133 +38,140 @@ class _CollegeReportScreenState extends State<CollegeReportScreen> {
   @override
   Widget build(BuildContext context) {
     final service = CollegeReportScope.of(context);
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const GradBackAppBar(title: 'College Report'),
-      bottomNavigationBar: service.loaded
-          ? SafeArea(
-              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PrimaryButton(
-                    label: 'Save Responses',
-                    icon: Icons.save_outlined,
-                    onPressed: () => _save(service),
-                    isLoading: service.isSaving,
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: service.isSaving
-                        ? null
-                        : () => MainScreen.returnToDashboard(context),
-                    icon: const Icon(Icons.dashboard_rounded),
-                    label: const Text('Back to Dashboard'),
-                  ),
-                ],
-              ),
-            )
-          : null,
-      body: !service.loaded
-          ? Center(
-              child: service.errorMessage == null
-                  ? const CircularProgressIndicator()
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Text(service.errorMessage!),
-                        ),
-                        TextButton(
-                          onPressed: () => service.load(force: true),
-                          child: const Text('Retry'),
-                        ),
-                      ],
+    return UnsavedChangesGuard(
+      hasChanges: () => service.dirty && !service.isSaving,
+      title: 'Leave without saving?',
+      message:
+          'Your changes stay as a draft on this device, but they will not appear in your portfolio until you tap Save Responses.',
+      leaveLabel: 'Leave',
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: const GradBackAppBar(title: 'College Report'),
+        bottomNavigationBar: service.loaded
+            ? SafeArea(
+                minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PrimaryButton(
+                      label: 'Save Responses',
+                      icon: Icons.save_outlined,
+                      onPressed: () => _save(service),
+                      isLoading: service.isSaving,
                     ),
-            )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(service.template!.title, style: AppTextStyles.h3),
-                  const SizedBox(height: 10),
-                  Text(
-                    service.template!.instructions,
-                    style: AppTextStyles.bodySmall,
-                  ),
-                  const Text(
-                    'All responses are optional. Tap a selected choice again to leave it unanswered. Only saved responses appear in a newly generated portfolio.',
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 10),
-                    child: Text(
-                      'Best completed near the end of your program, especially 4th year / 2nd semester. You can start earlier and save optional responses at any time.',
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: service.isSaving
+                          ? null
+                          : () => MainScreen.returnToDashboard(context),
+                      icon: const Icon(Icons.dashboard_rounded),
+                      label: const Text('Back to Dashboard'),
                     ),
-                  ),
-                  if (service.hasLegacyReport)
+                  ],
+                ),
+              )
+            : null,
+        body: !service.loaded
+            ? Center(
+                child: service.errorMessage == null
+                    ? const CircularProgressIndicator()
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Text(service.errorMessage!),
+                          ),
+                          TextButton(
+                            onPressed: () => service.load(force: true),
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(service.template!.title, style: AppTextStyles.h3),
+                    const SizedBox(height: 10),
+                    Text(
+                      service.template!.instructions,
+                      style: AppTextStyles.bodySmall,
+                    ),
+                    const Text(
+                      'All responses are optional. Tap a selected choice again to leave it unanswered. Only saved responses appear in a newly generated portfolio.',
+                    ),
                     const Padding(
-                      padding: EdgeInsets.only(top: 12),
+                      padding: EdgeInsets.only(top: 10),
                       child: Text(
-                        'Your earlier six-question report is retained separately. Please complete this official questionnaire; old answers have not been mapped.',
+                        'Best completed near the end of your program, especially 4th year / 2nd semester. You can start earlier and save optional responses at any time.',
                       ),
                     ),
-                  if (service.isLoading) const LinearProgressIndicator(),
-                  if (service.draftWarning != null)
-                    Padding(
-                      padding: EdgeInsets.only(top: 12),
-                      child: Text(service.draftWarning!),
-                    ),
-                  const SizedBox(height: 16),
-                  for (final section in service.template!.sections)
-                    _ReportSection(
-                      key: ValueKey('${service.draftRevision}-${section.id}'),
-                      section: section,
-                      service: service,
-                    ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Student-written essay / objectives (optional)',
-                    style: AppTextStyles.bodyMedium,
-                  ),
-                  const Text(
-                    'Write your own reflection or objectives. GradPort does not generate answers or an essay for you.',
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    key: ValueKey('essay-${service.draftRevision}'),
-                    initialValue: service.essay,
-                    enabled: !service.isSaving,
-                    minLines: 4,
-                    maxLines: 12,
-                    maxLength: 10000,
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      labelText: 'Your essay / objectives',
-                    ),
-                    onChanged: service.setEssay,
-                  ),
-                  if (service.errorMessage != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        service.errorMessage!,
-                        style: const TextStyle(color: AppColors.danger),
+                    if (service.hasLegacyReport)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: Text(
+                          'Your earlier six-question report is retained separately. Please complete this official questionnaire; old answers have not been mapped.',
+                        ),
                       ),
+                    if (service.isLoading) const LinearProgressIndicator(),
+                    if (service.draftWarning != null)
+                      Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: Text(service.draftWarning!),
+                      ),
+                    const SizedBox(height: 16),
+                    for (final section in service.template!.sections)
+                      _ReportSection(
+                        key: ValueKey('${service.draftRevision}-${section.id}'),
+                        section: section,
+                        service: service,
+                      ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Student-written essay / objectives (optional)',
+                      style: AppTextStyles.bodyMedium,
                     ),
-                  Text(
-                    service.dirty
-                        ? 'Unsaved changes'
-                        : service.saved == null
-                        ? 'Not saved yet'
-                        : 'Saved to your account',
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                    const Text(
+                      'Write your own reflection or objectives. GradPort does not generate answers or an essay for you.',
+                    ),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      key: ValueKey('essay-${service.draftRevision}'),
+                      initialValue: service.essay,
+                      enabled: !service.isSaving,
+                      minLines: 4,
+                      maxLines: 12,
+                      maxLength: 10000,
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        labelText: 'Your essay / objectives',
+                      ),
+                      onChanged: service.setEssay,
+                    ),
+                    if (service.errorMessage != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          service.errorMessage!,
+                          style: const TextStyle(color: AppColors.danger),
+                        ),
+                      ),
+                    Text(
+                      service.dirty
+                          ? 'Unsaved changes'
+                          : service.saved == null
+                          ? 'Not saved yet'
+                          : 'Saved to your account',
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 }

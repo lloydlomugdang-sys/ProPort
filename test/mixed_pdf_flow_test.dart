@@ -405,6 +405,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      // A picked file is unsaved input, so leaving asks first.
+      await tester.tap(find.byKey(const Key('unsaved-changes-leave')));
+      await tester.pumpAndSettle();
       expect(service.cancelledSessions, ['session_one']);
     },
   );

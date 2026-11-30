@@ -7,6 +7,7 @@ import '../../services/api_client.dart';
 import '../../services/portfolio_scope.dart';
 import '../../services/portfolio_template.dart';
 import '../../widgets/grad_app_bar.dart';
+import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/primary_button.dart';
 import 'models/portfolio_models.dart';
 
@@ -18,9 +19,10 @@ class _EditableSection {
     required this.enabled,
     required this.generateCreativeTitle,
     required String initialCreativeTitle,
-  })  : labelController = TextEditingController(text: initialLabel),
-        creativeTitleController =
-            TextEditingController(text: initialCreativeTitle);
+  }) : labelController = TextEditingController(text: initialLabel),
+       creativeTitleController = TextEditingController(
+         text: initialCreativeTitle,
+       );
 
   final String key;
   final String defaultLabel;
@@ -60,6 +62,15 @@ class _CustomizePortfolioFormatScreenState
   bool _saving = false;
   String? _error;
   bool _includeTableOfContents = true;
+  String? _initialSnapshot;
+
+  /// A compact fingerprint of every editable value, used to detect edits.
+  String _snapshot() => [
+    _includeTableOfContents,
+    for (final s in _sections)
+      '${s.key}|${s.enabled}|${s.generateCreativeTitle}|'
+          '${s.labelController.text}|${s.creativeTitleController.text}',
+  ].join('|');
   List<_EditableSection> _sections = [];
 
   @override
@@ -129,6 +140,7 @@ class _CustomizePortfolioFormatScreenState
         initialCreativeTitle: creativeTitles[sec.key] ?? '',
       );
     }).toList();
+    _initialSnapshot = _snapshot();
   }
 
   @override
@@ -174,7 +186,9 @@ class _CustomizePortfolioFormatScreenState
           ),
         );
 
-        if (s.enabled && s.generateCreativeTitle && trimmedCreative.isNotEmpty) {
+        if (s.enabled &&
+            s.generateCreativeTitle &&
+            trimmedCreative.isNotEmpty) {
           creativeTitles[s.key] = trimmedCreative;
         }
       }
@@ -281,111 +295,116 @@ class _CustomizePortfolioFormatScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: GradBackAppBar(
-        title: 'Customize Format',
-        onBack: () => Navigator.pop(context),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : SafeArea(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 540),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // ── Informative Banner ────────────────────────────────
-                        _buildBanner(),
-                        const SizedBox(height: 16),
+    return UnsavedChangesGuard(
+      hasChanges: () =>
+          !_saving &&
+          _initialSnapshot != null &&
+          _snapshot() != _initialSnapshot,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: GradBackAppBar(title: 'Customize Format'),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : SafeArea(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 540),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // ── Informative Banner ────────────────────────────────
+                          _buildBanner(),
+                          const SizedBox(height: 16),
 
-                        // ── Error Banner ──────────────────────────────────────
-                        if (_error != null) ...[
-                          Container(
-                            key: const Key('customize-format-error'),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.danger.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: AppColors.danger.withValues(alpha: 0.3),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.error_outline,
-                                  color: AppColors.danger,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _error!,
-                                    style: AppTextStyles.bodySmall.copyWith(
-                                      color: AppColors.danger,
-                                    ),
+                          // ── Error Banner ──────────────────────────────────────
+                          if (_error != null) ...[
+                            Container(
+                              key: const Key('customize-format-error'),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AppColors.danger.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: AppColors.danger.withValues(
+                                    alpha: 0.3,
                                   ),
                                 ),
-                              ],
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.error_outline,
+                                    color: AppColors.danger,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _error!,
+                                      style: AppTextStyles.bodySmall.copyWith(
+                                        color: AppColors.danger,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 16),
+                          ],
+
+                          // ── Table of Contents Setting Card ───────────────────
+                          _buildTocCard(),
                           const SizedBox(height: 16),
-                        ],
 
-                        // ── Table of Contents Setting Card ───────────────────
-                        _buildTocCard(),
-                        const SizedBox(height: 16),
-
-                        // ── Section Ordering & Options Card ───────────────────
-                        _buildSectionsHeader(),
-                        const SizedBox(height: 12),
-
-                        for (var i = 0; i < _sections.length; i++) ...[
-                          _buildSectionItem(i, _sections[i]),
+                          // ── Section Ordering & Options Card ───────────────────
+                          _buildSectionsHeader(),
                           const SizedBox(height: 12),
-                        ],
 
-                        const SizedBox(height: 16),
+                          for (var i = 0; i < _sections.length; i++) ...[
+                            _buildSectionItem(i, _sections[i]),
+                            const SizedBox(height: 12),
+                          ],
 
-                        // ── Action Buttons ────────────────────────────────────
-                        PrimaryButton(
-                          key: const Key('save-customization-btn'),
-                          label: _saving ? 'Saving...' : 'Save Customization',
-                          isLoading: _saving,
-                          onPressed: () {
-                            if (!_saving) _save();
-                          },
-                          height: 50,
-                        ),
-                        const SizedBox(height: 12),
+                          const SizedBox(height: 16),
 
-                        OutlinedButton.icon(
-                          key: const Key('reset-customization-btn'),
-                          icon: const Icon(Icons.restore, size: 18),
-                          label: const Text('Reset to Default Template'),
-                          onPressed: _saving ? null : _confirmReset,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.danger,
-                            side: BorderSide(
-                              color: AppColors.danger.withValues(alpha: 0.5),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          // ── Action Buttons ────────────────────────────────────
+                          PrimaryButton(
+                            key: const Key('save-customization-btn'),
+                            label: _saving ? 'Saving...' : 'Save Customization',
+                            isLoading: _saving,
+                            onPressed: () {
+                              if (!_saving) _save();
+                            },
+                            height: 50,
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 12),
+
+                          OutlinedButton.icon(
+                            key: const Key('reset-customization-btn'),
+                            icon: const Icon(Icons.restore, size: 18),
+                            label: const Text('Reset to Default Template'),
+                            onPressed: _saving ? null : _confirmReset,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.danger,
+                              side: BorderSide(
+                                color: AppColors.danger.withValues(alpha: 0.5),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+      ),
     );
   }
 
@@ -395,18 +414,12 @@ class _CustomizePortfolioFormatScreenState
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.info_outline,
-            color: AppColors.primary,
-            size: 20,
-          ),
+          Icon(Icons.info_outline, color: AppColors.primary, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -525,7 +538,9 @@ class _CustomizePortfolioFormatScreenState
               color: section.enabled
                   ? AppColors.primary.withValues(alpha: 0.04)
                   : AppColors.background,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(13),
+              ),
               border: Border(
                 bottom: BorderSide(
                   color: AppColors.divider.withValues(alpha: 0.6),
@@ -535,7 +550,10 @@ class _CustomizePortfolioFormatScreenState
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: section.enabled
                         ? AppColors.primary
@@ -571,7 +589,10 @@ class _CustomizePortfolioFormatScreenState
                   tooltip: 'Move Up',
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
                   onPressed: (!isFirst && !_saving)
                       ? () => _moveSection(index, -1)
                       : null,
@@ -582,7 +603,10 @@ class _CustomizePortfolioFormatScreenState
                   tooltip: 'Move Down',
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
                   onPressed: (!isLast && !_saving)
                       ? () => _moveSection(index, 1)
                       : null,
@@ -649,7 +673,9 @@ class _CustomizePortfolioFormatScreenState
                       activeThumbColor: AppColors.primary,
                       onChanged: (section.enabled && !_saving)
                           ? (val) {
-                              setState(() => section.generateCreativeTitle = val);
+                              setState(
+                                () => section.generateCreativeTitle = val,
+                              );
                             }
                           : null,
                     ),
