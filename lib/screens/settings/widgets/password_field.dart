@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../constants/app_colors.dart';
 
 /// Password field with animated focus border and show/hide toggle.
 /// Designed to sit inside the dark teal card on the Change Password screen.
@@ -67,7 +68,7 @@ class _PasswordFieldState extends State<PasswordField> {
               hintText: widget.hint,
               hintStyle: GoogleFonts.poppins(
                 fontSize: 14,
-                color: const Color(0xFF8FAAB5),
+                color: AppColors.textMuted,
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -83,7 +84,7 @@ class _PasswordFieldState extends State<PasswordField> {
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
                   size: 20,
-                  color: const Color(0xFF8FAAB5),
+                  color: AppColors.textMuted,
                 ),
                 onPressed: () => setState(() => _hidden = !_hidden),
                 splashRadius: 18,
