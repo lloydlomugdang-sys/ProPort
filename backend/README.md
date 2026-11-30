@@ -41,6 +41,7 @@ POST /api/v1/auth/password-reset/request
 POST /api/v1/auth/password-reset/verify
 POST /api/v1/auth/password-reset/complete
 POST /api/v1/auth/password/change
+POST /api/v1/auth/account/delete
 POST /api/v1/auth/refresh
 POST /api/v1/auth/logout
 ```
@@ -57,6 +58,8 @@ Both routes require a valid access token backed by its active server-side sessio
 Email verification now returns the normal `{ user, tokens }` session payload: the code consumption, account activation, and session creation commit together. Flutter securely persists only the refresh token and opens Dashboard without an extra login. A pending duplicate registration with matching credentials returns `EMAIL_NOT_VERIFIED` without issuing tokens or automatically resending a code.
 
 Authenticated `POST /api/v1/auth/password/change` accepts only `currentPassword` and `newPassword`. It verifies the current password, atomically replaces its Argon2id hash, revokes all sessions and outstanding reset codes/grants, then returns `{ status: "passwordChanged" }`. Flutter clears its session and asks the user to sign in with the new password. Password whitespace is never trimmed. This endpoint has a separate five-per-15-minute account limit; existing login limits remain unchanged.
+
+Authenticated `POST /api/v1/auth/account/delete` accepts only `password`. It re-checks the password, then in one transaction deletes the user and every document, portfolio, College Report, session and one-time code they own, and returns `{ status: "accountDeleted" }`. Stored files (document files, page attachments and the avatar) are removed from object storage afterwards; any that fail are logged by count only. It has its own five-per-15-minute account limit.
 
 Current-user responses also include `data.profileOptions`, sourced from `src/modules/users/profile-options.ts` and shared by server validation and Flutter dropdowns. The evidenced programs are Bachelor of Science in Information Technology and Bachelor of Science in Computer Science; years are 1st through 4th Year. New registrations default to New Era University. School is read-only in the app, and unchanged legacy values are preserved on unrelated edits. Names accept Unicode letters/marks, spaces, hyphens and apostrophes, reject numbers, and retain the existing 2–100-character bounds. Dashboard placeholders are display-only, and category taps filter the existing authenticated Files list.
 

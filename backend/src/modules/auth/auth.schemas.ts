@@ -138,6 +138,13 @@ export const changePasswordBodySchema = {
   },
 } as const;
 
+export const deleteAccountBodySchema = {
+  type: 'object', required: ['password'], additionalProperties: false,
+  properties: {
+    password: { type: 'string', minLength: 1, maxLength: 128 },
+  },
+} as const;
+
 export const registerResponseSchema = {
   type: 'object',
   required: ['data', 'meta'],

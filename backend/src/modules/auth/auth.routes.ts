@@ -9,6 +9,7 @@ import type { AppConfig } from '../../config/env.types.js';
 import type { AppServices } from '../../infrastructure/create-services.js';
 import {
   changePasswordBodySchema,
+  deleteAccountBodySchema,
   emailCodeBodySchema,
   emailOnlyBodySchema,
   loginBodySchema,
@@ -20,6 +21,7 @@ import {
   sessionResponseSchema,
   statusResponseSchema,
 } from './auth.schemas.js';
+import { AccountDeletionService } from './account-deletion.service.js';
 import { AuthService } from './auth.service.js';
 
 interface RegisterBody {
@@ -302,6 +304,42 @@ export async function registerAuthRoutes(
       await new CurrentUserService(options.services.database).authenticate(userId, sessionId);
       await auth.changePassword(userId, sessionId, request.body.currentPassword, request.body.newPassword);
       return successResponse({ status: 'passwordChanged' as const }, request.id);
+    },
+  );
+
+  const accountDeletion = new AccountDeletionService(
+    options.services.database,
+    options.services.storage,
+    app.log,
+  );
+  app.post<{ Body: { password: string } }>(
+    '/api/v1/auth/account/delete',
+    {
+      onRequest: async (request) => {
+        try {
+          await request.jwtVerify<{ sub: string; sid: string }>();
+        } catch {
+          throw new AppError(401, 'UNAUTHORIZED', 'Authentication is required.');
+        }
+      },
+      schema: { body: deleteAccountBodySchema, response: { 200: statusResponseSchema('accountDeleted') } },
+      config: { rateLimit: { max: 5, timeWindow: '15 minutes', groupId: 'auth-account-delete',
+        keyGenerator: (request) => {
+          const claims = request.user as { sub: string };
+          return claims.sub;
+        },
+      } },
+    },
+    async (request) => {
+      const claims = request.user as { sub: string; sid: string };
+      if (!Types.ObjectId.isValid(claims.sub) || !Types.ObjectId.isValid(claims.sid)) {
+        throw new AppError(401, 'UNAUTHORIZED', 'Authentication is required.');
+      }
+      const userId = new Types.ObjectId(claims.sub);
+      const sessionId = new Types.ObjectId(claims.sid);
+      await new CurrentUserService(options.services.database).authenticate(userId, sessionId);
+      await accountDeletion.deleteAccount(userId, sessionId, request.body.password);
+      return successResponse({ status: 'accountDeleted' as const }, request.id);
     },
   );
 
