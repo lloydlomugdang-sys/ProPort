@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../services/api_client.dart';
+import '../../services/auth_scope.dart';
 import '../../services/portfolio_scope.dart';
 import '../../widgets/grad_app_bar.dart';
 import '../../widgets/unsaved_changes_guard.dart';
@@ -62,6 +63,14 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
     super.didChangeDependencies();
     if (_prefillStarted || widget.portfolio != null) return;
     _prefillStarted = true;
+    // Start from the account profile so a first portfolio does not ask the
+    // student to retype their name; a previous portfolio still wins below.
+    final user = AuthScope.maybeRead(context)?.user;
+    if (user != null && _fullNameCtrl.text.isEmpty) {
+      final last = user.lastName.trim();
+      final first = user.firstName.trim();
+      _fullNameCtrl.text = [last, first].where((s) => s.isNotEmpty).join(', ');
+    }
     final service = PortfolioScope.of(context);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {

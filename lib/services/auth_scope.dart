@@ -14,4 +14,8 @@ class AuthScope extends InheritedNotifier<AuthService> {
     assert(scope != null, 'No AuthScope found above this context.');
     return scope!.notifier!;
   }
+
+  /// Reads the auth service once without subscribing; null when absent.
+  static AuthService? maybeRead(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AuthScope>()?.notifier;
 }

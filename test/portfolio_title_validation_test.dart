@@ -6,6 +6,8 @@ import 'package:proport_app/screens/portfolio/models/portfolio_models.dart';
 import 'package:proport_app/screens/portfolio/portfolio_info_screen.dart';
 import 'package:proport_app/screens/portfolio/widgets/portfolio_text_field.dart';
 import 'package:proport_app/services/api_client.dart';
+import 'package:proport_app/services/auth_models.dart';
+import 'package:proport_app/services/auth_scope.dart';
 import 'package:proport_app/services/auth_service.dart';
 import 'package:proport_app/services/portfolio_export_service.dart';
 import 'package:proport_app/services/portfolio_scope.dart';
@@ -58,6 +60,26 @@ class _Auth extends AuthService {
       },
     };
   }
+}
+
+class _ProfileAuth extends AuthService {
+  @override
+  AuthUser? get user => AuthUser(
+    id: 'user-1',
+    email: 'student@example.com',
+    firstName: 'Juan',
+    lastName: 'Dela Cruz',
+    program: 'Information Technology',
+    yearLevel: '4th Year',
+    school: 'New Era University',
+    status: 'active',
+    emailVerifiedAt: DateTime.utc(2030),
+  );
+
+  @override
+  Future<Map<String, dynamic>> authenticatedGetJson(String path) async => {
+    'data': {'portfolios': <Object>[]},
+  };
 }
 
 Finder _field(String label) => find.descendant(
@@ -229,6 +251,30 @@ void main() {
       },
     );
   }
+
+  testWidgets('a first portfolio pre-fills the name from the profile', (
+    tester,
+  ) async {
+    final auth = _ProfileAuth();
+    final service = PortfolioService(authService: auth);
+    await tester.pumpWidget(
+      AuthScope(
+        authService: auth,
+        child: PortfolioScope(
+          portfolioService: service,
+          child: const MaterialApp(home: PortfolioInfoScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(_field('Full Name')).controller!.text,
+      'Dela Cruz, Juan',
+    );
+    await tester.pumpWidget(const SizedBox());
+    service.dispose();
+    auth.dispose();
+  });
 
   testWidgets('valid seven-field title saves trimmed facts and returns once', (
     tester,
