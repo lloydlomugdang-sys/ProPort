@@ -58,6 +58,11 @@ class _AddFileScreenState extends State<AddFileScreen>
   final _descriptionCtrl = TextEditingController();
   final _reflectionCtrl = TextEditingController();
 
+  Map<_FormField, String> _fieldErrors = const {};
+  final _fieldKeys = {
+    for (final field in _FormField.values) field: GlobalKey(),
+  };
+
   bool _isSubmitting = false;
   bool _isSuggesting = false;
   bool _rerunQueued = false;
@@ -90,8 +95,16 @@ class _AddFileScreenState extends State<AddFileScreen>
     _titleCtrl.addListener(() {
       if (_titleCtrl.text == _observedTitle) return;
       _observedTitle = _titleCtrl.text;
+      if (_fieldErrors.containsKey(_FormField.title)) {
+        setState(() => _clearFieldError(_FormField.title));
+      }
       if (!_writingSuggestions) {
         setState(() => _markManual(_OcrField.title));
+      }
+    });
+    _reflectionCtrl.addListener(() {
+      if (_fieldErrors.containsKey(_FormField.reflection)) {
+        setState(() => _clearFieldError(_FormField.reflection));
       }
     });
     _descriptionCtrl.addListener(() {
@@ -626,43 +639,47 @@ class _AddFileScreenState extends State<AddFileScreen>
     }
     final service = DocumentScope.of(context);
     final category = _selectedCategory(service.categories);
-    if (_selectedContent == null) {
-      _showSnack('Please select a Content Type.');
-      return;
-    }
-    if (category == null) {
-      _showSnack('The selected Content Type is unavailable.');
-      return;
-    }
-    if (_selectedFolder == null) {
-      _showSnack('Please select a Folder.');
-      return;
-    }
     DocumentFolder? folder;
-    for (final candidate in category.folders) {
+    for (final candidate in category?.folders ?? const <DocumentFolder>[]) {
       if (candidate.name == _selectedFolder) folder = candidate;
     }
-    if (folder == null) {
-      _showSnack('The selected Folder is unavailable.');
-      return;
-    }
-    if (_titleCtrl.text.trim().isEmpty) {
-      _showSnack('Title is required.');
-      return;
-    }
-    if (_titleCtrl.text.trim().length > 200) {
-      _showSnack('Title cannot exceed 200 characters.');
-      return;
-    }
-    if (_selectedDate == null) {
-      _showSnack('Date is required.');
-      return;
-    }
-    final isTor = ScholasticDetails.isTor(category.key, folder.key);
-    if (isTor && !_scholastic.reflectionSatisfied(_reflectionCtrl.text)) {
-      _showSnack(
-        'Enter a TOR reflection or confirm that it is already included in the uploaded document.',
-      );
+    final title = _titleCtrl.text.trim();
+    final isTor =
+        category != null &&
+        folder != null &&
+        ScholasticDetails.isTor(category.key, folder.key);
+    // Check every field at once so the student sees all problems together,
+    // each one next to the field it belongs to.
+    final errors = <_FormField, String>{
+      if (_selectedContent == null)
+        _FormField.content: 'Please select a content type.'
+      else if (category == null)
+        _FormField.content: 'This content type is unavailable.',
+      if (_selectedFolder == null)
+        _FormField.folder: 'Please select a folder.'
+      else if (category != null && folder == null)
+        _FormField.folder: 'This folder is unavailable.',
+      if (title.isEmpty)
+        _FormField.title: 'Title is required.'
+      else if (title.length > 200)
+        _FormField.title: 'Title cannot exceed 200 characters.',
+      if (_selectedDate == null) _FormField.date: 'Date is required.',
+      if (isTor && !_scholastic.reflectionSatisfied(_reflectionCtrl.text))
+        _FormField.reflection:
+            'Enter a TOR reflection or confirm that it is already included in the uploaded document.',
+    };
+    setState(() => _fieldErrors = errors);
+    if (errors.isNotEmpty || category == null || folder == null) {
+      final first = _FormField.values.firstWhere(errors.containsKey);
+      final fieldContext = _fieldKeys[first]!.currentContext;
+      if (fieldContext != null) {
+        await Scrollable.ensureVisible(
+          fieldContext,
+          alignment: 0.1,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+        );
+      }
       return;
     }
 
@@ -1375,59 +1392,74 @@ class _AddFileScreenState extends State<AddFileScreen>
                 const SizedBox(height: 12),
 
                 // Content* dropdown
-                CustomDropdown(
-                  label: 'Content',
-                  hint: 'Select content',
-                  items: categoryNames,
-                  value: _selectedContent,
-                  required: true,
-                  onChanged: (val) {
-                    setState(() {
-                      _selectedContent = val;
-                      _selectedFolder = null; // reset folder
-                      _markManual(_OcrField.content);
-                      _markManual(_OcrField.folder);
-                    });
-                  },
+                _withError(
+                  _FormField.content,
+                  CustomDropdown(
+                    label: 'Content',
+                    hint: 'Select content',
+                    items: categoryNames,
+                    value: _selectedContent,
+                    required: true,
+                    onChanged: (val) {
+                      setState(() {
+                        _selectedContent = val;
+                        _selectedFolder = null; // reset folder
+                        _clearFieldError(_FormField.content);
+                        _markManual(_OcrField.content);
+                        _markManual(_OcrField.folder);
+                      });
+                    },
+                  ),
                 ),
                 const SizedBox(height: 14),
 
                 // Folder* dropdown — options depend on content selection
-                CustomDropdown(
-                  label: 'Folder',
-                  hint: 'Select a folder',
-                  items: folderOptions,
-                  value: _selectedFolder,
-                  required: true,
-                  enabled: _selectedContent != null,
-                  onChanged: (val) => setState(() {
-                    _selectedFolder = val;
-                    _markManual(_OcrField.folder);
-                    // Keep the category that owns a manually selected folder.
-                    _markManual(_OcrField.content);
-                  }),
+                _withError(
+                  _FormField.folder,
+                  CustomDropdown(
+                    label: 'Folder',
+                    hint: 'Select a folder',
+                    items: folderOptions,
+                    value: _selectedFolder,
+                    required: true,
+                    enabled: _selectedContent != null,
+                    onChanged: (val) => setState(() {
+                      _selectedFolder = val;
+                      _clearFieldError(_FormField.folder);
+                      _markManual(_OcrField.folder);
+                      // Keep the category that owns a manually selected folder.
+                      _markManual(_OcrField.content);
+                    }),
+                  ),
                 ),
                 const SizedBox(height: 14),
 
                 // Title*
-                _buildTextField(
-                  label: 'Title',
-                  hint: 'Enter title',
-                  controller: _titleCtrl,
-                  required: true,
-                  maxLength: 200,
+                _withError(
+                  _FormField.title,
+                  _buildTextField(
+                    label: 'Title',
+                    hint: 'Enter title',
+                    controller: _titleCtrl,
+                    required: true,
+                    maxLength: 200,
+                  ),
                 ),
                 const SizedBox(height: 14),
 
                 // Date*
-                DatePickerField(
-                  label: 'Date',
-                  selectedDate: _selectedDate,
-                  required: true,
-                  onDateSelected: (d) => setState(() {
-                    _selectedDate = d;
-                    _markManual(_OcrField.date);
-                  }),
+                _withError(
+                  _FormField.date,
+                  DatePickerField(
+                    label: 'Date',
+                    selectedDate: _selectedDate,
+                    required: true,
+                    onDateSelected: (d) => setState(() {
+                      _selectedDate = d;
+                      _clearFieldError(_FormField.date);
+                      _markManual(_OcrField.date);
+                    }),
+                  ),
                 ),
                 const SizedBox(height: 14),
 
@@ -1448,18 +1480,25 @@ class _AddFileScreenState extends State<AddFileScreen>
                   ScholasticFields(
                     value: _scholastic,
                     enabled: !_isSubmitting,
-                    onChanged: (value) => setState(() => _scholastic = value),
+                    onChanged: (value) => setState(() {
+                      _scholastic = value;
+                      _clearFieldError(_FormField.reflection);
+                    }),
                   ),
                 // A TOR requires reflection text unless inclusion is confirmed.
-                OptionalField(
-                  label: 'Reflection',
-                  hint: 'Enter reflection',
-                  controller: _reflectionCtrl,
-                  isEnabled:
-                      _reflectionEnabled ||
-                      _selectedFolder == 'Unofficial TOR with Reflections',
-                  onToggle: () =>
-                      setState(() => _reflectionEnabled = !_reflectionEnabled),
+                _withError(
+                  _FormField.reflection,
+                  OptionalField(
+                    label: 'Reflection',
+                    hint: 'Enter reflection',
+                    controller: _reflectionCtrl,
+                    isEnabled:
+                        _reflectionEnabled ||
+                        _selectedFolder == 'Unofficial TOR with Reflections',
+                    onToggle: () => setState(
+                      () => _reflectionEnabled = !_reflectionEnabled,
+                    ),
+                  ),
                 ),
 
                 const SizedBox(height: 28),
@@ -1476,6 +1515,48 @@ class _AddFileScreenState extends State<AddFileScreen>
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  void _clearFieldError(_FormField field) {
+    if (!_fieldErrors.containsKey(field)) return;
+    _fieldErrors = Map.of(_fieldErrors)..remove(field);
+  }
+
+  Widget _withError(_FormField field, Widget child) {
+    final error = _fieldErrors[field];
+    return KeyedSubtree(
+      key: _fieldKeys[field],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          child,
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    size: 15,
+                    color: AppColors.danger,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      error,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.danger,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1555,3 +1636,5 @@ class _AddFileScreenState extends State<AddFileScreen>
     );
   }
 }
+
+enum _FormField { content, folder, title, date, reflection }

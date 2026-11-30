@@ -266,6 +266,40 @@ void main() {
     service.disposeWithAuth();
   });
 
+  testWidgets('Add File shows every missing field inline at once', (
+    tester,
+  ) async {
+    final service = _ScreenDocumentService();
+    final picker = _FakePicker(
+      PickedDocument(
+        name: 'demo.pdf',
+        mimeType: 'application/pdf',
+        bytes: Uint8List.fromList('%PDF-GradPort'.codeUnits),
+      ),
+    );
+    await tester.pumpWidget(_app(service, AddFileScreen(filePicker: picker)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add pages to one document'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Add File'));
+    await tester.tap(find.text('Add File'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Please select a content type.'), findsOneWidget);
+    expect(find.text('Please select a folder.'), findsOneWidget);
+    expect(find.text('Title is required.'), findsOneWidget);
+    expect(find.text('Date is required.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(service.uploadedFile, isNull);
+
+    await tester.enterText(find.byType(TextField).first, 'Demo');
+    await tester.pump();
+    expect(find.text('Title is required.'), findsNothing);
+
+    service.disposeWithAuth();
+  });
+
   testWidgets(
     'Add File shows a safe API error and does not add failed uploads',
     (tester) async {
