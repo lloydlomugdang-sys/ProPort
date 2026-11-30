@@ -253,6 +253,17 @@ class CollegeReportService extends ChangeNotifier {
     return 'An unexpected College Report error occurred. Please retry or contact support.';
   }
 
+  /// Removes a device draft for [ownerId], e.g. after that account is
+  /// deleted, so no questionnaire answers stay on the phone.
+  Future<void> discardDraftFor(String ownerId) async {
+    await _draftWrites;
+    try {
+      await _draftStore.write(ownerId, null);
+    } catch (_) {
+      // Secure storage can be unavailable; nothing else to clean up.
+    }
+  }
+
   void _authChanged() {
     final owner = _auth.user?.id;
     if (owner == _owner) return;

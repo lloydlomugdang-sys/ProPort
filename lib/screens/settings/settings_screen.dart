@@ -10,6 +10,7 @@ import '../auth/login_screen.dart';
 import 'change_password_screen.dart';
 import 'help_center_screen.dart';
 import 'about_screen.dart';
+import 'widgets/delete_account_dialog.dart';
 import 'widgets/settings_tile.dart';
 import 'widgets/settings_section.dart';
 
@@ -194,73 +195,18 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  // ─── Delete account confirmation ──────────────────────────────────────────
-  void _confirmDeleteAccount(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Delete Account',
-          style: GoogleFonts.poppins(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            color: AppColors.danger,
-          ),
+  // ─── Delete account ───────────────────────────────────────────────────────
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final deleted = await DeleteAccountDialog.show(context);
+    if (!deleted || !context.mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => const LoginScreen(
+          initialMessage: 'Your account and all of its data were deleted.',
         ),
-        content: Text(
-          'Are you sure you want to delete your account? This action cannot be undone.',
-          style: GoogleFonts.poppins(
-            fontSize: 14,
-            color: AppColors.textSecondary,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              'Cancel',
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Account deletion is currently unavailable. Please contact support if you need your account removed.',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      color: Colors.white,
-                    ),
-                  ),
-                  backgroundColor: AppColors.primary,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  duration: const Duration(seconds: 4),
-                ),
-              );
-            },
-            child: Text(
-              'Delete',
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.danger,
-              ),
-            ),
-          ),
-        ],
       ),
+      (route) => false,
     );
   }
 }

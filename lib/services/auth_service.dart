@@ -197,6 +197,16 @@ class AuthService extends ChangeNotifier {
     await _clearLocalSession();
   }
 
+  /// Permanently deletes the account and everything it owns on the server,
+  /// then clears this device's session.
+  Future<void> deleteAccount({required String password}) async {
+    await authenticatedPostJson(
+      '$_authPath/account/delete',
+      body: {'password': password},
+    );
+    await _clearLocalSession();
+  }
+
   Future<AuthUser> updateCurrentUserProfile({
     required String firstName,
     required String lastName,

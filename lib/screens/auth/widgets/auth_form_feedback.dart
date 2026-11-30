@@ -21,6 +21,8 @@ String authFormError(Object error) {
       return 'Incorrect email or password.';
     case 'INVALID_CURRENT_PASSWORD':
       return 'Current password is incorrect.';
+    case 'INVALID_PASSWORD':
+      return 'Password is incorrect.';
     case 'EMAIL_ALREADY_REGISTERED':
       return 'An account with this email already exists.';
     case 'EMAIL_NOT_VERIFIED':
