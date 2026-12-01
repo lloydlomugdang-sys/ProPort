@@ -625,7 +625,7 @@ class _CustomizePortfolioFormatScreenState
           Switch(
             key: const Key('toc-toggle'),
             value: _includeTableOfContents,
-            activeThumbColor: AppColors.primary,
+            activeTrackColor: AppColors.primary,
             onChanged: _saving
                 ? null
                 : (val) {
@@ -769,7 +769,7 @@ class _CustomizePortfolioFormatScreenState
                 Switch(
                   key: Key('enable-toggle-section-${section.key}'),
                   value: section.enabled,
-                  activeThumbColor: AppColors.primary,
+                  activeTrackColor: AppColors.primary,
                   onChanged: _saving
                       ? null
                       : (val) {
@@ -825,7 +825,7 @@ class _CustomizePortfolioFormatScreenState
                     Switch(
                       key: Key('creative-title-toggle-section-${section.key}'),
                       value: section.generateCreativeTitle,
-                      activeThumbColor: AppColors.primary,
+                      activeTrackColor: AppColors.primary,
                       onChanged: (section.enabled && !_saving)
                           ? (val) {
                               setState(
@@ -927,7 +927,7 @@ class _CustomizePortfolioFormatScreenState
         Switch(
           key: key,
           value: value,
-          activeThumbColor: AppColors.primary,
+          activeTrackColor: AppColors.primary,
           onChanged: _saving ? null : (v) => setState(() => on(v)),
         ),
       ],
@@ -1043,7 +1043,7 @@ class _CustomizePortfolioFormatScreenState
           Switch(
             key: Key('title-field-toggle-${field.key}'),
             value: field.enabled,
-            activeThumbColor: AppColors.primary,
+            activeTrackColor: AppColors.primary,
             onChanged: _saving
                 ? null
                 : (v) => setState(() => field.enabled = v),

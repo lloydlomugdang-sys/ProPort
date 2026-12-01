@@ -171,7 +171,7 @@ class _CustomizeCollegeReportScreenState
                 Switch(
                   key: Key('show-section-${section.id}'),
                   value: shown,
-                  activeThumbColor: AppColors.primary,
+                  activeTrackColor: AppColors.primary,
                   onChanged: (value) => setState(() {
                     value
                         ? _hiddenSections.remove(section.id)
