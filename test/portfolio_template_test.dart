@@ -376,6 +376,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Rename section label
+      final certificatesRow = find.byKey(const Key('section-row-certificates'));
+      await tester.ensureVisible(certificatesRow);
+      await tester.tap(
+        find.descendant(of: certificatesRow, matching: find.byType(Text)).first,
+      );
+      await tester.pumpAndSettle();
       final labelInput = find.byKey(const Key('label-input-section-certificates'));
       await tester.ensureVisible(labelInput);
       await tester.enterText(labelInput, 'Official Certs');

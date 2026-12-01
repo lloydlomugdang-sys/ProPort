@@ -3,12 +3,15 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
+import '../../constants/app_theme.dart';
 import '../../services/api_client.dart';
 import '../../services/college_report_models.dart';
 import '../../services/college_report_scope.dart';
 import '../../services/portfolio_scope.dart';
 import '../../services/portfolio_template.dart';
+import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/grad_app_bar.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/primary_button.dart';
 import 'customize_college_report_screen.dart';
@@ -112,6 +115,8 @@ class _CustomizePortfolioFormatScreenState
 
   CollegeReportFormat _collegeReport = const CollegeReportFormat();
   bool _openingCollegeReport = false;
+  bool _bannerOpen = false;
+  final Set<String> _expandedSections = {};
 
   @override
   void initState() {
@@ -451,6 +456,19 @@ class _CustomizePortfolioFormatScreenState
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: GradBackAppBar(title: 'Customize Format'),
+        bottomNavigationBar: _loading
+            ? null
+            : BottomActionBar(
+                child: PrimaryButton(
+                  key: const Key('save-customization-btn'),
+                  label: _saving ? 'Saving...' : 'Save Customization',
+                  isLoading: _saving,
+                  onPressed: () {
+                    if (!_saving) _save();
+                  },
+                  height: 50,
+                ),
+              ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : SafeArea(
@@ -503,39 +521,34 @@ class _CustomizePortfolioFormatScreenState
                             const SizedBox(height: 16),
                           ],
 
-                          // ── Table of Contents Setting Card ───────────────────
-                          _buildTocCard(),
-                          const SizedBox(height: 16),
-                          // ── Title Page, Font, College Report ──────────────────
-                          _buildTitlePageCard(),
-                          const SizedBox(height: 12),
-                          _buildTypographyCard(),
-                          const SizedBox(height: 12),
-                          _buildCollegeReportCard(),
-                          const SizedBox(height: 16),
+                          // ── Settings group ─────────────────────────────────
+                          _buildSettingsGroup(),
+                          const SizedBox(height: 20),
 
-                          // ── Section Ordering & Options Card ───────────────────
+                          // ── Sections ───────────────────────────────────────
                           _buildSectionsHeader(),
-                          const SizedBox(height: 12),
-
-                          for (var i = 0; i < _sections.length; i++) ...[
-                            _buildSectionItem(i, _sections[i]),
-                            const SizedBox(height: 12),
-                          ],
-
-                          const SizedBox(height: 16),
-
-                          // ── Action Buttons ────────────────────────────────────
-                          PrimaryButton(
-                            key: const Key('save-customization-btn'),
-                            label: _saving ? 'Saving...' : 'Save Customization',
-                            isLoading: _saving,
-                            onPressed: () {
-                              if (!_saving) _save();
-                            },
-                            height: 50,
+                          const SizedBox(height: 8),
+                          Container(
+                            decoration: AppTheme.card(radius: 16),
+                            clipBehavior: Clip.antiAlias,
+                            child: Material(
+                              color: Colors.transparent,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (var i = 0; i < _sections.length; i++) ...[
+                                    if (i > 0)
+                                      Container(
+                                        height: 1,
+                                        color: AppColors.divider,
+                                      ),
+                                    _buildSectionItem(i, _sections[i]),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 20),
 
                           OutlinedButton.icon(
                             key: const Key('reset-customization-btn'),
@@ -564,40 +577,81 @@ class _CustomizePortfolioFormatScreenState
   }
 
   Widget _buildBanner() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline, color: AppColors.primary, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Customize section order, labels, and titles, plus the title page, font and College Report questions for this portfolio. Use this when your dean or adviser prescribes a different format. Changing the format does not delete uploaded documents or answers.',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textPrimary,
-                height: 1.4,
+    return Material(
+      color: AppColors.primarySoft,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => setState(() => _bannerOpen = !_bannerOpen),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.info_outline_rounded,
+                color: AppColors.primary,
+                size: 20,
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AnimatedSize(
+                  duration: Motion.fast,
+                  alignment: Alignment.topCenter,
+                  child: Text(
+                    'Customize section order, labels, and titles, plus the title page, font and College Report questions for this portfolio. Use this when your dean or adviser prescribes a different format. Changing the format does not delete uploaded documents or answers.',
+                    maxLines: _bannerOpen ? null : 2,
+                    overflow: _bannerOpen
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textPrimary,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ),
+              AnimatedRotation(
+                turns: _bannerOpen ? 0.5 : 0,
+                duration: Motion.fast,
+                child: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettingsGroup() {
+    Widget line() => Container(height: 1, color: AppColors.divider);
+    return Container(
+      decoration: AppTheme.card(radius: 16),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildTocCard(),
+            line(),
+            _buildTitlePageCard(),
+            line(),
+            _buildTypographyCard(),
+            line(),
+            _buildCollegeReportCard(),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildTocCard() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
       child: Row(
         children: [
           Expanded(
@@ -647,13 +701,13 @@ class _CustomizePortfolioFormatScreenState
         Text(
           'Portfolio Sections',
           style: GoogleFonts.poppins(
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w700,
-            color: AppColors.primary,
+            color: AppColors.textPrimary,
           ),
         ),
         Text(
-          '${_sections.where((s) => s.enabled).length} of ${_sections.length} enabled',
+          '${_sections.where((s) => s.enabled).length} of ${_sections.length} on · tap a section to rename',
           style: AppTextStyles.labelSmall.copyWith(
             color: AppColors.textSecondary,
           ),
@@ -665,88 +719,81 @@ class _CustomizePortfolioFormatScreenState
   Widget _buildSectionItem(int index, _EditableSection section) {
     final isFirst = index == 0;
     final isLast = index == _sections.length - 1;
+    final open = _expandedSections.contains(section.key);
+    final label = section.labelController.text.trim();
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: section.enabled
-              ? AppColors.cardBorder
-              : AppColors.divider.withValues(alpha: 0.6),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Section header row: Order number, Reorder arrows, Enable switch
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-            decoration: BoxDecoration(
-              color: section.enabled
-                  ? AppColors.primary.withValues(alpha: 0.04)
-                  : AppColors.background,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(13),
-              ),
-              border: Border(
-                bottom: BorderSide(
-                  color: AppColors.divider.withValues(alpha: 0.6),
-                ),
-              ),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          key: Key('section-row-${section.key}'),
+          onTap: () => setState(() {
+            if (!_expandedSections.remove(section.key)) {
+              _expandedSections.add(section.key);
+            }
+          }),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: section.enabled
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
-                    borderRadius: BorderRadius.circular(6),
+                        ? AppColors.primarySoft
+                        : AppColors.background,
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    '#${index + 1}',
+                    '${index + 1}',
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      color: section.enabled
+                          ? AppColors.primary
+                          : AppColors.textMuted,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    section.defaultLabel,
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: section.enabled
-                          ? AppColors.textPrimary
-                          : AppColors.textSecondary,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label.isEmpty ? section.defaultLabel : label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: section.enabled
+                              ? AppColors.textPrimary
+                              : AppColors.textMuted,
+                        ),
+                      ),
+                      if (section.enabled && section.generateCreativeTitle)
+                        Text(
+                          'Creative title page on',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 IconButton(
                   key: Key('move-up-section-${section.key}'),
-                  icon: const Icon(Icons.arrow_upward, size: 20),
+                  icon: const Icon(Icons.arrow_upward_rounded, size: 18),
                   tooltip: 'Move Up',
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(30, 36),
+                    fixedSize: const Size(30, 36),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   onPressed: (!isFirst && !_saving)
                       ? () => _moveSection(index, -1)
@@ -754,13 +801,13 @@ class _CustomizePortfolioFormatScreenState
                 ),
                 IconButton(
                   key: Key('move-down-section-${section.key}'),
-                  icon: const Icon(Icons.arrow_downward, size: 20),
+                  icon: const Icon(Icons.arrow_downward_rounded, size: 18),
                   tooltip: 'Move Down',
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(30, 36),
+                    fixedSize: const Size(30, 36),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   onPressed: (!isLast && !_saving)
                       ? () => _moveSection(index, 1)
@@ -770,6 +817,7 @@ class _CustomizePortfolioFormatScreenState
                   key: Key('enable-toggle-section-${section.key}'),
                   value: section.enabled,
                   activeTrackColor: AppColors.primary,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   onChanged: _saving
                       ? null
                       : (val) {
@@ -779,91 +827,84 @@ class _CustomizePortfolioFormatScreenState
               ],
             ),
           ),
-
-          // Section body: Display label text field & creative title settings
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  key: Key('label-input-section-${section.key}'),
-                  controller: section.labelController,
-                  enabled: section.enabled && !_saving,
-                  maxLength: 120,
-                  decoration: InputDecoration(
-                    labelText: 'Display Label',
-                    hintText: section.defaultLabel,
-                    counterText: '',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                  ),
-                  style: GoogleFonts.poppins(fontSize: 13),
-                ),
-                const SizedBox(height: 10),
-
-                // Creative title toggle
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Section Creative Title Page',
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: section.enabled
-                              ? AppColors.textPrimary
-                              : AppColors.textSecondary,
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: !open
+              ? const SizedBox(width: double.infinity)
+              : Container(
+                  color: AppColors.background.withValues(alpha: 0.6),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextField(
+                        key: Key('label-input-section-${section.key}'),
+                        controller: section.labelController,
+                        enabled: section.enabled && !_saving,
+                        maxLength: 120,
+                        onChanged: (_) => setState(() {}),
+                        decoration: _input(
+                          'Display Label',
+                          hint: section.defaultLabel,
                         ),
+                        style: GoogleFonts.poppins(fontSize: 13),
                       ),
-                    ),
-                    Switch(
-                      key: Key('creative-title-toggle-section-${section.key}'),
-                      value: section.generateCreativeTitle,
-                      activeTrackColor: AppColors.primary,
-                      onChanged: (section.enabled && !_saving)
-                          ? (val) {
-                              setState(
-                                () => section.generateCreativeTitle = val,
-                              );
-                            }
-                          : null,
-                    ),
-                  ],
-                ),
-
-                if (section.enabled && section.generateCreativeTitle) ...[
-                  const SizedBox(height: 6),
-                  TextField(
-                    key: Key('creative-title-input-section-${section.key}'),
-                    controller: section.creativeTitleController,
-                    enabled: !_saving,
-                    maxLength: 200,
-                    decoration: InputDecoration(
-                      labelText: 'Creative Title Text',
-                      hintText: 'e.g. MY ${section.defaultLabel.toUpperCase()}',
-                      counterText: '',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Section Creative Title Page',
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: section.enabled
+                                    ? AppColors.textPrimary
+                                    : AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          Switch(
+                            key: Key(
+                              'creative-title-toggle-section-${section.key}',
+                            ),
+                            value: section.generateCreativeTitle,
+                            activeTrackColor: AppColors.primary,
+                            onChanged: (section.enabled && !_saving)
+                                ? (val) {
+                                    setState(
+                                      () => section.generateCreativeTitle = val,
+                                    );
+                                  }
+                                : null,
+                          ),
+                        ],
                       ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                    ),
-                    style: GoogleFonts.poppins(fontSize: 13),
+                      if (section.enabled && section.generateCreativeTitle) ...[
+                        const SizedBox(height: 4),
+                        TextField(
+                          key: Key(
+                            'creative-title-input-section-${section.key}',
+                          ),
+                          controller: section.creativeTitleController,
+                          enabled: !_saving,
+                          maxLength: 200,
+                          decoration: _input(
+                            'Creative Title Text',
+                            hint:
+                                'e.g. MY ${section.defaultLabel.toUpperCase()}',
+                          ),
+                          style: GoogleFonts.poppins(fontSize: 13),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+                ),
+        ),
+      ],
     );
   }
 
@@ -874,12 +915,7 @@ class _CustomizePortfolioFormatScreenState
     required List<Widget> children,
   }) {
     return Material(
-      color: Colors.white,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.cardBorder),
-      ),
+      color: Colors.transparent,
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
@@ -913,7 +949,7 @@ class _CustomizePortfolioFormatScreenState
         hintText: hint,
         helperText: helper,
         counterText: '',
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 10,
@@ -1117,12 +1153,7 @@ class _CustomizePortfolioFormatScreenState
         ? 'All questions shown with the official wording.'
         : '$hidden hidden, $reworded reworded.';
     return Material(
-      color: Colors.white,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.cardBorder),
-      ),
+      color: Colors.transparent,
       child: ListTile(
         key: const Key('college-report-format-tile'),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
