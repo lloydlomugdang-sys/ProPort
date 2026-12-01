@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import '../../constants/app_theme.dart';
+import '../../widgets/motion.dart';
 import 'widgets/auth_hero.dart';
 import 'widgets/auth_form_feedback.dart';
 import '../../services/form_validation.dart';
@@ -243,7 +244,11 @@ class _SignupScreenState extends State<SignupScreen>
                 offset: const Offset(0, -44),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _buildFormCard(),
+                  child: FadeSlideIn(
+                    delay: const Duration(milliseconds: 140),
+                    offset: const Offset(0, 28),
+                    child: _buildFormCard(),
+                  ),
                 ),
               ),
               // ── Already have an account? Log In ────────────

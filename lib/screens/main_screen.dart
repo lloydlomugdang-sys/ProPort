@@ -38,8 +38,25 @@ class MainScreen extends StatefulWidget {
 }
 
 class MainScreenState extends State<MainScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static MainScreenState? _activeInstance;
+
+  /// Fades the newly selected tab in. Pages stay in the IndexedStack, so
+  /// their state survives switching tabs.
+  late final AnimationController _tabFadeCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+    value: 1,
+  );
+  late final Animation<double> _tabFade = CurvedAnimation(
+    parent: _tabFadeCtrl,
+    curve: Curves.easeOut,
+  );
+
+  void _fadeInTab() {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    _tabFadeCtrl.forward(from: 0.35);
+  }
 
   int _currentIndex = 0;
   bool _isAddExpanded = false;
@@ -92,6 +109,7 @@ class MainScreenState extends State<MainScreen>
       _activeInstance = null;
     }
     _quickActionCtrl.dispose();
+    _tabFadeCtrl.dispose();
     super.dispose();
   }
 
@@ -99,11 +117,13 @@ class MainScreenState extends State<MainScreen>
     if (_isAddExpanded) _closeAddMenu();
     if (_currentIndex != index) {
       setState(() => _currentIndex = index);
+      _fadeInTab();
     }
   }
 
   void _onTabChanged(int index) {
     if (_isAddExpanded) _closeAddMenu();
+    if (_currentIndex != index) _fadeInTab();
     setState(() => _currentIndex = index);
   }
 
@@ -287,7 +307,10 @@ class MainScreenState extends State<MainScreen>
             SafeArea(
               top: false,
               bottom: false,
-              child: IndexedStack(index: _currentIndex, children: _pages),
+              child: FadeTransition(
+                opacity: _tabFade,
+                child: IndexedStack(index: _currentIndex, children: _pages),
+              ),
             ),
             AnimatedBuilder(
               animation: _quickActionCtrl,

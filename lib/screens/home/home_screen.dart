@@ -12,6 +12,7 @@ import '../../services/college_report_scope.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/tracker_row.dart';
 import '../../widgets/stat_card.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/primary_button.dart';
 import '../portfolio/portfolio_list_screen.dart';
 import '../portfolio/portfolio_info_screen.dart';
@@ -26,41 +27,8 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _entranceCtrl;
-  late final Animation<double> _fadeAnim;
-  late final Animation<Offset> _slideAnim;
+class _HomeScreenState extends State<HomeScreen> {
   bool _documentLoadRequested = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _entranceCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 480),
-    );
-    _fadeAnim = CurvedAnimation(
-      parent: _entranceCtrl,
-      curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
-    );
-    _slideAnim = Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero)
-        .animate(
-          CurvedAnimation(
-            parent: _entranceCtrl,
-            curve: const Interval(0.0, 1.0, curve: Curves.easeOutCubic),
-          ),
-        );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _entranceCtrl.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _entranceCtrl.dispose();
-    super.dispose();
-  }
 
   @override
   void didChangeDependencies() {
@@ -115,60 +83,85 @@ class _HomeScreenState extends State<HomeScreen>
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        // The transitions sit inside the scroll view so it always fills the
-        // body height and can scroll freely on small screens.
+        // Entrance animations sit inside the scroll view so it always fills
+        // the body height and can scroll freely on small screens.
         body: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 110),
-          child: FadeTransition(
-            opacity: _fadeAnim,
-            child: SlideTransition(
-              position: _slideAnim,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHero(currentUser, auth.avatarBytes),
-                  Transform.translate(
-                    offset: const Offset(0, -40),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: _buildActionsCard(),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (!documents.hasLoadedDocuments)
-                          _DocumentMetricsState(
-                            isLoading: documents.isLoading,
-                            message: documents.errorMessage,
-                            onRetry: () =>
-                                documents.load(force: true).catchError((_) {}),
-                          )
-                        else ...[
-                          const SectionHeader(title: 'Your Files'),
-                          const SizedBox(height: 10),
-                          StatCard(
-                            label: 'Total Files',
-                            value: documents.summary.totalCount.toString(),
-                            icon: Icons.folder_copy_rounded,
-                            onTap: () => _openCategory('All Files'),
-                          ),
-                          const SizedBox(height: 10),
-                          _buildUploadedFiles(documents.summary),
-                          const SizedBox(height: 24),
-                          const SectionHeader(title: 'Portfolio Tracker'),
-                          const SizedBox(height: 10),
-                          _buildPortfolioTracker(documents.summary),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FadeSlideIn(
+                offset: const Offset(0, -12),
+                child: _buildHero(currentUser, auth.avatarBytes),
               ),
-            ),
+              Transform.translate(
+                offset: const Offset(0, -40),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: FadeSlideIn(
+                    delay: const Duration(milliseconds: 120),
+                    offset: const Offset(0, 24),
+                    child: _buildActionsCard(),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!documents.hasLoadedDocuments)
+                      FadeSlideIn(
+                        delay: const Duration(milliseconds: 200),
+                        child: _DocumentMetricsState(
+                          isLoading: documents.isLoading,
+                          message: documents.errorMessage,
+                          onRetry: () =>
+                              documents.load(force: true).catchError((_) {}),
+                        ),
+                      )
+                    else ...[
+                      FadeSlideIn(
+                        delay: const Duration(milliseconds: 200),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SectionHeader(title: 'Your Files'),
+                            const SizedBox(height: 10),
+                            PressableScale(
+                              child: StatCard(
+                                label: 'Total Files',
+                                value: documents.summary.totalCount.toString(),
+                                icon: Icons.folder_copy_rounded,
+                                onTap: () => _openCategory('All Files'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      FadeSlideIn(
+                        delay: const Duration(milliseconds: 260),
+                        child: _buildUploadedFiles(documents.summary),
+                      ),
+                      const SizedBox(height: 24),
+                      FadeSlideIn(
+                        delay: const Duration(milliseconds: 340),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SectionHeader(title: 'Portfolio Tracker'),
+                            const SizedBox(height: 10),
+                            _buildPortfolioTracker(documents.summary),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -318,16 +311,21 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
         ),
         const SizedBox(width: 14),
-        Container(
-          padding: const EdgeInsets.all(2.5),
-          decoration: const BoxDecoration(
-            color: AppColors.gold,
-            shape: BoxShape.circle,
-          ),
-          child: ProfileAvatar(
-            size: 60,
-            avatarBytes: avatarBytes,
-            initials: user?.initials,
+        FadeSlideIn(
+          delay: const Duration(milliseconds: 140),
+          offset: Offset.zero,
+          scaleFrom: 0.8,
+          child: Container(
+            padding: const EdgeInsets.all(2.5),
+            decoration: const BoxDecoration(
+              color: AppColors.gold,
+              shape: BoxShape.circle,
+            ),
+            child: ProfileAvatar(
+              size: 60,
+              avatarBytes: avatarBytes,
+              initials: user?.initials,
+            ),
           ),
         ),
       ],
@@ -492,21 +490,31 @@ class _HomeScreenState extends State<HomeScreen>
       ),
     ];
     Widget tile(_FileCountItem item) => Expanded(
-      child: _FileTile(item: item, onTap: () => _openCategory(item.label)),
+      child: PressableScale(
+        child: _FileTile(item: item, onTap: () => _openCategory(item.label)),
+      ),
     );
     return Column(
       children: [
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [tile(items[0]), const SizedBox(width: 10), tile(items[1])],
+            children: [
+              tile(items[0]),
+              const SizedBox(width: 10),
+              tile(items[1]),
+            ],
           ),
         ),
         const SizedBox(height: 10),
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [tile(items[2]), const SizedBox(width: 10), tile(items[3])],
+            children: [
+              tile(items[2]),
+              const SizedBox(width: 10),
+              tile(items[3]),
+            ],
           ),
         ),
       ],

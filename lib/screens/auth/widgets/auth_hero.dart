@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../constants/app_colors.dart';
+import '../../../widgets/motion.dart';
 
 /// Navy brand header for the auth screens: logo, wordmark and school line.
 /// The form card below overlaps its bottom edge by [overlap].
@@ -58,53 +59,69 @@ class AuthHero extends StatelessWidget {
                       ),
               ),
             ),
-            Container(
-              width: badge,
-              height: badge,
-              padding: EdgeInsets.all(badge * 0.14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(badge * 0.28),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.18),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Image.asset(
-                'assets/images/proport_logo.png',
-                fit: BoxFit.contain,
+            FadeSlideIn(
+              offset: Offset.zero,
+              scaleFrom: 0.8,
+              child: Container(
+                width: badge,
+                height: badge,
+                padding: EdgeInsets.all(badge * 0.14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(badge * 0.28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Image.asset(
+                  'assets/images/proport_logo.png',
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
             SizedBox(height: compact ? 10 : 14),
-            Text.rich(
-              TextSpan(
+            FadeSlideIn(
+              delay: const Duration(milliseconds: 80),
+              offset: const Offset(0, 8),
+              child: Column(
                 children: [
-                  TextSpan(
-                    text: 'Grad',
-                    style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'Grad',
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        TextSpan(
+                          text: 'Port',
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                    style: GoogleFonts.poppins(
+                      fontSize: compact ? 18 : 22,
+                      color: Colors.white,
+                      letterSpacing: 0.2,
+                    ),
                   ),
-                  TextSpan(
-                    text: 'Port',
-                    style: GoogleFonts.poppins(fontWeight: FontWeight.w400),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: AppColors.onHeroMuted,
+                    ),
                   ),
                 ],
-              ),
-              style: GoogleFonts.poppins(
-                fontSize: compact ? 18 : 22,
-                color: Colors.white,
-                letterSpacing: 0.2,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: AppColors.onHeroMuted,
               ),
             ),
           ],
