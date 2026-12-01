@@ -1,8 +1,9 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:proport_app/widgets/primary_button.dart';
+import 'package:flutter/services.dart';
 import 'package:proport_app/screens/files/add_file_screen.dart';
 import 'package:proport_app/screens/files/batch_review_screen.dart';
 import 'package:proport_app/screens/files/document_ocr_screen.dart';
@@ -174,7 +175,10 @@ void main() {
 
       await tester.tap(find.text('Extract Text'));
       await tester.pump();
-      expect(find.textContaining('Extracting text locally'), findsOneWidget);
+      expect(
+        find.textContaining('Reading the text on the server'),
+        findsOneWidget,
+      );
       expect(service.extractionCalls, 1);
 
       extraction.complete(
@@ -194,6 +198,7 @@ void main() {
         find.byKey(const Key('ocr-reviewed-text')),
         'Corrected certificate text',
       );
+      await tester.pump(); // Save turns on once the edit is rendered.
       await tester.ensureVisible(find.text('Save Changes'));
       await tester.tap(find.text('Save Changes'));
       await tester.pump();
@@ -218,6 +223,77 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Corrected certificate text'), findsOneWidget);
 
+      service.disposeWithAuth();
+    },
+  );
+
+  testWidgets(
+    'extracted text: copy, word count, Save only after an edit, warn before leaving',
+    (tester) async {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final service = _ScreenDocumentService(
+        documents: [_document()],
+        ocr: const DocumentOcrResult(
+          status: DocumentOcrStatus.ready,
+          rawText: 'Certificate of Completion',
+          reviewedText: 'Certificate of Completion',
+          engine: 'tesseract.js',
+        ),
+      );
+      await tester.pumpWidget(_app(service, _viewFiles()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('certificate.pdf'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review extracted text'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('3 words'), findsOneWidget);
+      final save = find.byKey(const Key('ocr-save-button'));
+      expect(tester.widget<PrimaryButton>(save).onPressed, isNull);
+
+      await tester.tap(find.byKey(const Key('ocr-copy-button')));
+      await tester.pump();
+      expect(copied, ['Certificate of Completion']);
+      expect(find.text('Text copied.'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('ocr-reviewed-text')),
+        'Certificate of Completion, 2026',
+      );
+      await tester.pump();
+      expect(find.text('4 words · not saved yet'), findsOneWidget);
+      expect(tester.widget<PrimaryButton>(save).onPressed, isNotNull);
+
+      // Leaving with edits asks first; Keep editing stays.
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(navigator.maybePop());
+      await tester.pumpAndSettle();
+      expect(find.text('Discard text changes?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('unsaved-changes-stay')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('ocr-reviewed-text')), findsOneWidget);
+
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(service.savedText, 'Certificate of Completion, 2026');
+      expect(find.text('4 words'), findsOneWidget);
+      expect(tester.widget<PrimaryButton>(save).onPressed, isNull);
       service.disposeWithAuth();
     },
   );
@@ -274,7 +350,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('upload the page as JPG or PNG'),
+      find.textContaining('Upload its pages as JPG or PNG'),
       findsOneWidget,
     );
     expect(service.documents.single.id, 'document-1');

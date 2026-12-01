@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 
-/// Full-width gradient primary button.
+/// Full-width gradient primary button. A null [onPressed] shows it disabled.
 class PrimaryButton extends StatefulWidget {
   const PrimaryButton({
     super.key,
@@ -16,7 +16,7 @@ class PrimaryButton extends StatefulWidget {
   });
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final bool isLoading;
   final IconData? icon;
   final double height;
@@ -51,10 +51,22 @@ class _PrimaryButtonState extends State<PrimaryButton>
 
   @override
   Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Opacity(
+        opacity: enabled || widget.isLoading ? 1 : 0.45,
+        child: _button(enabled),
+      ),
+    );
+  }
+
+  Widget _button(bool enabled) {
     return GestureDetector(
-      onTapDown: (_) => _ctrl.forward(),
-      onTapUp: (_) => _ctrl.reverse(),
-      onTapCancel: () => _ctrl.reverse(),
+      onTapDown: enabled ? (_) => _ctrl.forward() : null,
+      onTapUp: enabled ? (_) => _ctrl.reverse() : null,
+      onTapCancel: enabled ? () => _ctrl.reverse() : null,
       onTap: widget.isLoading ? null : widget.onPressed,
       child: AnimatedBuilder(
         animation: _scale,
