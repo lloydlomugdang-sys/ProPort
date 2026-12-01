@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Proport App</string>
+	<string>GradPort</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>GradPort uses the camera to scan your documents for your portfolio.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>GradPort lets you choose photos of your documents and a profile picture from your library.</string>
 #if GRADPORT_LOCAL_NETWORKING
 	<key>NSAppTransportSecurity</key>
 	<dict>

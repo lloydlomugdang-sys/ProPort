@@ -1,0 +1,34 @@
+# Codemagic: builds an UNSIGNED iOS .ipa so it can be installed on an iPhone
+# from Windows with Sideloadly (which signs it with a free Apple ID).
+# Start it by hand in Codemagic ("Start new build"); it never runs on push,
+# so it doesn't use up the free build minutes.
+workflows:
+  ios-unsigned-ipa:
+    name: iOS unsigned IPA (Sideloadly)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        API_BASE_URL: https://gradport-api.onrender.com
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Build iOS app (release, not signed)
+        script: |
+          flutter build ios --release --no-codesign \
+            --build-number=$BUILD_NUMBER \
+            --dart-define=API_BASE_URL=$API_BASE_URL
+      - name: Package Runner.app into an .ipa
+        script: |
+          set -e
+          cd build/ios/iphoneos
+          rm -rf Payload GradPort-unsigned.ipa
+          mkdir Payload
+          cp -R Runner.app Payload/
+          zip -qry GradPort-unsigned.ipa Payload
+          ls -lh GradPort-unsigned.ipa
+    artifacts:
+      - build/ios/iphoneos/GradPort-unsigned.ipa
