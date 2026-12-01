@@ -8,7 +8,7 @@ import 'widgets/scholastic_fields.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
-import '../../constants/app_text_styles.dart';
+import '../../constants/app_theme.dart';
 import '../../services/api_client.dart';
 import '../../services/document_models.dart';
 import '../../services/document_picker.dart';
@@ -17,6 +17,7 @@ import '../../services/document_service.dart';
 import '../../widgets/grad_app_bar.dart';
 import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/motion.dart';
 import 'batch_review_screen.dart';
 import 'compiled_review_screen.dart';
 import 'widgets/custom_dropdown.dart';
@@ -1023,97 +1024,70 @@ class _AddFileScreenState extends State<AddFileScreen>
             position: _slideAnim,
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ── Section 1: Upload ─────────────────────────────
-                  Text('1. Upload file', style: AppTextStyles.h4),
+                  // ── Section 1: Source ─────────────────────────────
+                  _sectionLabel(
+                    _pickedFiles.isEmpty ? '1 · Choose a source' : '1 · File',
+                  ),
                   const SizedBox(height: 10),
-                  UploadCard(
-                    // Replacing pages within the explicit one-document workflow
-                    // keeps that intent; ordinary selection always opens review.
-                    onTap: () =>
-                        _onUploadTap(oneDocument: _pickedFiles.isNotEmpty),
-                    fileName: _pickedFiles.isEmpty
-                        ? null
-                        : _pickedFiles.length == 1
-                        ? _pickedFiles.first.name
-                        : '${_pickedFiles.first.name} (+${_pickedFiles.length - 1} pages)',
-                    pageCount: _pickedFiles.length,
-                  ),
-                  TextButton.icon(
-                    onPressed: _isSubmitting
-                        ? null
-                        : () => _onUploadTap(oneDocument: true),
-                    icon: const Icon(Icons.collections_rounded),
-                    label: const Text('Add pages to one document'),
-                  ),
-
-                  if (_pickedFiles.isEmpty) ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _onCameraCaptureTap,
-                            icon: const Icon(
-                              Icons.camera_alt_rounded,
-                              size: 18,
-                            ),
-                            label: Text(
-                              'Scan Camera',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: AppColors.primary,
-                              side: const BorderSide(
-                                color: AppColors.primary,
-                                width: 1.2,
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                  if (_pickedFiles.isEmpty)
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _SourceTile(
+                              icon: Icons.upload_file_rounded,
+                              label: 'Upload file',
+                              detail: 'PDF, JPG, PNG',
+                              onTap: () => _onUploadTap(oneDocument: false),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _onPickCompiledPortfolioTap,
-                            icon: const Icon(
-                              Icons.splitscreen_rounded,
-                              size: 18,
-                            ),
-                            label: Text(
-                              'Split Portfolio',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: AppColors.primary,
-                              side: const BorderSide(
-                                color: AppColors.primary,
-                                width: 1.2,
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _SourceTile(
+                              icon: Icons.document_scanner_outlined,
+                              label: 'Scan Camera',
+                              detail: 'Auto crop',
+                              onTap: _onCameraCaptureTap,
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _SourceTile(
+                              icon: Icons.splitscreen_rounded,
+                              label: 'Split Portfolio',
+                              detail: 'From one PDF',
+                              onTap: _onPickCompiledPortfolioTap,
+                              gold: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    UploadCard(
+                      // Replacing pages within the explicit one-document
+                      // workflow keeps that intent.
+                      onTap: () => _onUploadTap(oneDocument: true),
+                      fileName: _pickedFiles.length == 1
+                          ? _pickedFiles.first.name
+                          : '${_pickedFiles.first.name} (+${_pickedFiles.length - 1} pages)',
+                      pageCount: _pickedFiles.length,
                     ),
-                  ],
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => _onUploadTap(oneDocument: true),
+                      icon: const Icon(Icons.collections_rounded, size: 18),
+                      label: const Text('Add pages to one document'),
+                    ),
+                  ),
 
                   if (_pickedFiles.length == 1 &&
                       _pickedFiles.first.mimeType == 'application/pdf') ...[
@@ -1399,9 +1373,14 @@ class _AddFileScreenState extends State<AddFileScreen>
                   const SizedBox(height: 24),
 
                   // ── Section 2: Details ────────────────────────────
-                  Text('2. Add Details', style: AppTextStyles.h4),
-                  const SizedBox(height: 12),
-
+                  _sectionLabel('2 · Details'),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                    decoration: AppTheme.card(radius: 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                   // Content* dropdown
                   _withError(
                     _FormField.content,
@@ -1512,24 +1491,37 @@ class _AddFileScreenState extends State<AddFileScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 28),
-
-                  // ── Add File button ───────────────────────────────
-                  PrimaryButton(
-                    label: 'Add File',
-                    icon: Icons.add_rounded,
-                    onPressed: _onAddFile,
-                    isLoading: _isSubmitting,
-                    height: 52,
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
         ),
+        // Add File stays reachable at the bottom.
+        bottomNavigationBar: _BottomActionBar(
+          child: PrimaryButton(
+            label: 'Add File',
+            icon: Icons.add_rounded,
+            onPressed: _onAddFile,
+            isLoading: _isSubmitting,
+            height: 52,
+          ),
+        ),
       ),
     );
   }
+
+  Widget _sectionLabel(String text) => Text(
+    text.toUpperCase(),
+    style: GoogleFonts.poppins(
+      fontSize: 11.5,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.8,
+      color: AppColors.textMuted,
+    ),
+  );
 
   bool _hasUnsavedInput() =>
       !_isSubmitting &&
@@ -1657,3 +1649,99 @@ class _AddFileScreenState extends State<AddFileScreen>
 }
 
 enum _FormField { content, folder, title, date, reflection }
+
+class _SourceTile extends StatelessWidget {
+  const _SourceTile({
+    required this.icon,
+    required this.label,
+    required this.detail,
+    required this.onTap,
+    this.gold = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String detail;
+  final VoidCallback onTap;
+  final bool gold;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressableScale(
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Ink(
+            decoration: AppTheme.card(radius: 16),
+            padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: gold ? AppColors.goldSoft : AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 23,
+                    color: gold ? AppColors.goldText : AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  detail,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10.5,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White bar pinned at the bottom of a page with its main button.
+class _BottomActionBar extends StatelessWidget {
+  const _BottomActionBar({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.divider)),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        12 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: child,
+    );
+  }
+}

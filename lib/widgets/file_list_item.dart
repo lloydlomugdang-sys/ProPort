@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import '../constants/app_theme.dart';
 
 class FileListItem extends StatelessWidget {
   const FileListItem({
@@ -10,6 +11,8 @@ class FileListItem extends StatelessWidget {
     required this.fileType,
     required this.year,
     required this.onTap,
+    this.title,
+    this.meta,
     this.thumbnail,
     this.onDelete,
     this.onRename,
@@ -19,6 +22,12 @@ class FileListItem extends StatelessWidget {
   final String fileType;
   final String year;
   final VoidCallback onTap;
+
+  /// Title the student gave the file. Shown above the file name.
+  final String? title;
+
+  /// Details line, such as "Seminars · Sep 14, 2026 · 240 KB".
+  final String? meta;
   final Widget? thumbnail;
   final VoidCallback? onDelete;
   final VoidCallback? onRename;
@@ -32,68 +41,73 @@ class FileListItem extends StatelessWidget {
     return Icons.insert_drive_file_rounded;
   }
 
+  String get _typeLabel {
+    final dot = fileName.lastIndexOf('.');
+    if (dot < 0 || dot == fileName.length - 1) return fileType.toUpperCase();
+    return fileName.substring(dot + 1).toUpperCase();
+  }
+
   Color get _iconColor {
     final l = fileName.toLowerCase();
-    if (l.endsWith('.pdf')) return AppColors.filePdf;
+    if (l.endsWith('.pdf')) return AppColors.danger;
     if (l.endsWith('.png') || l.endsWith('.jpg') || l.endsWith('.jpeg')) {
-      return AppColors.fileImage;
+      return AppColors.secondary;
     }
     return AppColors.primary;
   }
 
   @override
   Widget build(BuildContext context) {
+    final heading = title?.trim();
+    final showTitle = heading != null && heading.isNotEmpty;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.cardBorder),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
+        padding: const EdgeInsets.fromLTRB(12, 10, 2, 10),
+        decoration: AppTheme.card(radius: 16),
         child: Row(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: _iconColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: thumbnail ?? Icon(_icon, color: _iconColor, size: 24),
-              ),
-            ),
+            _buildThumb(),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (showTitle)
+                    Text(
+                      heading,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                        height: 1.3,
+                      ),
+                    ),
                   Text(
                     fileName,
+                    maxLines: showTitle ? 1 : 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: showTitle
+                        ? GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          )
+                        : GoogleFonts.poppins(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    meta ?? '$fileType • $year',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '$fileType • $year',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w400,
                       color: AppColors.textMuted,
                     ),
@@ -142,6 +156,47 @@ class FileListItem extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// Small page-shaped tile with the file type, or the image itself.
+  Widget _buildThumb() {
+    return Container(
+      width: 42,
+      height: 52,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: thumbnail != null
+          ? thumbnail!
+          : Column(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: Icon(_icon, color: _iconColor, size: 20),
+                  ),
+                ),
+                Container(
+                  width: double.infinity,
+                  color: _iconColor,
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(
+                    _typeLabel,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: GoogleFonts.poppins(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

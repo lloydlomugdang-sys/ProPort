@@ -3,6 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
+import '../../constants/app_theme.dart';
+import '../../utils/display_format.dart';
+import '../../widgets/motion.dart';
 import '../../services/api_client.dart';
 import '../../services/portfolio_scope.dart';
 import '../../services/portfolio_service.dart';
@@ -194,8 +197,17 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
         children: [
           Expanded(child: _buildContent(service, portfolios)),
           if (portfolios.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: AppColors.divider)),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                12,
+                20,
+                12 + MediaQuery.paddingOf(context).bottom,
+              ),
               child: PrimaryButton(
                 label: 'Create Portfolio',
                 icon: Icons.add_rounded,
@@ -270,13 +282,16 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
         itemCount: portfolios.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (_, index) => _PortfolioCard(
-          portfolio: portfolios[index],
-          isOpening: _openingId == portfolios[index].id,
-          isDeleting: _deletingId == portfolios[index].id,
-          onView: () => _view(portfolios[index]),
-          onEdit: () => _edit(portfolios[index]),
-          onDelete: () => _delete(portfolios[index]),
+        itemBuilder: (_, index) => FadeSlideIn(
+          delay: Duration(milliseconds: 50 * index.clamp(0, 6)),
+          child: _PortfolioCard(
+            portfolio: portfolios[index],
+            isOpening: _openingId == portfolios[index].id,
+            isDeleting: _deletingId == portfolios[index].id,
+            onView: () => _view(portfolios[index]),
+            onEdit: () => _edit(portfolios[index]),
+            onDelete: () => _delete(portfolios[index]),
+          ),
         ),
       ),
     );
@@ -303,120 +318,201 @@ class _PortfolioCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = portfolio.info;
-    final subtitleParts = [
-      if (info.courseCode.isNotEmpty) info.courseCode,
-      if (info.course.isNotEmpty) info.course,
+    final course = info.course.trim();
+    final chips = [
+      if (info.courseCode.trim().isNotEmpty) info.courseCode.trim(),
+      if (info.yearAndSection.trim().isNotEmpty) info.yearAndSection.trim(),
+      if (info.semesterAndYear.trim().isNotEmpty) info.semesterAndYear.trim(),
     ];
+    final muted = GoogleFonts.poppins(
+      fontSize: 12,
+      color: AppColors.textSecondary,
+    );
+
     return Container(
       key: Key('portfolio-${portfolio.id}'),
-      padding: const EdgeInsets.fromLTRB(16, 16, 12, 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 14, 6, 10),
+      decoration: AppTheme.card(radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            info.fullName,
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitleParts.isEmpty
-                ? 'Course not provided'
-                : subtitleParts.join(' · '),
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            info.yearAndSection,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            info.formattedSchedule,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            info.instructorName,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          if (info.semesterAndYear.trim().isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(
-              info.semesterAndYear,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
           Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextButton.icon(
-                key: Key('view-${portfolio.id}'),
-                onPressed: isOpening ? null : onView,
-                icon: isOpening
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.visibility_outlined, size: 18),
-                label: const Text('View'),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.goldSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.auto_stories_outlined,
+                  color: AppColors.goldText,
+                  size: 22,
+                ),
               ),
-              IconButton(
-                key: Key('edit-${portfolio.id}'),
-                tooltip: 'Edit portfolio',
-                onPressed: isDeleting ? null : onEdit,
-                icon: const Icon(Icons.edit_outlined, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      course.isEmpty ? 'Course not provided' : course,
+                      style: GoogleFonts.poppins(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (info.instructorName.trim().isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(info.instructorName, style: muted),
+                    ],
+                    if (info.formattedSchedule.trim().isNotEmpty)
+                      Text(info.formattedSchedule, style: muted),
+                  ],
+                ),
               ),
-              IconButton(
-                key: Key('delete-${portfolio.id}'),
-                tooltip: 'Delete portfolio',
-                onPressed: isDeleting ? null : onDelete,
+              PopupMenuButton<String>(
+                key: Key('menu-${portfolio.id}'),
+                tooltip: 'More options',
+                enabled: !isDeleting,
                 icon: isDeleting
                     ? const SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.delete_outline_rounded, size: 20),
-                color: AppColors.danger,
+                    : const Icon(
+                        Icons.more_vert_rounded,
+                        color: AppColors.textMuted,
+                      ),
+                onSelected: (value) {
+                  if (value == 'edit') onEdit();
+                  if (value == 'delete') onDelete();
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    key: Key('edit-${portfolio.id}'),
+                    value: 'edit',
+                    child: const _MenuRow(
+                      icon: Icons.edit_outlined,
+                      label: 'Edit details',
+                    ),
+                  ),
+                  PopupMenuItem(
+                    key: Key('delete-${portfolio.id}'),
+                    value: 'delete',
+                    child: const _MenuRow(
+                      icon: Icons.delete_outline_rounded,
+                      label: 'Delete',
+                      color: AppColors.danger,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
+          if (chips.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final (index, chip) in chips.indexed)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: index == 0 && info.courseCode.trim().isNotEmpty
+                          ? AppColors.primarySoft
+                          : AppColors.background,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      chip,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: index == 0 && info.courseCode.trim().isNotEmpty
+                            ? AppColors.primary
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          Container(height: 1, color: AppColors.divider),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, right: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Updated ${formatShortDate(portfolio.updatedAt.toLocal())}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11.5,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  key: Key('view-${portfolio.id}'),
+                  onPressed: isOpening ? null : onView,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  icon: isOpening
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.visibility_outlined, size: 18),
+                  label: const Text('View'),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.label,
+    this.color = AppColors.textPrimary,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 19, color: color),
+        const SizedBox(width: 10),
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w500,
+            color: color,
+          ),
+        ),
+      ],
     );
   }
 }

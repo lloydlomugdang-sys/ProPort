@@ -24,56 +24,63 @@ class FolderRowItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEmpty = count == 0;
     final rowContent = Padding(
       padding: EdgeInsets.symmetric(
-        vertical: 12,
-        horizontal: isGrouped ? 16 : 14,
+        vertical: 10,
+        horizontal: isGrouped ? 14 : 14,
       ),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.10),
+              color: isEmpty ? AppColors.background : AppColors.primarySoft,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(
-              Icons.folder_rounded,
-              color: AppColors.primary,
-              size: 24,
+            child: Icon(
+              isEmpty ? Icons.folder_open_rounded : Icons.folder_rounded,
+              color: isEmpty ? AppColors.textMuted : AppColors.primary,
+              size: 19,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               name,
               style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                fontSize: 13.5,
+                fontWeight: isEmpty ? FontWeight.w500 : FontWeight.w600,
+                color: isEmpty ? AppColors.textSecondary : AppColors.textPrimary,
               ),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 3,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              count.toString(),
+          if (isEmpty)
+            Text(
+              'Empty',
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                color: AppColors.textMuted,
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                count.toString(),
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           if (onDelete != null)
             IconButton(
               tooltip: 'Delete folder',

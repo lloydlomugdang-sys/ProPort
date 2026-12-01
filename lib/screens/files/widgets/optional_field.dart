@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../constants/app_colors.dart';
 
 /// Optional expandable text area matching the wireframe.
-/// Shows a label + checkbox. When checked, animates in a multiline text field.
+/// Shows a label and a switch. When on, animates in a multiline text field.
 class OptionalField extends StatelessWidget {
   const OptionalField({
     super.key,
@@ -27,38 +27,31 @@ class OptionalField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Label + checkbox row
+        // Label + switch row
         GestureDetector(
           onTap: onToggle,
           behavior: HitTestBehavior.opaque,
           child: Row(
             children: [
-              Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: isEnabled ? AppColors.primary : Colors.white,
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(
-                    color: isEnabled
-                        ? AppColors.primary
-                        : AppColors.inputBorder,
-                    width: 1.5,
+              Expanded(
+                child: Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
                   ),
                 ),
-                child: isEnabled
-                    ? const Icon(Icons.check, size: 14, color: Colors.white)
-                    : null,
+              ),
+              Transform.scale(
+                scale: 0.85,
+                alignment: Alignment.centerRight,
+                child: Switch(
+                  value: isEnabled,
+                  onChanged: (_) => onToggle(),
+                  activeTrackColor: AppColors.primary,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
               ),
             ],
           ),

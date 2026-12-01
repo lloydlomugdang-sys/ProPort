@@ -664,7 +664,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Tap to upload file'));
+        await tester.tap(find.text('Upload file'));
         await tester.pumpAndSettle();
 
         expect(picker.documentCalls, 1);
@@ -695,7 +695,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Tap to upload file'));
+        await tester.tap(find.text('Upload file'));
         await tester.pumpAndSettle();
 
         expect(picker.documentCalls, 1);

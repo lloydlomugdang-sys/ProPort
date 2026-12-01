@@ -240,49 +240,53 @@ class MainScreenState extends State<MainScreen>
   Widget _buildQuickActionItem({
     required IconData icon,
     required String label,
+    required String detail,
     required VoidCallback onTap,
+    bool gold = false,
   }) {
     return Material(
-      color: Colors.transparent,
+      color: AppColors.background,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.cardBorder, width: 1.2),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.10),
-                  shape: BoxShape.circle,
+                  color: gold ? AppColors.goldSoft : AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, color: AppColors.primary, size: 18),
+                child: Icon(
+                  icon,
+                  color: gold ? AppColors.goldText : AppColors.primary,
+                  size: 24,
+                ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(height: 8),
               Text(
                 label,
+                textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(height: 2),
+              Text(
+                detail,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 11.5,
+                  color: AppColors.textMuted,
+                ),
+              ),
             ],
           ),
         ),
@@ -328,15 +332,15 @@ class MainScreenState extends State<MainScreen>
                         child: FadeTransition(
                           opacity: _fadeAnim,
                           child: Container(
-                            color: Colors.black.withValues(alpha: 0.25),
+                            color: AppColors.primaryDark.withValues(alpha: 0.38),
                           ),
                         ),
                       ),
                     ),
-                    // Expandable quick action buttons floating directly above the center FAB
+                    // One panel with both choices, just above the + button.
                     Positioned(
-                      left: 0,
-                      right: 0,
+                      left: 16,
+                      right: 16,
                       bottom: 12,
                       child: FadeTransition(
                         opacity: _fadeAnim,
@@ -345,21 +349,71 @@ class MainScreenState extends State<MainScreen>
                           child: ScaleTransition(
                             scale: _scaleAnim,
                             alignment: Alignment.bottomCenter,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _buildQuickActionItem(
-                                  icon: Icons.camera_alt_rounded,
-                                  label: 'Camera',
-                                  onTap: _onQuickActionCamera,
-                                ),
-                                const SizedBox(height: 10),
-                                _buildQuickActionItem(
-                                  icon: Icons.upload_file_rounded,
-                                  label: 'File Upload',
-                                  onTap: _onQuickActionFileUpload,
-                                ),
-                              ],
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(
+                                12,
+                                12,
+                                12,
+                                12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(22),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primaryDark.withValues(
+                                      alpha: 0.22,
+                                    ),
+                                    blurRadius: 30,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: 2,
+                                      bottom: 10,
+                                    ),
+                                    child: Text(
+                                      'Add to your files',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(
+                                          child: _buildQuickActionItem(
+                                            icon: Icons.camera_alt_rounded,
+                                            label: 'Camera',
+                                            detail: 'Scan a document',
+                                            onTap: _onQuickActionCamera,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: _buildQuickActionItem(
+                                            icon: Icons.upload_file_rounded,
+                                            label: 'File Upload',
+                                            detail: 'PDF, JPG, PNG · up to 20',
+                                            onTap: _onQuickActionFileUpload,
+                                            gold: true,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

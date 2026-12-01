@@ -97,19 +97,24 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Check horizontal left edge of each category heading and its container
+        // Each category is one card; every card starts at the screen margin
+        // and the headings inside share the same left edge.
+        final headingLefts = <double>{};
         for (final category in categories) {
           final headingFinder = find.text(category.name);
           expect(headingFinder, findsOneWidget);
+          headingLefts.add(tester.getTopLeft(headingFinder).dx);
 
-          final headingLeft = tester.getTopLeft(headingFinder).dx;
-          // Category headings must align at 20.0 (the screen margin, without any left: 2 offset)
+          final card = find
+              .ancestor(of: headingFinder, matching: find.byType(Container))
+              .last;
           expect(
-            headingLeft,
+            tester.getTopLeft(card).dx,
             equals(20.0),
-            reason: '${category.name} should align at x=20.0',
+            reason: '${category.name} card should align at x=20.0',
           );
         }
+        expect(headingLefts, hasLength(1));
       },
     );
 

@@ -256,8 +256,9 @@ void main() {
     await tester.pumpWidget(_app(service, auth));
     await tester.pumpAndSettle();
 
-    expect(find.text('Portfolio Student'), findsOneWidget);
+    expect(find.text('Professor Example'), findsOneWidget);
     expect(find.textContaining('Original Course'), findsOneWidget);
+    expect(find.text('Updated Sep 1, 2026'), findsOneWidget);
     expect(find.text('Monday 8:00 AM - 10:00 AM'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('view-portfolio-1')));
@@ -277,6 +278,8 @@ void main() {
     expect(find.byType(PortfolioListScreen), findsOneWidget);
     expect(find.text('Portfolio Preview'), findsNothing);
 
+    await tester.tap(find.byKey(const Key('menu-portfolio-1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('edit-portfolio-1')));
     await tester.pumpAndSettle();
     expect(find.text('Edit Portfolio'), findsOneWidget);
@@ -451,7 +454,7 @@ void main() {
 
     expect(find.text('My Portfolios'), findsOneWidget);
     expect(find.text('Portfolio Preview'), findsNothing);
-    expect(find.text('New Portfolio Student'), findsOneWidget);
+    expect(find.text('Mobile Development'), findsOneWidget);
     expect(find.text('Friday 8:00 AM - 9:00 AM'), findsOneWidget);
     // A new service instance restores the same server record after restart.
     await tester.pumpWidget(const SizedBox.shrink());
@@ -483,6 +486,8 @@ void main() {
     await tester.tap(find.text('Preview Portfolio'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('My Portfolios'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menu-portfolio-1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('delete-portfolio-1')));
     await tester.pumpAndSettle();

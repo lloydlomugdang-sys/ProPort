@@ -904,7 +904,7 @@ void main() {
       _app(service, AddFileScreen(filePicker: unsupported)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tap to upload file'));
+    await tester.tap(find.text('Upload file'));
     await tester.pump();
     expect(
       find.text('Please select a PDF, JPG, JPEG, or PNG file.'),
@@ -927,7 +927,7 @@ void main() {
       _app(oversizedService, AddFileScreen(filePicker: oversized)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tap to upload file'));
+    await tester.tap(find.text('Upload file'));
     await tester.pump();
     expect(
       find.text('The selected file exceeds the 15 MB upload limit.'),
@@ -1512,7 +1512,7 @@ void main() {
       await tester.pumpWidget(_app(service, AddFileScreen(filePicker: picker)));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Tap to upload file'));
+      await tester.tap(find.text('Upload file'));
       await tester.pumpAndSettle();
 
       expect(find.byType(AddFileScreen), findsNothing);
@@ -1548,7 +1548,7 @@ void main() {
       await tester.pumpWidget(_app(service, AddFileScreen(filePicker: picker)));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Tap to upload file'));
+      await tester.tap(find.text('Upload file'));
       await tester.pumpAndSettle();
 
       expect(find.byType(BatchReviewScreen), findsOneWidget);
@@ -1586,7 +1586,7 @@ void main() {
       await tester.pumpWidget(_app(service, AddFileScreen(filePicker: picker)));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Tap to upload file'));
+      await tester.tap(find.text('Upload file'));
       await tester.pumpAndSettle();
 
       expect(find.byType(BatchReviewScreen), findsOneWidget);

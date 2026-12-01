@@ -12,6 +12,8 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/file_list_item.dart';
 import '../../widgets/filter_chip_bar.dart';
 import '../../widgets/grad_app_bar.dart';
+import '../../widgets/motion.dart';
+import '../../utils/display_format.dart';
 import '../../widgets/search_bar_field.dart';
 import '../../widgets/document_image_preview.dart';
 import 'document_ocr_screen.dart';
@@ -233,8 +235,36 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
     );
   }
 
+  String _folderName(DocumentRecord document) {
+    if (widget.folderName != null &&
+        document.folderKey == widget.folderKey) {
+      return widget.folderName!;
+    }
+    for (final category in DocumentScope.of(context).categories) {
+      if (category.key != document.categoryKey) continue;
+      for (final folder in category.folders) {
+        if (folder.key == document.folderKey) return folder.name;
+      }
+    }
+    return '';
+  }
+
+  String _meta(DocumentRecord document) {
+    final pages = document.pageCount;
+    return [
+      _folderName(document),
+      formatShortDate(document.documentDate),
+      if (pages > 1) '$pages pages',
+      formatFileSize(document.sizeBytes),
+    ].where((part) => part.isNotEmpty).join(' · ');
+  }
+
   Widget _fileItem(DocumentRecord document) => FileListItem(
     fileName: document.originalFileName,
+    title: document.title.trim() == document.originalFileName.trim()
+        ? null
+        : document.title,
+    meta: _meta(document),
     fileType: document.fileTypeLabel,
     year: document.documentDate.year.toString(),
     thumbnail: document.fileKind == 'image'
@@ -265,8 +295,8 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
         : '${widget.categoryName} • ${widget.folderName}';
 
     final searchAndFilters = Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      color: AppColors.background,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -303,7 +333,6 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
           : Column(
               children: [
                 searchAndFilters,
-                const Divider(height: 1, color: AppColors.divider),
                 Expanded(
                   child: service.isLoading && !service.hasLoadedDocuments
                       ? const Center(
@@ -326,12 +355,16 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
                             physics: const AlwaysScrollableScrollPhysics(
                               parent: BouncingScrollPhysics(),
                             ),
-                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
                             itemCount: visible.length,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: 10),
-                            itemBuilder: (_, index) =>
-                                _fileItem(visible[index]),
+                            itemBuilder: (_, index) => FadeSlideIn(
+                              delay: Duration(
+                                milliseconds: 30 * index.clamp(0, 8),
+                              ),
+                              child: _fileItem(visible[index]),
+                            ),
                           ),
                         ),
                 ),
