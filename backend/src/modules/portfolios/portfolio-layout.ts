@@ -2,6 +2,7 @@ import { type PDFDocument, type PDFFont } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { portfolioFontBytes } from './portfolio-font-assets.js';
 import { AppError } from '../../common/errors/app-error.js';
+import { DEFAULT_TYPOGRAPHY, type TypographyFormat } from './portfolio-template.js';
 
 export const PORTFOLIO_LAYOUT = {
   width: 612, height: 792,
@@ -9,22 +10,44 @@ export const PORTFOLIO_LAYOUT = {
   bodySize: 12, lineHeight: 24,
 } as const;
 
-export interface PortfolioFonts {
+export interface PortfolioFaces {
   readonly regular: PDFFont;
   readonly bold: PDFFont;
+}
+export interface PortfolioFonts extends PortfolioFaces {
+  /** Body text size and baseline-to-baseline distance for this export. */
+  readonly size: number;
+  readonly lineHeight: number;
+}
+
+/** PDF line height per spacing choice. `default` is the established double spacing. */
+export function portfolioLineHeight(typography: TypographyFormat = DEFAULT_TYPOGRAPHY): number {
+  const factor = { default: 2, single: 1.2, 'one-half': 1.5, double: 2 }[typography.lineSpacing];
+  return Math.round(typography.fontSize * factor * 10) / 10;
+}
+export function textLinesPerPage(lineHeight: number = PORTFOLIO_LAYOUT.lineHeight): number {
+  // Reserve one line for a footer, inside (not below) the margins.
+  return Math.floor((PORTFOLIO_LAYOUT.height - PORTFOLIO_LAYOUT.top - PORTFOLIO_LAYOUT.bottom) / lineHeight) - 1;
 }
 
 /** Central injection point for a licensed font loader (including registerFontkit).
  * No approved Arial asset is currently supplied. This fallback is NOT Arial.
  */
-export type PortfolioFontLoader = (pdf: PDFDocument) => Promise<PortfolioFonts>;
-export const loadPortfolioFallbackFonts: PortfolioFontLoader = async (pdf) => {
+export type PortfolioFontLoader = (pdf: PDFDocument, typography?: TypographyFormat) => Promise<PortfolioFaces>;
+export const loadPortfolioFallbackFonts: PortfolioFontLoader = async (pdf, typography = DEFAULT_TYPOGRAPHY) => {
   pdf.registerFontkit(fontkit);
   return {
-    regular: await pdf.embedFont(await portfolioFontBytes(false), { subset: true }),
-    bold: await pdf.embedFont(await portfolioFontBytes(true), { subset: true }),
+    regular: await pdf.embedFont(await portfolioFontBytes(false, typography.fontFamily), { subset: true }),
+    bold: await pdf.embedFont(await portfolioFontBytes(true, typography.fontFamily), { subset: true }),
   };
 };
+/** Loads faces for the chosen family and attaches the chosen size and spacing. */
+export async function loadPortfolioFonts(
+  pdf: PDFDocument, typography: TypographyFormat = DEFAULT_TYPOGRAPHY, loader: PortfolioFontLoader = loadPortfolioFallbackFonts,
+): Promise<PortfolioFonts> {
+  const faces = await loader(pdf, typography);
+  return { regular: faces.regular, bold: faces.bold, size: typography.fontSize, lineHeight: portfolioLineHeight(typography) };
+}
 
 export interface TextLine {
   readonly text: string;
@@ -34,15 +57,11 @@ export interface TextLine {
 }
 
 export const CONTENT_WIDTH = PORTFOLIO_LAYOUT.width - PORTFOLIO_LAYOUT.left - PORTFOLIO_LAYOUT.right;
-// Reserve one double-spaced line for a footer, inside (not below) the margins.
-export const TEXT_LINES_PER_PAGE = Math.floor(
-  (PORTFOLIO_LAYOUT.height - PORTFOLIO_LAYOUT.top - PORTFOLIO_LAYOUT.bottom) /
-  PORTFOLIO_LAYOUT.lineHeight,
-) - 1;
+export const TEXT_LINES_PER_PAGE = textLinesPerPage();
 
 /** Wrap paragraphs and even unbroken words by measured font width; never ellipsize. */
 const fontMeasurements = new WeakMap<PDFFont, { glyphs: Map<string, number>; widths: Map<string, number>; supported: Set<number> }>();
-export function wrapPortfolioText(text: string, font: PDFFont, width = CONTENT_WIDTH): string[] {
+export function wrapPortfolioText(text: string, font: PDFFont, width = CONTENT_WIDTH, size: number = PORTFOLIO_LAYOUT.bodySize): string[] {
   const lines: string[] = [];
   // Standard-font metrics include kerning; drawText emits individual glyph
   // advances. Reserve the larger width so actual output stays within margins.
@@ -53,21 +72,22 @@ export function wrapPortfolioText(text: string, font: PDFFont, width = CONTENT_W
   }
   const { glyphs: glyphWidths, widths, supported } = measurements;
   const measuredWidth = (value: string) => {
-    const cached = widths.get(value);
+    const cacheKey = `${size}\u0000${value}`;
+    const cached = widths.get(cacheKey);
     if (cached !== undefined) return cached;
     const measured = Math.max(
-    font.widthOfTextAtSize(value, PORTFOLIO_LAYOUT.bodySize),
+    font.widthOfTextAtSize(value, size),
     [...value].reduce((total, character) => {
-      let advance = glyphWidths.get(character);
+      let advance = glyphWidths.get(`${size}\u0000${character}`);
       if (advance === undefined) {
-        advance = font.widthOfTextAtSize(character, PORTFOLIO_LAYOUT.bodySize);
-        glyphWidths.set(character, advance);
+        advance = font.widthOfTextAtSize(character, size);
+        glyphWidths.set(`${size}\u0000${character}`, advance);
       }
       return total + advance;
     }, 0),
     );
     // Per-export font lifetime, bounded strings: never a cross-account cache.
-    if (widths.size < 4096) widths.set(value, measured);
+    if (widths.size < 4096) widths.set(cacheKey, measured);
     return measured;
   };
   try {
