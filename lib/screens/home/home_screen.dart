@@ -113,80 +113,90 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FadeSlideIn(
-                    offset: const Offset(0, -12),
-                    child: AnimatedBuilder(
-                      animation: _scroll,
-                      builder: (context, _) =>
-                          _buildHero(currentUser, auth.avatarBytes, _offset),
-                    ),
-                  ),
-                  Transform.translate(
-                    offset: const Offset(0, -40),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: FadeSlideIn(
-                        delay: const Duration(milliseconds: 120),
-                        offset: const Offset(0, 24),
-                        child: _buildActionsCard(),
+                  // Repaint boundaries keep each scroll frame cheap: only the
+                  // header repaints, the cards below just move.
+                  RepaintBoundary(
+                    child: FadeSlideIn(
+                      offset: const Offset(0, -12),
+                      child: AnimatedBuilder(
+                        animation: _scroll,
+                        builder: (context, _) =>
+                            _buildHero(currentUser, auth.avatarBytes, _offset),
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (!documents.hasLoadedDocuments)
-                          FadeSlideIn(
-                            delay: const Duration(milliseconds: 200),
-                            child: _DocumentMetricsState(
-                              isLoading: documents.isLoading,
-                              message: documents.errorMessage,
-                              onRetry: () => documents
-                                  .load(force: true)
-                                  .catchError((_) {}),
-                            ),
-                          )
-                        else ...[
-                          FadeSlideIn(
-                            delay: const Duration(milliseconds: 200),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SectionHeader(title: 'Your Files'),
-                                const SizedBox(height: 10),
-                                PressableScale(
-                                  child: StatCard(
-                                    label: 'Total Files',
-                                    value: documents.summary.totalCount
-                                        .toString(),
-                                    icon: Icons.folder_copy_rounded,
-                                    onTap: () => _openCategory('All Files'),
+                  RepaintBoundary(
+                    child: Transform.translate(
+                      offset: const Offset(0, -40),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: FadeSlideIn(
+                          delay: const Duration(milliseconds: 120),
+                          offset: const Offset(0, 24),
+                          child: _buildActionsCard(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  RepaintBoundary(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (!documents.hasLoadedDocuments)
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 200),
+                              child: _DocumentMetricsState(
+                                isLoading: documents.isLoading,
+                                message: documents.errorMessage,
+                                onRetry: () => documents
+                                    .load(force: true)
+                                    .catchError((_) {}),
+                              ),
+                            )
+                          else ...[
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 200),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SectionHeader(title: 'Your Files'),
+                                  const SizedBox(height: 10),
+                                  PressableScale(
+                                    child: StatCard(
+                                      label: 'Total Files',
+                                      value: documents.summary.totalCount
+                                          .toString(),
+                                      icon: Icons.folder_copy_rounded,
+                                      onTap: () => _openCategory('All Files'),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          FadeSlideIn(
-                            delay: const Duration(milliseconds: 260),
-                            child: _buildUploadedFiles(documents.summary),
-                          ),
-                          const SizedBox(height: 24),
-                          FadeSlideIn(
-                            delay: const Duration(milliseconds: 340),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SectionHeader(title: 'Portfolio Tracker'),
-                                const SizedBox(height: 10),
-                                _buildPortfolioTracker(documents.summary),
-                              ],
+                            const SizedBox(height: 10),
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 260),
+                              child: _buildUploadedFiles(documents.summary),
                             ),
-                          ),
+                            const SizedBox(height: 24),
+                            FadeSlideIn(
+                              delay: const Duration(milliseconds: 340),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SectionHeader(
+                                    title: 'Portfolio Tracker',
+                                  ),
+                                  const SizedBox(height: 10),
+                                  _buildPortfolioTracker(documents.summary),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ],

@@ -129,8 +129,10 @@ class _FilesScreenState extends State<FilesScreen> {
           : SearchBarField(
               controller: _searchController,
               hintText: 'Search folders...',
+              flat: true,
               onChanged: (value) => setState(() => _query = value),
             ),
+      collapsePinned: true,
       onRefresh: () => _load(force: true),
       padding: EdgeInsets.fromLTRB(
         20,
