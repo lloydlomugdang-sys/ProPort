@@ -766,8 +766,7 @@ class _CustomizePortfolioFormatScreenState
     key: const Key('section-headers-toggle'),
     title: 'Section Header Pages',
     description:
-        'Start each section (CV, Certificates, ...) on its own header page. '
-        'An uploaded Creative Title file is used as that page instead.',
+        'Start each section (CV, Certificates, ...) on its own header page.',
     value: _includeSectionHeaders,
     onChanged: (val) => _includeSectionHeaders = val,
   );

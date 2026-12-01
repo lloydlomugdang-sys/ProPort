@@ -69,16 +69,15 @@ type PlannedPage =
 interface TocEntry { readonly title: string; readonly pageIndex: number; readonly level: number }
 interface TocLine extends TextLine { readonly target?: number }
 
-/** Heading text for the page that opens a section, or null when the section
- * opens with something else. An uploaded Creative Title file is already the
- * section's cover, so no generated page goes in front of it. A typed Creative
- * Title always gets its own page; with section headers on, the section name
- * sits under it so every content type is clearly labelled. */
-export function sectionHeaderText(section: Pick<Section, 'name' | 'creativeTitle' | 'subsections'>, includeSectionHeaders: boolean):
+/** Heading text for the page that opens a section, or null when headers are
+ * off and there is no typed Creative Title. With headers on, every section
+ * gets one, even when an uploaded Creative Title file follows it (lloyd,
+ * Dec 2026: every content type must be clearly labelled). A typed Creative
+ * Title becomes the heading, with the section name under it. */
+export function sectionHeaderText(section: Pick<Section, 'name' | 'creativeTitle'>, includeSectionHeaders: boolean):
   { readonly heading: string; readonly label: string } | null {
   if (section.creativeTitle) return { heading: section.creativeTitle, label: includeSectionHeaders ? section.name : '' };
-  if (!includeSectionHeaders || section.subsections.some(s => s.key === 'creative-title')) return null;
-  return { heading: section.name, label: '' };
+  return includeSectionHeaders ? { heading: section.name, label: '' } : null;
 }
 
 /** Names the file so the student knows which Creative Title to fix. */
@@ -238,8 +237,8 @@ export class PortfolioGeneratorService {
 
     const planSection = async (section: Section) => {
       entries.push({ title: section.name, pageIndex: pages.length, level: 0 });
-      // Each section opens on its own header page (lloyd, Dec 2026), unless the
-      // student uploaded a Creative Title file, which is then the cover.
+      // Each section opens on its own header page (lloyd, Dec 2026); an
+      // uploaded Creative Title file comes right after it.
       const header = sectionHeaderText(section, effectiveTemplate.includeSectionHeaders);
       runningHead = null;
       if (header) {

@@ -71,14 +71,17 @@ describe('a header page per content type', () => {
     expect(word).toMatch(/SectionLabel"\/><\/w:pPr><w:r><w:t[^>]*>Certificates</);
   });
 
-  it('uses an uploaded Creative Title file as the cover instead of adding a generated header', async () => {
+  it('still opens with the header page when the section has an uploaded Creative Title file, then shows that file', async () => {
     const image = await png();
     const documents = [doc({ folderKey: 'creative-title', title: 'My cover', objectKey: 'img' }), doc({ objectKey: 'img' })];
     const pages = await pdfPages(await new PortfolioGeneratorService(undefined, portfolioMemoryStorage(new Map([['img', image]])))
       .generateFromDocuments(documents, info));
-    expect(pages.map(p => p.images)).toEqual([2, 0, 1, 1]);
+    // Title, TOC, Certificates header, uploaded cover, evidence.
+    expect(pages.map(p => p.images)).toEqual([2, 0, 0, 1, 1]);
+    expect(pages[2]!.text).toBe('Certificates');
     const word = docxParts(await generatePortfolioDocx(documents, info, null, '', async () => image)).get('word/document.xml')!.toString();
-    expect(word).not.toContain('SectionHeader"/>');
+    expect(word.indexOf('SectionHeader"/>')).toBeGreaterThan(-1);
+    expect(word.indexOf('SectionHeader"/>')).toBeLessThan(word.indexOf('My cover, image 1'));
   });
 
   it('lets the student turn section headers off, which restores the old layout', async () => {

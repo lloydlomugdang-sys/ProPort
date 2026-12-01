@@ -187,14 +187,11 @@ describe('official Phase B portfolio formatting', () => {
     expect(pages.find((p) => p.text.includes('My actual PO'))!.text).toContain('Student Reflection');
     for (const section of sections) {
       const target = tocTarget(pages, section.name);
-      if (section.key === 'certificates') {
-        expect(pages[target - 1]!.images).toBe(1); // the uploaded Creative Title is the section's cover
-      } else {
-        // Every other section opens on a header page with its name, then its own evidence.
-        expect(pages[target - 1]!.images).toBe(0);
-        expect(pages[target - 1]!.text).toContain(section.name.split(' ')[0]!);
-        expect(pages[target]!.images).toBe(1);
-      }
+      // Every section opens on a header page with its name, then its own files
+      // (for Certificates, the uploaded Creative Title comes first).
+      expect(pages[target - 1]!.images).toBe(0);
+      expect(pages[target - 1]!.text).toContain(section.name.split(' ')[0]!);
+      expect(pages[target]!.images).toBe(1);
     }
     expect(pages.filter(p => p.images === 0 && p.text.trim() && !p.margin.includes('Lomugdang') && !p.text.includes('TABLE OF CONTENTS') && !p.text.includes('NEW ERA')).length)
       .toBeGreaterThanOrEqual(5);
@@ -388,11 +385,12 @@ describe('official Phase B portfolio formatting', () => {
       doc({ folderKey: 'creative-title', title: 'Learning through practice' }),
       doc({ title: 'Certificate evidence' }),
     ]));
-    expect(pages).toHaveLength(4);
+    expect(pages).toHaveLength(5);
     expect(pages[1]!.text).toContain('TABLE OF CONTENTS');
-    expect(tocTarget(pages, 'Learning through practice')).toBe(3);
-    expect(tocTarget(pages, 'Certificate evidence')).toBe(4);
-    expect(pages.slice(2).map(p => p.images)).toEqual([1, 1]);
+    expect(pages[2]!.text.trim()).toBe('Certificates'); // header page, then the saved cover
+    expect(tocTarget(pages, 'Learning through practice')).toBe(4);
+    expect(tocTarget(pages, 'Certificate evidence')).toBe(5);
+    expect(pages.slice(3).map(p => p.images)).toEqual([1, 1]);
     expect(pages.map((page) => page.text).join(' ')).not.toContain('No stored documents');
     await expect(generate([doc({ folderKey: 'creative-title' }), doc({ folderKey: 'creative-title' })]))
       .rejects.toMatchObject({ code: 'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS' });

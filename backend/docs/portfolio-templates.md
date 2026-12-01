@@ -87,8 +87,8 @@ evidence, form-PDF and ownership validation still applies.
   default since Dec 2026): every section opens on its own page with the section
   name in large type, so each content type (CV, Certificates, ...) sits under
   its own header. A typed Creative Title becomes that page's heading with the
-  section name under it. An uploaded Creative Title file is the section's cover,
-  so no generated header goes in front of it. Turning headers off restores the
+  section name under it. An uploaded Creative Title file comes right after the
+  header page (lloyd wanted every section labelled). Turning headers off restores the
   old layout, where only a typed Creative Title gets a page.
 - `generateCreativeTitle:false` deliberately excludes both the optional text
   cover and legacy creative-title artifact from this export only.

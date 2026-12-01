@@ -152,8 +152,7 @@ export async function generatePortfolioDocx(
       body.push(pageBreak);
       if (first) { body.push(`<w:bookmarkStart w:id="${index}" w:name="section${index}"/>`); first = false; }
     };
-    // Each section opens on its own header page, unless an uploaded Creative
-    // Title file is its cover (same rule as PDF).
+    // Each section opens on its own header page (same rule as PDF).
     const header = sectionHeaderText(section, effectiveTemplate.includeSectionHeaders);
     if (header) {
       nextPage();
