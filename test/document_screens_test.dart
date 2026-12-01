@@ -2081,6 +2081,125 @@ void main() {
       service.disposeWithAuth();
     },
   );
+
+  PickedDocument scanPage(int n) => PickedDocument(
+    name: 'scan_p$n.jpg',
+    mimeType: 'image/jpeg',
+    bytes: Uint8List.fromList([0xFF, 0xD8, n]),
+  );
+
+  testWidgets(
+    'Scan Camera keeps every scanned page; Scan more pages asks only for the room left',
+    (tester) async {
+      final service = _ScreenDocumentService(ocr: _suggestedOcr());
+      final picker = _FakePicker(null)
+        ..scanPages = [scanPage(1), scanPage(2), scanPage(3)];
+      await tester.pumpWidget(_app(service, AddFileScreen(filePicker: picker)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scan Camera'));
+      await tester.pumpAndSettle();
+      expect(picker.lastMaxPages, 10);
+      expect(find.text('Document Pages (3)'), findsOneWidget);
+      expect(service.previewFileBatches.last.length, 3);
+
+      picker.scanPages = [scanPage(4)];
+      await tester.ensureVisible(find.text('Scan more pages'));
+      await tester.tap(find.text('Scan more pages'));
+      await tester.pumpAndSettle();
+      expect(picker.lastMaxPages, 7);
+      expect(find.text('Document Pages (4)'), findsOneWidget);
+      expect(service.previewFileBatches.last.map((f) => f.name), [
+        'scan_p1.jpg',
+        'scan_p2.jpg',
+        'scan_p3.jpg',
+        'scan_p4.jpg',
+      ]);
+      service.disposeWithAuth();
+    },
+  );
+
+  testWidgets(
+    'reading card counts pages, warns when slow, and Skip ignores the late result',
+    (tester) async {
+      final pending = Completer<DocumentOcrResult>();
+      final service = _ScreenDocumentService(extraction: pending);
+      final picker = _FakePicker(null)..scanPages = [scanPage(1), scanPage(2)];
+      await tester.pumpWidget(_app(service, AddFileScreen(filePicker: picker)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scan Camera'));
+      await tester.pump();
+      expect(find.text('Reading document...'), findsOneWidget);
+      expect(
+        find.text('Reading text from 2 pages to fill in the details.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('reading-slow-note')), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.byKey(const Key('reading-slow-note')), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('skip-reading-button')));
+      await tester.tap(find.byKey(const Key('skip-reading-button')));
+      await tester.pump();
+      expect(find.byKey(const Key('reading-card')), findsNothing);
+      expect(find.text('Read the file again'), findsOneWidget);
+
+      pending.complete(_suggestedOcr());
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+        isEmpty,
+      );
+      expect(find.byKey(const Key('auto-tag-title')), findsNothing);
+      service.disposeWithAuth();
+    },
+  );
+
+  testWidgets('auto-filled fields are tagged and the tag clears the field', (
+    tester,
+  ) async {
+    final service = _ScreenDocumentService(ocr: _suggestedOcr());
+    final picker = _FakePicker(null)..scanPages = [scanPage(1)];
+    await tester.pumpWidget(_app(service, AddFileScreen(filePicker: picker)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scan Camera'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filled 5 details from your file'), findsOneWidget);
+    for (final field in ['content', 'folder', 'title', 'date', 'description']) {
+      expect(find.byKey(Key('auto-tag-$field')), findsOneWidget);
+    }
+    expect(find.text('Auto-filled'), findsNWidgets(5));
+
+    await tester.ensureVisible(find.byKey(const Key('auto-tag-title')));
+    await tester.tap(find.byKey(const Key('auto-tag-title')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      isEmpty,
+    );
+    expect(find.byKey(const Key('auto-tag-title')), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('auto-tag-content')));
+    await tester.tap(find.byKey(const Key('auto-tag-content')));
+    await tester.pumpAndSettle();
+    final dropdowns = tester
+        .widgetList<DropdownButton<String>>(find.byType(DropdownButton<String>))
+        .toList();
+    expect(dropdowns.first.value, isNull);
+    expect(dropdowns.last.value, isNull);
+    expect(find.byKey(const Key('auto-tag-folder')), findsNothing);
+    expect(find.byKey(const Key('auto-tag-date')), findsOneWidget);
+
+    // The suggestions can still be brought back on purpose.
+    await tester.ensureVisible(find.text('Apply OCR suggestions'));
+    await tester.tap(find.text('Apply OCR suggestions'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      'Digital Records Management',
+    );
+    service.disposeWithAuth();
+  });
 }
 
 final _validPngBytes = Uint8List.fromList(const [
