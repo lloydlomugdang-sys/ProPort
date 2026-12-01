@@ -25,14 +25,17 @@ describe('saved College Report PDF rendering', () => {
         const ops = await page.getOperatorList();
         if (ops.fnArray.some((op, i) => op === OPS.constructPath && [OPS.fill, OPS.fillStroke].includes(ops.argsArray[i][0]))) shadedPages++;
         expect(page.view).toEqual([0, 0, 612, 792]);
-        const items = (await page.getTextContent()).items.filter((i) => 'str' in i);
+        // Content only: the running head and footer sit outside the 72pt margins.
+        const items = (await page.getTextContent()).items.filter((i) => 'str' in i && i.transform[5] >= 66 && i.transform[5] <= 726);
         for (const item of items.filter((i) => i.str.trim())) {
           expect(item.transform[4]).toBeGreaterThanOrEqual(108);
           expect(item.transform[4] + item.width, item.str).toBeLessThanOrEqual(540.01);
           expect(item.transform[5]).toBeGreaterThanOrEqual(72);
           expect(item.transform[5] + item.height).toBeLessThanOrEqual(720.01);
           // The section header page's heading is the only text at twice the body size.
-          expect(item.height).toBeCloseTo(item.str === 'College Report' && item.height > 12 ? 24 : 12);
+          // Bigger: the title-page title and section header. Smaller: answer-scale headings.
+          const expected = item.str === 'ACADEMIC PORTFOLIO' ? 21 : item.str === 'College Report' && item.height > 12 ? 24 : item.height < 12 ? 10 : 12;
+          expect(item.height).toBeCloseTo(expected);
         }
         pages.push({ text: items.map((i) => i.str).join(' ').replace(/\s+/g, ' '), items });
       }

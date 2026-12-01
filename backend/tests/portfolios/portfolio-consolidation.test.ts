@@ -14,7 +14,8 @@ async function pdfPages(bytes: Buffer) {
     const pdf = await task.promise, pages = [];
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i), ops = await page.getOperatorList();
-      pages.push({ text: (await page.getTextContent()).items.filter(x=>'str' in x).map(x=>x.str).join(' '),
+      // Content only: the running head and footer sit outside the 72pt margins.
+      pages.push({ text: (await page.getTextContent()).items.filter(x=>'str' in x && x.transform[5]>=66 && x.transform[5]<=726).map(x=>x.str).join(' '),
         images: ops.fnArray.filter(x=>x===OPS.paintImageXObject).length });
     }
     return pages;
@@ -38,7 +39,7 @@ describe('portfolio consolidation and bounded processing', () => {
         expect(text).toContain(`REFLECTION_${i}_END`);
       }
     }
-    expect(pdf[2]!.text).toMatch(/^Certificates\s+Page 3$/); // section header page
+    expect(pdf[2]!.text.trim()).toBe('Certificates'); // section header page
     expect(pdf[3]!.images).toBe(1); // evidence before description/reflection, not generic cover
     expect(pdf[4]!.text).toContain('REFLECTION_0_END');
     expect([...parts.keys()].filter(k=>k.startsWith('word/media/'))).toHaveLength(6);

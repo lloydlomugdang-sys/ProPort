@@ -92,7 +92,10 @@ export async function generatePortfolioDocx(
   if (titleHeight > 620) throw new AppError(422, 'PORTFOLIO_TITLE_TOO_LONG', 'Shorten the title-page fields or profile program so the complete title page fits on one Letter page.');
   body.push(p(title.title, 'Title', '<w:ind w:right="720"/>' + center));
   if (title.subtitle) body.push(p(title.subtitle, 'TitleField', '<w:ind w:right="720"/>'));
-  for (const field of title.fields) body.push(p(`${field.label}\n${field.value}`, 'TitleField', '<w:ind w:right="720"/>'));
+  // Muted label over a bold value, matching the PDF title page.
+  for (const field of title.fields) {
+    body.push(`<w:p><w:pPr><w:pStyle w:val="TitleField"/><w:ind w:right="720"/></w:pPr><w:r><w:rPr><w:color w:val="595959"/></w:rPr><w:t xml:space="preserve">${xml(field.label)}</w:t><w:br/></w:r><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${xml(field.value)}</w:t></w:r></w:p>`);
+  }
 
   let sourceBytes = 0, mediaBytes = 0, evidencePages = 0;
   const addMedia = (data: Buffer, width: number, height: number, description: string) => {

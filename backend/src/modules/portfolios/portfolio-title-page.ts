@@ -80,7 +80,20 @@ export async function planStandardTitlePages(
   ];
   const height = Math.max(seal ? SEAL_SIZE : 0, headerLines.length * fonts.lineHeight);
   const dividerY = L.height - L.top - height - 18;
-  const content = standardTitlePage(info, format).flatMap((value, index) => lines(value, index === 0));
+  // Same order as standardTitlePage(), with a role per line for styling.
+  const titlePage = titlePageContent(info, format);
+  const titleSize = titlePageTitleSize(fonts);
+  const roled = (text: string, role: NonNullable<TextLine['role']>): TextLine[] =>
+    wrapPortfolioText(text, role === 'label' ? fonts.regular : fonts.bold, WIDTH, role === 'title' ? titleSize : fonts.size)
+      .map(line => ({ text: line, bold: role !== 'label', indent: 0, role, ...(role === 'title' ? { size: titleSize } : {}) }));
+  const blank: TextLine = { text: '', bold: false, indent: 0 };
+  const [first, ...rest] = titlePage.fields;
+  const content: TextLine[] = [
+    ...roled(titlePage.title, 'title'),
+    ...(titlePage.subtitle ? roled(titlePage.subtitle, 'subtitle') : []), blank,
+    ...(first ? [...roled(first.label, 'label'), ...roled(first.value, 'value'), blank] : []),
+    ...rest.flatMap(f => [...roled(f.label, 'label'), ...roled(f.value, 'value')]),
+  ];
   const pages: StandardTitlePagePlan[] = [];
   for (let start = 0; start < content.length;) {
     const first = pages.length === 0;
@@ -97,12 +110,30 @@ export async function planStandardTitlePages(
   return pages;
 }
 
+/** The title is larger than body text but always fits its line slot, so a
+ * student's single or 1.5 spacing never makes it overlap the next line. */
+export function titlePageTitleSize(fonts: Pick<PortfolioFonts, 'size' | 'lineHeight'>): number {
+  return Math.max(fonts.size, Math.min(fonts.size * 1.75, fonts.lineHeight * 0.875));
+}
+
+const NAVY = rgb(0.086, 0.376, 0.533);
+const GOLD = rgb(0.831, 0.635, 0.298);
+const MUTED = rgb(0.35, 0.35, 0.35);
+
 export function drawStandardTitlePage(page: PDFPage, plan: StandardTitlePagePlan, fonts: PortfolioFonts): void {
   const centered = (lines: readonly TextLine[], top: number, body = false) => lines.forEach((line, index) => {
     const font = line.bold ? fonts.bold : fonts.regular;
-    page.drawText(line.text, { x: CENTER - font.widthOfTextAtSize(line.text, fonts.size) / 2,
-      y: top - fonts.size - index * fonts.lineHeight, size: fonts.size, font,
-      color: body && line.bold ? rgb(0.086, 0.376, 0.533) : rgb(0, 0, 0) });
+    const size = line.size ?? fonts.size;
+    const y = top - fonts.size - index * fonts.lineHeight;
+    page.drawText(line.text, { x: CENTER - font.widthOfTextAtSize(line.text, size) / 2, y, size, font,
+      color: !body ? rgb(0, 0, 0) : line.role === 'title' || line.role === 'subtitle' ? NAVY
+        : line.role === 'label' ? MUTED : line.role === 'value' ? rgb(0, 0, 0) : line.bold ? NAVY : rgb(0, 0, 0) });
+    // Short gold rule in the blank line that follows the title block.
+    const next = lines[index + 1];
+    if (body && (line.role === 'title' || line.role === 'subtitle') && next && !next.role) {
+      const ruleY = y - fonts.lineHeight / 2;
+      page.drawLine({ start: { x: CENTER - 36, y: ruleY }, end: { x: CENTER + 36, y: ruleY }, thickness: 1.5, color: GOLD });
+    }
   });
   const header = plan.header;
   if (header) {

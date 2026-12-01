@@ -36,6 +36,10 @@ const MAX_ARTIFACT_FILE_BYTES = 15 * 1024 * 1024;
 const PRIMARY = rgb(0.086, 0.376, 0.533);
 /** Gold from the app's Academic Navy palette (0xFFD4A24C). */
 const ACCENT = rgb(0.831, 0.635, 0.298);
+/** Running head and footer: small grey type and a light hairline. */
+const RUN_SIZE = 9;
+const MUTED = rgb(0.35, 0.35, 0.35);
+const RULE = rgb(0.6, 0.6, 0.6);
 /** Section header text is twice the body size. */
 const HEADER_SCALE = 2;
 
@@ -204,8 +208,13 @@ export class PortfolioGeneratorService {
     const entries: TocEntry[] = [];
     let actualBytes = 0;
 
+    // Running head per page: the section (and folder) it belongs to, or null on
+    // the title page, section header pages and Creative Title covers.
+    const runningHeads: (string | null)[] = [];
+    let runningHead: string | null = null;
     const addPage = (page: PlannedPage) => {
       pages.push(page);
+      runningHeads.push(runningHead);
       if (pages.length > MAX_PORTFOLIO_TOTAL_PAGES) {
         throw tooLarge('The maximum is 150 pages including front matter. Reduce the document/page count.');
       }
@@ -232,16 +241,17 @@ export class PortfolioGeneratorService {
       // Each section opens on its own header page (lloyd, Dec 2026), unless the
       // student uploaded a Creative Title file, which is then the cover.
       const header = sectionHeaderText(section, effectiveTemplate.includeSectionHeaders);
+      runningHead = null;
       if (header) {
         addPage({ kind: 'section-header',
           heading: wrapPortfolioText(header.heading, fonts.bold, CONTENT_WIDTH, fonts.size * HEADER_SCALE),
           label: header.label ? wrapPortfolioText(header.label, fonts.regular, CONTENT_WIDTH, fonts.size) : [] });
       }
       for (const sub of section.subsections) {
-        if (sub.key !== 'creative-title' &&
-            (section.key === 'certificates' || section.key === 'accomplishments' || section.subsections.length > 1)) {
-          entries.push({ title: sub.name, pageIndex: pages.length, level: 1 });
-        }
+        const namedFolder = sub.key !== 'creative-title' &&
+          (section.key === 'certificates' || section.key === 'accomplishments' || section.subsections.length > 1);
+        if (namedFolder) entries.push({ title: sub.name, pageIndex: pages.length, level: 1 });
+        runningHead = sub.key === 'creative-title' ? null : namedFolder ? `${section.name}  ·  ${sub.name}` : section.name;
         for (const item of sub.items) {
           const doc = item.document;
           if (doc.title !== section.name && doc.title !== sub.name) entries.push({ title: doc.title, pageIndex: pages.length, level: 2 });
@@ -319,6 +329,7 @@ export class PortfolioGeneratorService {
     const tocIndex = pages.length;
     for (const section of sections) {
       await planSection(section);
+      runningHead = section.name;
       if (section.key === 'college-report' && collegeReport) {
         for (const plan of await measureExport('questionnaire-plan', this.observe, () => collegeReportPages(collegeReport, fonts, effectiveTemplate.collegeReport))) addPage({ kind: 'questionnaire', plan });
       }
@@ -387,9 +398,35 @@ export class PortfolioGeneratorService {
         page.drawText(text, { x: centerX - fonts.regular.widthOfTextAtSize(text, fonts.size) / 2, y, size: fonts.size, font: fonts.regular });
       }
     };
-    const footer = (page: ReturnType<PDFDocument['addPage']>) => page.drawText(`Page ${pdf.getPageCount()}`, {
-      x: L.left, y: L.bottom + fonts.size, size: fonts.size, font: fonts.regular,
-    });
+    // Running head and footer sit in the top and bottom margins, like a Word
+    // header/footer, in small grey type with a hairline rule. Content keeps
+    // the full printable area.
+    const runText = (text: string, width: number) => {
+      if (fonts.regular.widthOfTextAtSize(text, RUN_SIZE) <= width) return text;
+      let cut = text;
+      while (cut && fonts.regular.widthOfTextAtSize(`${cut}…`, RUN_SIZE) > width) cut = cut.slice(0, -1);
+      return `${cut.trimEnd()}…`;
+    };
+    const margins = (page: ReturnType<PDFDocument['addPage']>, head: string | null, pageNumber: boolean) => {
+      const right = page.getWidth() - L.right, width = right - L.left;
+      const line = (y: number) => page.drawLine({ start: { x: L.left, y }, end: { x: right, y }, thickness: 0.5, color: RULE });
+      const text = (value: string, x: number, y: number) => page.drawText(value, { x, y, size: RUN_SIZE, font: fonts.regular, color: MUTED });
+      if (head) {
+        const top = page.getHeight() - 48;
+        const name = runText(info.fullName, width / 2 - 12);
+        const nameWidth = fonts.regular.widthOfTextAtSize(name, RUN_SIZE);
+        text(runText(head, width - nameWidth - 24), L.left, top);
+        text(name, right - nameWidth, top);
+        line(top - 6);
+      }
+      if (pageNumber) {
+        const label = `Page ${pdf.getPageCount()}`;
+        line(56);
+        text(runText(effectiveTemplate.titlePage.title, width / 2), L.left, 42);
+        text(label, right - fonts.regular.widthOfTextAtSize(label, RUN_SIZE), 42);
+      }
+    };
+    const footer = (page: ReturnType<PDFDocument['addPage']>, head: string | null = null) => margins(page, head, true);
     for (let index = 0; index <= pages.length; index++) {
       if (index === tocIndex) {
         for (const tocLines of tocPages) {
@@ -398,11 +435,17 @@ export class PortfolioGeneratorService {
           tocLines.forEach((line, row) => {
             if (line.target === undefined) return;
             const target = String(line.target + 1 + (line.target >= tocIndex ? tocPages.length : 0));
-            page.drawText(target, {
-              x: L.width - L.right - fonts.regular.widthOfTextAtSize(target, fonts.size),
-              y: L.height - L.top - fonts.size - (row + 2) * fonts.lineHeight,
-              size: fonts.size, font: fonts.regular,
-            });
+            const y = L.height - L.top - fonts.size - (row + 2) * fonts.lineHeight;
+            const numberX = L.width - L.right - fonts.regular.widthOfTextAtSize(target, fonts.size);
+            page.drawText(target, { x: numberX, y, size: fonts.size, font: fonts.regular });
+            // Dot leaders from the entry to its page number.
+            const textEnd = L.left + line.indent + (line.bold ? fonts.bold : fonts.regular).widthOfTextAtSize(line.text, fonts.size);
+            const dot = fonts.regular.widthOfTextAtSize('. ', fonts.size);
+            const count = Math.floor((numberX - 6 - (textEnd + 6)) / dot);
+            if (count >= 2) {
+              const dots = '. '.repeat(count).trimEnd();
+              page.drawText(dots, { x: numberX - 6 - fonts.regular.widthOfTextAtSize(dots, fonts.size), y, size: fonts.size, font: fonts.regular, color: RULE });
+            }
           });
           footer(page);
         }
@@ -422,19 +465,24 @@ export class PortfolioGeneratorService {
           width: planned.page.width * fit.scale, height: planned.page.height * fit.scale,
           rotate: degrees(-planned.rotation),
         });
+        footer(page, runningHeads[index] ?? null);
       } else {
-        const page = pdf.addPage([L.width, L.height]);
+        // A landscape photo or certificate gets a landscape page, like PDF evidence.
+        const landscape = planned.kind === 'image' && !planned.lines.length && planned.image.width > planned.image.height;
+        const page = pdf.addPage(landscape ? [L.height, L.width] : [L.width, L.height]);
         if (planned.kind === 'title') drawStandardTitlePage(page, planned, fonts);
         else if (planned.kind === 'section-header') drawSectionHeader(page, planned.heading, planned.label);
         else if (planned.kind === 'questionnaire') drawCollegeReportPage(page, planned.plan, fonts);
         else drawLines(page, planned.lines, planned.kind === 'text' && planned.centered);
         if (planned.kind === 'image') {
-          const fit = fitPortfolioArtifact(planned.image.width, planned.image.height, L.width, L.height,
-            planned.lines.length * fonts.lineHeight + fonts.size, fonts.lineHeight + fonts.size);
-          // Leave the footer's line free as well as the measured caption.
+          // The footer now sits in the bottom margin, so the image can use the
+          // whole printable area (like PDF evidence); only a caption reserves space.
+          const fit = fitPortfolioArtifact(planned.image.width, planned.image.height, page.getWidth(), page.getHeight(),
+            planned.lines.length ? planned.lines.length * fonts.lineHeight + fonts.size : 0, 0);
           page.drawImage(planned.image, fit);
         }
-        footer(page);
+        // No page number on the title page; no running head on covers.
+        margins(page, runningHeads[index] ?? null, planned.kind !== 'title');
       }
     }
     return Buffer.from(await measureExport('pdf-save', this.observe, () => pdf.save()));

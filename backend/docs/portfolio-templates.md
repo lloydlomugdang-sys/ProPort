@@ -119,6 +119,20 @@ scripting, AI interpretation of future dean instructions, student activation,
 per-college active scopes and historical template pinning. Such changes need
 separate approval and implementation; SO3 covers the supported structure only.
 
+## PDF page design (Dec 2026)
+
+- Title page: the title is larger (up to 1.75x body size, always within its line
+  slot) in navy with a short gold rule; detail labels are muted grey and values bold.
+- Running head in the top margin on content pages (section, and folder where the
+  TOC lists folders, left; student name right) and a footer in the bottom margin
+  (title-page title left, `Page N` right), 9pt grey with hairline rules. No page
+  number on the title page and no running head on section header or Creative
+  Title cover pages. Content keeps the full 1in/1.5in printable area.
+- TOC rows have dot leaders to the page number.
+- Landscape images get a landscape page, like landscape PDF pages.
+- College Report answer-scale headings are 2pt smaller (minimum 9pt) so the
+  answer columns fit their longest word and the question column is wider.
+
 ## Student-editable title page, font and College Report (per portfolio)
 
 When a dean or adviser prescribes a different format, students change it in the

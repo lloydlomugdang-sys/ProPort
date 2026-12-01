@@ -19,9 +19,12 @@ async function inspect(bytes: Buffer) {
     const pages = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       const page = await pdf.getPage(n);
-      const items = (await page.getTextContent()).items.filter((item) => 'str' in item);
+      const all = (await page.getTextContent()).items.filter((item) => 'str' in item);
+      // Running head and footer live in the top/bottom margins; content is checked separately.
+      const items = all.filter((item) => item.transform[5] >= 66 && item.transform[5] <= page.view[3]! - 66);
+      const margin = all.filter((item) => !items.includes(item));
       const ops = await page.getOperatorList();
-      pages.push({ text: items.map((item) => item.str).join(' '), items, view: page.view,
+      pages.push({ text: items.map((item) => item.str).join(' '), items, margin: margin.map((item) => item.str).join(' '), view: page.view,
         images: ops.fnArray.filter(op => op === OPS.paintImageXObject).length });
     }
     return pages;
@@ -81,7 +84,9 @@ describe('official Phase B portfolio formatting', () => {
         if (op === OPS.paintImageXObject) images.push({ id: args[0], matrix: [...matrix], width: args[1], height: args[2] });
         if (op === OPS.setStrokeRGBColor) strokeColor = args[0];
         if (op === OPS.setLineWidth) strokeWidth = args[0];
-        if (op === OPS.constructPath && args[0] === OPS.stroke) {
+        if (op === OPS.constructPath && args[0] === OPS.stroke && strokeColor === '#d4a24c') {
+          expect(strokeWidth).toBe(1.5); // short gold rule under ACADEMIC PORTFOLIO
+        } else if (op === OPS.constructPath && args[0] === OPS.stroke) {
           expect(strokeColor).toBe('#000000');
           expect(strokeWidth).toBe(2);
           divider = Array.from(args[2] as Float32Array);
@@ -191,7 +196,7 @@ describe('official Phase B portfolio formatting', () => {
         expect(pages[target]!.images).toBe(1);
       }
     }
-    expect(pages.filter(p => p.images === 0 && /Page \d+$/.test(p.text) && !p.text.includes('TABLE OF CONTENTS')).length)
+    expect(pages.filter(p => p.images === 0 && p.text.trim() && !p.margin.includes('Lomugdang') && !p.text.includes('TABLE OF CONTENTS') && !p.text.includes('NEW ERA')).length)
       .toBeGreaterThanOrEqual(5);
     for (const folder of ['seminars', 'other-seminars', 'trainings', 'thesis-capstone', 'case-studies', 'projects', 'assessments']) {
       const target = tocTarget(pages, `Evidence ${folder}`);
@@ -217,13 +222,15 @@ describe('official Phase B portfolio formatting', () => {
         expect(item.transform[4] + item.width).toBeLessThanOrEqual(540.01);
         expect(item.transform[5]).toBeGreaterThanOrEqual(72);
         expect(item.transform[5] + item.height).toBeLessThanOrEqual(720.01);
-        expect(item.height).toBeCloseTo(12);
+        // The title-page title is the one larger line (titlePageTitleSize).
+        expect(item.height, JSON.stringify(item.str)).toBeCloseTo(['ACADEMIC PORTFOLIO', 'ACADEMIC', 'PORTFOLIO'].includes(item.str) ? 21 : 12);
       }
     }
     const title = pages[0]!.items.filter((i) => i.str.trim());
-    title.splice(0, title.findIndex((item) => item.str === 'ACADEMIC PORTFOLIO'));
+    const titleY = title.find((item) => item.str.startsWith('ACADEMIC'))!.transform[5];
+    const firstLabelY = title.find((item) => item.str === 'Full Name')!.transform[5];
     // No subtitle: a blank 24pt line sits between the title and the first label.
-    expect(title[0]!.transform[5] - title[1]!.transform[5]).toBe(48);
+    expect(titleY - firstLabelY).toBe(48);
     const fontNames = parsed.context.enumerateIndirectObjects().map(([, object]) => object.toString()).join(' ');
     expect(fontNames).toContain('/Courier');
     expect(fontNames).not.toContain('/Helvetica');
@@ -320,7 +327,7 @@ describe('official Phase B portfolio formatting', () => {
       expect(width / height).toBeCloseTo(400 / 700);
       expect(x).toBeGreaterThanOrEqual(108);
       expect(x + width).toBeLessThanOrEqual(540);
-      expect(y).toBeGreaterThanOrEqual(108);
+      expect(y).toBeGreaterThanOrEqual(72); // the footer now sits in the bottom margin
       expect(y + height).toBeLessThanOrEqual(720);
     } finally { await task.destroy(); }
   });

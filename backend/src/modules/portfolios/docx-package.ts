@@ -110,7 +110,7 @@ export class DocxPackage {
     this.parts.set('[Content_Types].xml', Buffer.from(types));
     const styles = [
       ['Normal', `<w:widowControl/><w:spacing w:after="120" w:line="${this.typography.line}" w:lineRule="auto"/>`, ''],
-      ['Title', '<w:keepNext/><w:spacing w:before="240" w:after="240"/><w:jc w:val="center"/>', '<w:b/><w:sz w:val="32"/>'],
+      ['Title', '<w:keepNext/><w:spacing w:before="240" w:after="240"/><w:jc w:val="center"/>', '<w:b/><w:color w:val="166088"/><w:sz w:val="36"/>'],
       ['Heading1', '<w:keepNext/><w:spacing w:before="240" w:after="160"/><w:outlineLvl w:val="0"/>', '<w:b/><w:sz w:val="28"/>'],
       ['Heading2', '<w:keepNext/><w:spacing w:before="160" w:after="120"/><w:outlineLvl w:val="1"/>', '<w:b/>'],
       ['Question', '<w:keepNext/><w:spacing w:before="160" w:after="80"/>', '<w:b/>'],

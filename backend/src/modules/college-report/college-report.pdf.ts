@@ -4,7 +4,7 @@ import { OFFICIAL_COLLEGE_REPORT } from './college-report.template.js';
 import { DEFAULT_COLLEGE_REPORT_FORMAT, formatCollegeReportSections, type CollegeReportFormat } from '../portfolios/portfolio-template.js';
 import { CONTENT_WIDTH, PORTFOLIO_LAYOUT as L, wrapPortfolioText, type PortfolioFonts } from '../portfolios/portfolio-layout.js';
 
-interface Cell { x: number; top: number; width: number; height: number; text: string[]; bold?: boolean; center?: boolean; fill?: boolean }
+interface Cell { x: number; top: number; width: number; height: number; text: string[]; bold?: boolean; center?: boolean; fill?: boolean; size?: number }
 export interface QuestionnairePage { cells: Cell[] }
 // Local table rhythm only (16pt at 12pt text); line-spacing choices apply to body text.
 const leadingFor = (size: number) => Math.round(size * 4 / 3);
@@ -32,18 +32,26 @@ export function collegeReportPages(report: OfficialReportView, fonts: PortfolioF
   for (const section of formatCollegeReportSections(format)) {
     const prompt = `${section.label} ${section.prompt}`;
     const promptHeight = wrap(prompt, CONTENT_WIDTH, true).length * LEADING + 8;
-    const optionWidth = section.options.length <= 4 ? 72
+    const maxOptionWidth = section.options.length <= 4 ? 72
       : section.options.length === 5 ? 52
       : section.options.length === 7 ? 26
       : 32;
+    // Answer-scale headings use slightly smaller type, so the answer columns
+    // only need to fit their longest word ("Sometimes"). That leaves the
+    // question column wide enough to read in a few lines instead of six.
+    const headerSize = scaleHeaderSize(fonts.size);
+    const longestWord = Math.max(0, ...section.options.flatMap(o => o.label.replaceAll(' – ', '–').split(/\s+/))
+      .map(word => fonts.bold.widthOfTextAtSize(word, headerSize)));
+    const optionWidth = Math.min(maxOptionWidth, Math.max(40, Math.ceil(longestWord + 10)));
     const labelWidth = 24;
     const questionWidth = CONTENT_WIDTH - labelWidth - optionWidth * section.options.length;
-    const headers = section.options.map(o => wrap(o.label.replaceAll(' – ', '–'), optionWidth - 4, true));
-    const headerHeight = Math.max(1, ...headers.map(h => h.length)) * LEADING + 12;
+    const headers = section.options.map(o => wrapPortfolioText(o.label.replaceAll(' – ', '–'), fonts.bold, optionWidth - 4, headerSize));
+    const headerHeight = Math.max(1, ...headers.map(h => h.length)) * leadingFor(headerSize) + 12;
     const row = (texts: string[][], widths: number[], height: number, header = false) => {
       let x = L.left;
       texts.forEach((text, i) => {
-        page.cells.push({ x, top: y, width: widths[i]!, height, text, bold: header, center: i !== 1, fill: header }); x += widths[i]!;
+        page.cells.push({ x, top: y, width: widths[i]!, height, text, bold: header, center: i !== 1, fill: header,
+          ...(header ? { size: headerSize } : {}) }); x += widths[i]!;
       });
       y -= height;
     };
@@ -97,12 +105,16 @@ export function collegeReportPages(report: OfficialReportView, fonts: PortfolioF
   return pages;
 }
 
+/** Answer-scale headings: two points under the body size, never below 9pt. */
+export const scaleHeaderSize = (size: number) => Math.max(9, size - 2);
+
 export function drawCollegeReportPage(page: PDFPage, plan: QuestionnairePage, fonts: PortfolioFonts): void {
   for (const cell of plan.cells) {
     if (cell.width) page.drawRectangle({ x: cell.x, y: cell.top - cell.height, width: cell.width, height: cell.height,
       borderWidth: .5, borderColor: rgb(.3, .3, .3), ...(cell.fill ? { color: rgb(.94, .94, .94) } : {}) });
     const font = cell.bold ? fonts.bold : fonts.regular;
-    cell.text.forEach((text, i) => page.drawText(text, { x: cell.center ? cell.x + (cell.width - font.widthOfTextAtSize(text, fonts.size)) / 2 : cell.x + (cell.width ? 5 : 0),
-      y: cell.top - fonts.size - (cell.width ? 6 : 0) - i * leadingFor(fonts.size), font, size: fonts.size, color: rgb(0, 0, 0) }));
+    const size = cell.size ?? fonts.size;
+    cell.text.forEach((text, i) => page.drawText(text, { x: cell.center ? cell.x + (cell.width - font.widthOfTextAtSize(text, size)) / 2 : cell.x + (cell.width ? 5 : 0),
+      y: cell.top - size - (cell.width ? 6 : 0) - i * leadingFor(size), font, size, color: rgb(0, 0, 0) }));
   }
 }

@@ -54,6 +54,10 @@ export interface TextLine {
   readonly bold: boolean;
   readonly indent: number;
   readonly questionnaire?: 'section' | 'response';
+  /** Title-page styling: big navy title, muted labels, bold values. */
+  readonly role?: 'title' | 'subtitle' | 'label' | 'value';
+  /** Font size when it differs from the body size (the title-page title). */
+  readonly size?: number;
 }
 
 export const CONTENT_WIDTH = PORTFOLIO_LAYOUT.width - PORTFOLIO_LAYOUT.left - PORTFOLIO_LAYOUT.right;

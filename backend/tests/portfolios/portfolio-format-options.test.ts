@@ -114,7 +114,7 @@ describe('student-editable title page, typography and College Report format', ()
     const [first] = await pdfText(await pdf({ typography: { fontFamily: 'arimo', fontSize: 11, lineSpacing: 'one-half' } }));
     const title = first!.items.filter(i => i.str.trim());
     title.splice(0, title.findIndex(i => i.str === 'ACADEMIC PORTFOLIO'));
-    expect(title[0]!.height).toBeCloseTo(11);
+    expect(title[0]!.height).toBeCloseTo(14.4375); // larger title, capped to fit a 16.5pt line
     // No subtitle by default: one blank 16.5pt line sits between the title and the first label.
     expect(title[0]!.transform[5] - title[1]!.transform[5]).toBeCloseTo(33);
   });

@@ -17,7 +17,10 @@ async function pdfPages(bytes: Buffer) {
     const pdf = await task.promise, pages = [];
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i), ops = await page.getOperatorList();
-      pages.push({ text: (await page.getTextContent()).items.filter(x => 'str' in x).map(x => x.str).join(' ').replace(/\s+/g, ' '),
+      const items = (await page.getTextContent()).items.filter(x => 'str' in x);
+      const content = items.filter(x => x.transform[5] >= 66 && x.transform[5] <= 726);
+      pages.push({ text: content.map(x => x.str).join(' ').replace(/\s+/g, ' ').trim(),
+        margin: items.filter(x => !content.includes(x)).map(x => x.str).join(' ').replace(/\s+/g, ' ').trim(),
         images: ops.fnArray.filter(x => x === OPS.paintImageXObject).length });
     }
     return pages;
@@ -39,8 +42,13 @@ describe('a header page per content type', () => {
       .generateFromDocuments(documents, info));
     // Title, TOC, CV header, CV, Certificates header, two certificates.
     expect(pages.map(p => p.images)).toEqual([2, 0, 0, 1, 0, 1, 1]);
-    expect(pages[2]!.text).toMatch(/^Curriculum Vitae Page 3$/);
-    expect(pages[4]!.text).toMatch(/^Certificates Page 5$/);
+    expect(pages[2]!.text).toBe('Curriculum Vitae');
+    expect(pages[4]!.text).toBe('Certificates');
+    // Header pages carry only the footer; evidence pages also get a running head.
+    expect(pages[2]!.margin).toBe('ACADEMIC PORTFOLIO Page 3');
+    expect(pages[3]!.margin).toBe(`Curriculum Vitae ${info.fullName} ACADEMIC PORTFOLIO Page 4`);
+    expect(pages[5]!.margin).toBe(`Certificates · Seminars (Onsite) ${info.fullName} ACADEMIC PORTFOLIO Page 6`);
+    expect(pages[0]!.margin).toBe(''); // no page number on the title page
 
     const word = docxParts(await generatePortfolioDocx(documents, info, null, '', async () => image))
       .get('word/document.xml')!.toString();
@@ -57,7 +65,7 @@ describe('a header page per content type', () => {
     const titled = { ...info, creativeTitles: { certificates: 'Section Creative Title Test' } };
     const pages = await pdfPages(await new PortfolioGeneratorService(undefined, portfolioMemoryStorage(new Map([['img', image]])))
       .generateFromDocuments(mixed(), titled));
-    expect(pages[4]!.text).toMatch(/^Section Creative Title Test Certificates Page 5$/);
+    expect(pages[4]!.text).toBe('Section Creative Title Test Certificates');
     const word = docxParts(await generatePortfolioDocx(mixed(), titled, null, '', async () => image)).get('word/document.xml')!.toString();
     expect(word).toMatch(/SectionHeader"\/><\/w:pPr><w:r><w:t[^>]*>Section Creative Title Test</);
     expect(word).toMatch(/SectionLabel"\/><\/w:pPr><w:r><w:t[^>]*>Certificates</);
