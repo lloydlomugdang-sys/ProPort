@@ -19,6 +19,7 @@ import '../../widgets/document_image_preview.dart';
 import 'document_ocr_screen.dart';
 import 'document_pdf_screen.dart';
 import 'college_report_screen.dart';
+import 'widgets/move_to_folder_sheet.dart';
 
 class ViewFilesScreen extends StatefulWidget {
   const ViewFilesScreen({
@@ -46,6 +47,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
   String _filter = 'All';
   bool _loadRequested = false;
   final Set<String> _deleting = {};
+  final Set<String> _moving = {};
 
   @override
   void didChangeDependencies() {
@@ -137,6 +139,55 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
       }
     } finally {
       if (mounted) setState(() => _deleting.remove(document.id));
+    }
+  }
+
+  Future<void> _moveFile(DocumentRecord document) async {
+    final service = DocumentScope.of(context);
+    final choice = await showMoveToFolderSheet(
+      context: context,
+      document: document,
+      categories: service.categories,
+    );
+    if (choice == null || !mounted) return;
+    final target = '${choice.category.name} › ${choice.folder.name}';
+
+    // The portfolio uses a Creative Title as the section's one cover page,
+    // so export fails when the folder holds more than one page.
+    if (choice.folder.key == 'creative-title') {
+      final occupied = service.documents.any(
+        (d) =>
+            d.id != document.id &&
+            d.categoryKey == choice.category.key &&
+            d.folderKey == 'creative-title',
+      );
+      if (occupied || document.pageCount > 1) {
+        _showSnack(
+          occupied
+              ? '$target already has a file. A Creative Title must be one single-page file, so move that file out first.'
+              : 'A Creative Title must be one page, and this file has ${document.pageCount} pages.',
+          isError: true,
+        );
+        return;
+      }
+    }
+
+    setState(() => _moving.add(document.id));
+    try {
+      await service.updateDocumentMetadata(
+        document.id,
+        categoryKey: choice.category.key,
+        folderKey: choice.folder.key,
+      );
+      if (mounted) _showSnack('Moved to $target.');
+    } on ApiException catch (error) {
+      if (mounted) _showSnack(error.message, isError: true);
+    } catch (_) {
+      if (mounted) {
+        _showSnack('Unable to move the file. Please try again.', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _moving.remove(document.id));
     }
   }
 
@@ -236,8 +287,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
   }
 
   String _folderName(DocumentRecord document) {
-    if (widget.folderName != null &&
-        document.folderKey == widget.folderKey) {
+    if (widget.folderName != null && document.folderKey == widget.folderKey) {
       return widget.folderName!;
     }
     for (final category in DocumentScope.of(context).categories) {
@@ -278,7 +328,10 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
             : DocumentOcrScreen(document: document),
       ),
     ),
-    onDelete: _deleting.contains(document.id)
+    onMove: _moving.contains(document.id) || _deleting.contains(document.id)
+        ? null
+        : () => _moveFile(document),
+    onDelete: _deleting.contains(document.id) || _moving.contains(document.id)
         ? null
         : () => _confirmDelete(document),
   );

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:proport_app/services/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proport_app/screens/portfolio/models/portfolio_document_order.dart';
 import 'package:proport_app/screens/portfolio/models/portfolio_models.dart';
@@ -96,7 +98,26 @@ class _Tokens implements SecureTokenStore {
 }
 
 class _Auth extends AuthService {
-  _Auth() : super(tokenStore: _Tokens());
+  _Auth([this.extraDocuments = const []]) : super(tokenStore: _Tokens());
+  final List<Map<String, dynamic>> extraDocuments;
+  Map<String, dynamic>? exportBody;
+
+  /// Rejects the export the way the server does for a multi-page PDF in a
+  /// Creative Title folder.
+  @override
+  Future<Uint8List> authenticatedPostBytes(
+    String path, {
+    required Map<String, dynamic> body,
+    Duration? requestTimeout,
+  }) async {
+    exportBody = body;
+    throw const ApiException(
+      code: 'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS',
+      message: 'A Creative Title must be one page.',
+      statusCode: 422,
+    );
+  }
+
   @override
   Future<Map<String, dynamic>> authenticatedGetJson(String path) async =>
       path.endsWith('/template')
@@ -105,7 +126,7 @@ class _Auth extends AuthService {
           'data': path.endsWith('/categories')
               ? {'categories': _categories}
               : {
-                  'documents': _documents,
+                  'documents': [..._documents, ...extraDocuments],
                   'summary': {
                     'totalCount': 12,
                     'categoryCounts': {
@@ -152,6 +173,96 @@ void main() {
       expect(content.includedDocuments, 12);
     },
   );
+
+  group('Creative Title checks name the file to fix', () {
+    Future<DocumentService> loaded(_Auth auth) async {
+      final service = DocumentService(authService: auth);
+      addTearDown(service.dispose);
+      addTearDown(auth.dispose);
+      await service.load();
+      return service;
+    }
+
+    test('a typed title and an uploaded one', () async {
+      final service = await loaded(_Auth());
+      expect(
+        () => PortfolioExportContent.fromDocuments(
+          _info.copyWith(creativeTitles: {'certificates': 'Growth'}),
+          service,
+          testPortfolioTemplate(),
+        ),
+        throwsA(
+          isA<PortfolioExportException>().having(
+            (e) => e.message,
+            'message',
+            contains(
+              '“Evidence certificates creative-title” in Certificates › Creative Title',
+            ),
+          ),
+        ),
+      );
+    });
+
+    test('two files in one Creative Title folder', () async {
+      final service = await loaded(
+        _Auth([
+          {
+            ..._documents.last,
+            'id': 'second-cover',
+            'title': 'Activities Compilation',
+          },
+        ]),
+      );
+      expect(
+        () => PortfolioExportContent.fromDocuments(
+          _info,
+          service,
+          testPortfolioTemplate(),
+        ),
+        throwsA(
+          isA<PortfolioExportException>().having(
+            (e) => e.message,
+            'message',
+            allOf(
+              contains('has 2 files'),
+              contains('“Activities Compilation”'),
+            ),
+          ),
+        ),
+      );
+    });
+
+    test(
+      'a multi-page PDF the server rejects, with the format sent along',
+      () async {
+        final auth = _Auth();
+        final service = await loaded(auth);
+        const overrides = PortfolioTemplateOverride(
+          includeTableOfContents: false,
+        );
+        final content = PortfolioExportContent.fromDocuments(
+          _info.copyWith(templateOverrides: overrides),
+          service,
+          testPortfolioTemplate(),
+        );
+        await expectLater(
+          DevicePortfolioExporter(
+            authService: auth,
+          ).generate(content, ExportFormat.pdf),
+          throwsA(
+            isA<PortfolioExportException>().having(
+              (e) => e.message,
+              'message',
+              startsWith(
+                '“Evidence certificates creative-title” in Certificates › Creative Title has more than one page.',
+              ),
+            ),
+          ),
+        );
+        expect(auth.exportBody!['templateOverrides'], overrides.toJson());
+      },
+    );
+  });
 
   test(
     'portfolio presentation respects seeded subgroup order independent of upload order',

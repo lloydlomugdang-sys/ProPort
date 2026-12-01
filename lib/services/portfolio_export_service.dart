@@ -9,6 +9,7 @@ import '../screens/portfolio/models/portfolio_models.dart';
 import '../screens/portfolio/models/portfolio_document_order.dart';
 import 'api_client.dart';
 import 'auth_service.dart';
+import 'document_models.dart';
 import 'document_service.dart';
 import 'portfolio_template.dart';
 
@@ -30,12 +31,22 @@ class PortfolioExportContent {
     required this.sections,
     required this.totalDocuments,
     this.creativeTitles = const {},
+    this.templateOverrides,
+    this.creativeTitleHint,
   });
 
   final Map<String, String> titleFields;
   final List<PortfolioExportSection> sections;
   final int totalDocuments;
   final Map<String, String> creativeTitles;
+
+  /// The student's Customize Format choices. The export request must carry
+  /// them, or the server falls back to the default format.
+  final PortfolioTemplateOverride? templateOverrides;
+
+  /// Names the Creative Title file to check when the server finds one with
+  /// more than one page. Page counts of uploaded PDFs are only known there.
+  final String? creativeTitleHint;
   int get includedDocuments =>
       sections.fold(0, (sum, section) => sum + section.documents.length);
 
@@ -61,6 +72,11 @@ class PortfolioExportContent {
       throw const PortfolioExportException(
         'Documents are not ready. Please try exporting again.',
       );
+    }
+    final creativeTitleFiles = _creativeTitleFiles(service, template);
+    final creativeTitleError = _creativeTitleProblem(info, creativeTitleFiles);
+    if (creativeTitleError != null) {
+      throw PortfolioExportException(creativeTitleError);
     }
     final groups = <String, List<Map<String, String>>>{
       for (final section in template.enabledSections) section.key: [],
@@ -110,7 +126,78 @@ class PortfolioExportContent {
       ],
       totalDocuments: service.summary.totalCount,
       creativeTitles: info.creativeTitles,
+      templateOverrides: info.templateOverrides,
+      creativeTitleHint: _multiPageCreativeTitleHint(creativeTitleFiles),
     );
+  }
+
+  static const _moveHint = 'Files › ⋮ › Move to folder';
+
+  /// Files in the Creative Title folder of each enabled section that uses
+  /// one, keyed by the section's label. Empty folders are left out.
+  static Map<String, List<DocumentRecord>> _creativeTitleFiles(
+    DocumentService service,
+    PortfolioTemplate template,
+  ) => {
+    for (final section in template.enabledSections.where(
+      (s) => s.generateCreativeTitle,
+    ))
+      section.label: service.documents
+          .where(
+            (d) =>
+                PortfolioTemplate.keyFor(d) == section.key &&
+                d.folderKey == 'creative-title',
+          )
+          .toList(growable: false),
+  }..removeWhere((_, files) => files.isEmpty);
+
+  /// The same Creative Title rules the server applies, explained with the
+  /// file's name so the student knows exactly what to fix.
+  static String? _creativeTitleProblem(
+    PortfolioInfo info,
+    Map<String, List<DocumentRecord>> filesBySection,
+  ) {
+    for (final MapEntry(key: label, value: files) in filesBySection.entries) {
+      final folder = '$label › Creative Title';
+      final sectionKey = files.first.categoryKey == 'cv'
+          ? 'curriculum-vitae'
+          : files.first.categoryKey;
+      if (info.creativeTitles[sectionKey]?.trim().isNotEmpty ?? false) {
+        return 'You typed a Creative Title for $label and also have “${files.first.title}” in $folder. '
+            'Use only one: clear the typed title in Section Creative Titles, '
+            'or move the file to another folder ($_moveHint).';
+      }
+      if (files.length > 1) {
+        final names = files.map((f) => '“${f.title}”').join(', ');
+        return '$folder has ${files.length} files: $names. '
+            'A Creative Title must be one single-page file. Keep one and move the others '
+            'to another folder ($_moveHint).';
+      }
+      final file = files.single;
+      if (file.pageCount > 1) {
+        return '“${file.title}” in $folder has ${file.pageCount} pages. '
+            'A Creative Title must be one page. Move it to another folder '
+            '($_moveHint) or upload a one-page title.';
+      }
+    }
+    return null;
+  }
+
+  static String? _multiPageCreativeTitleHint(
+    Map<String, List<DocumentRecord>> filesBySection,
+  ) {
+    final pdfs = [
+      for (final MapEntry(key: label, value: files) in filesBySection.entries)
+        for (final file in files)
+          if (file.fileKind == 'pdf')
+            '“${file.title}” in $label › Creative Title',
+    ];
+    if (pdfs.isEmpty) return null;
+    final which = pdfs.length == 1
+        ? '${pdfs.single} has more than one page.'
+        : 'One of these has more than one page: ${pdfs.join('; ')}.';
+    return '$which A Creative Title must be one page. Move the file to another '
+        'folder ($_moveHint) or upload a one-page title.';
   }
 }
 
@@ -181,6 +268,7 @@ class DevicePortfolioExporter implements PortfolioExporter {
       courseCode: content.titleFields['Course Code'] ?? '',
       semesterAndYear: content.titleFields['Semester & Academic Year'] ?? '',
       creativeTitles: content.creativeTitles,
+      templateOverrides: content.templateOverrides,
     );
     if (titleInfo.validationErrors.isNotEmpty) {
       throw PortfolioExportException(
@@ -212,6 +300,10 @@ class DevicePortfolioExporter implements PortfolioExporter {
         throw const PortfolioExportException(
           'Unable to generate your complete portfolio. Check your connection and try again.',
         );
+      }
+      if (error.code == 'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS' &&
+          content.creativeTitleHint != null) {
+        throw PortfolioExportException(content.creativeTitleHint!);
       }
       throw PortfolioExportException(error.message);
     } catch (_) {

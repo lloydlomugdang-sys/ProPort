@@ -25,3 +25,57 @@ String? newPasswordError(String password) {
   }
   return null;
 }
+
+final _anyDigit = RegExp(r'\p{N}', unicode: true);
+final _anyLetter = RegExp(r'\p{L}', unicode: true);
+
+/// A person's name on the portfolio title page, such as "Dela Cruz, Juan A."
+/// or "Prof. Maria Santos".
+String? titlePageNameError(String value, String label) {
+  final name = value.trim();
+  if (_anyDigit.hasMatch(name)) return '$label cannot contain numbers.';
+  if (!RegExp(r"^[\p{L}\p{M} .,'’-]+$", unicode: true).hasMatch(name) ||
+      _anyLetter.allMatches(name).length < 2) {
+    return '$label can only use letters, spaces, commas, periods, hyphens and apostrophes.';
+  }
+  return null;
+}
+
+/// Year and section, such as "4BSIT-1", "BSIT 4-A" or "3-1".
+String? yearAndSectionError(String value) {
+  final text = value.trim();
+  if (!RegExp(r'^[\p{L}\p{N} ./()-]+$', unicode: true).hasMatch(text)) {
+    return 'Year & Section can only use letters, numbers, spaces, hyphens, periods and slashes.';
+  }
+  if (!_anyLetter.hasMatch(text) &&
+      !RegExp(r'\d\s*[-/.]\s*\d').hasMatch(text)) {
+    return 'Enter your year and section, e.g. 4BSIT-1.';
+  }
+  return null;
+}
+
+/// Course (subject) name, such as "Free Elective" or "Intro to Computing 2".
+String? courseNameError(String value) {
+  final text = value.trim();
+  if (_anyLetter.allMatches(text).length < 2) {
+    return 'Enter the course name, e.g. Free Elective.';
+  }
+  if (!RegExp(
+    r"^[\p{L}\p{M}\p{N} .,:;'’&()/+#-]+$",
+    unicode: true,
+  ).hasMatch(text)) {
+    return 'Course can only use letters, numbers, spaces and common punctuation.';
+  }
+  return null;
+}
+
+/// Course code, such as "CCSFE4-18" or "IT 101".
+String? courseCodeError(String value) {
+  final text = value.trim();
+  if (!RegExp(r'^[A-Za-z0-9 ./-]+$').hasMatch(text) ||
+      !RegExp(r'[A-Za-z]').hasMatch(text) ||
+      !RegExp(r'[0-9]').hasMatch(text)) {
+    return 'Enter a course code with letters and numbers, e.g. CCSFE4-18.';
+  }
+  return null;
+}

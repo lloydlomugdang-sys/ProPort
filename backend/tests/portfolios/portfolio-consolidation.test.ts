@@ -80,8 +80,9 @@ describe('portfolio consolidation and bounded processing', () => {
 
   it('rejects multiple/multipage Creative Titles in DOCX rather than dropping source pages', async () => {
     const pdf=await PDFDocument.create();pdf.addPage();pdf.addPage();const bytes=Buffer.from(await pdf.save());
-    await expect(generatePortfolioDocx([doc({folderKey:'creative-title',fileKind:'pdf'})],info,null,'',async()=>bytes))
-      .rejects.toMatchObject({code:'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS'});
+    await expect(generatePortfolioDocx([doc({folderKey:'creative-title',fileKind:'pdf',title:'Activities Compilation'})],info,null,'',async()=>bytes))
+      .rejects.toMatchObject({code:'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS',
+        message:expect.stringContaining('"Activities Compilation" in')});
     await expect(generatePortfolioDocx([doc({folderKey:'creative-title'}),doc({folderKey:'creative-title'})],info,null,'',async()=>bytes))
       .rejects.toMatchObject({code:'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS'});
   });
