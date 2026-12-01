@@ -111,3 +111,27 @@ artifact types/sections, font/margin editors, drag-and-drop design, user HTML/CS
 scripting, AI interpretation of future dean instructions, student activation,
 per-college active scopes and historical template pinning. Such changes need
 separate approval and implementation; SO3 covers the supported structure only.
+
+## Student-editable title page, font and College Report (per portfolio)
+
+When a dean or adviser prescribes a different format, students change it in the
+app (Summary → Customize Format). It is saved per portfolio in
+`templateOverrides`, next to `sections` and `includeTableOfContents`:
+
+- `titlePage`: `title`, `subtitle` (empty removes the line), `institution`,
+  `showProgram`, `showSeal`, and `fields` (`key` from `fullName`,
+  `yearAndSection`, `schedule`, `instructorName`, `course`, `courseCode`,
+  `semesterAndYear`; optional `label`, `order`, `enabled`).
+- `typography`: `fontFamily` (`noto-sans`, `arimo`, `tinos`), `fontSize`
+  (`11`, `12`), `lineSpacing` (`default`, `single`, `one-half`, `double`).
+  Arimo and Tinos are OFL fonts in `backend/assets/fonts/`, metric-compatible
+  with Arial and Times New Roman. `default` keeps PDF double and DOCX 1.5.
+- `collegeReport`: `sections` (`id`, optional `enabled`, `prompt`) and
+  `questions` (`key`, optional `enabled`, `text`). These change the export only;
+  the questionnaire students answer and their saved answers are unchanged. A
+  section whose questions are all hidden is left out.
+
+`GET /portfolios/template` returns the defaults as `titlePage`, `typography` and
+`collegeReport`. Every value is validated as plain text or a fixed choice; no
+HTML, CSS or arbitrary fonts are accepted. Unset values keep the defaults, which
+reproduce the previous output.
