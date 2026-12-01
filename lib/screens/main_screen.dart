@@ -149,8 +149,8 @@ class MainScreenState extends State<MainScreen>
   Future<void> _onQuickActionCamera() async {
     _closeAddMenu();
     try {
-      final photo = await _filePicker.pickFromCamera();
-      if (photo == null || !mounted) return;
+      final pages = await _filePicker.pickScanPages();
+      if (pages == null || pages.isEmpty || !mounted) return;
 
       final service = DocumentScope.of(context);
       await Navigator.push<bool>(
@@ -159,7 +159,7 @@ class MainScreenState extends State<MainScreen>
           pageBuilder: (_, _, _) => DocumentScope(
             documentService: service,
             child: AddFileScreen(
-              initialFiles: [photo],
+              initialFiles: pages,
               filePicker: _filePicker,
             ),
           ),

@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/app_theme.dart';
 import '../../services/api_client.dart';
 import '../../services/document_models.dart';
 import '../../services/document_scope.dart';
 import '../../widgets/app_empty_state.dart';
 import '../../widgets/app_skeleton.dart';
+import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/document_image_preview.dart';
 import '../../widgets/grad_app_bar.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/unsaved_changes_guard.dart';
 
 class _DocumentPage {
   const _DocumentPage({
@@ -21,7 +25,8 @@ class _DocumentPage {
 
   final int pageNumber;
   final String documentId;
-  final String? attachmentId; // null indicates primary document content (Page 1)
+  final String?
+  attachmentId; // null indicates primary document content (Page 1)
   final String fileName;
 }
 
@@ -46,12 +51,35 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
   String? _successMessage;
   DocumentOcrResult? _ocr;
   late final List<_DocumentPage> _pages;
+  // The text as last loaded or saved, to tell whether the student edited it.
+  String _savedText = '';
+
+  bool get _hasUnsavedText =>
+      _ocr?.isReady == true && _reviewedTextController.text != _savedText;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
     _pages = _buildPageList(widget.document);
+    _reviewedTextController.addListener(_textChanged);
+  }
+
+  String _lastSeenText = '';
+  void _textChanged() {
+    final text = _reviewedTextController.text;
+    if (text == _lastSeenText) return; // Cursor moves only.
+    _lastSeenText = text;
+    if (mounted) setState(() {});
+  }
+
+  static int _wordCount(String text) => RegExp(r'\S+').allMatches(text).length;
+
+  Future<void> _copyText() async {
+    final text = _reviewedTextController.text;
+    if (text.trim().isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) _showSnack('Text copied.');
   }
 
   @override
@@ -90,9 +118,7 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
       final additional = hasExplicitOrder
           ? document.attachments!.where((a) => a.order > 0).toList()
           : document.attachments!
-                .where(
-                  (a) => a.id != '1' && a.id != 'att-1' && a.id != 'att_0',
-                )
+                .where((a) => a.id != '1' && a.id != 'att-1' && a.id != 'att_0')
                 .toList();
 
       if (additional.isEmpty && document.attachments!.length > 1) {
@@ -275,8 +301,8 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
   void _applyResult(DocumentOcrResult result) {
     _ocr = result;
     if (result.isReady) {
-      _reviewedTextController.text =
-          result.reviewedText ?? result.rawText ?? '';
+      _savedText = result.reviewedText ?? result.rawText ?? '';
+      _reviewedTextController.text = _savedText;
     }
     setState(() {});
   }
@@ -296,9 +322,15 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
     );
   }
 
+  String _wordCountLabel() {
+    final words = _wordCount(_reviewedTextController.text);
+    final count = words == 1 ? '1 word' : '$words words';
+    return _hasUnsavedText ? '$count · not saved yet' : count;
+  }
+
   String _messageFor(ApiException error) {
     if (error.code == 'SCANNED_PDF_OCR_NOT_SUPPORTED') {
-      return 'This PDF appears to be scanned. For this demo, upload the page as JPG or PNG to extract its text.';
+      return 'This PDF looks like a scanned image. Upload its pages as JPG or PNG images so the text can be read.';
     }
     if (error.code == 'OCR_BUSY' || error.statusCode == 503) {
       return error.message.isNotEmpty
@@ -312,42 +344,82 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
   Widget build(BuildContext context) {
     final isImage = widget.document.fileKind == 'image';
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const GradBackAppBar(title: 'Document Details'),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── Top Section: Actual Document Preview ─────────────
-              if (isImage)
-                _buildImageSection()
-              else
-                _buildPdfSection(),
+    final ready =
+        (_ocr?.status ?? DocumentOcrStatus.notProcessed) ==
+        DocumentOcrStatus.ready;
 
-              const SizedBox(height: 16),
-
-              // ── Document Metadata Card ───────────────────────────
-              _DocumentCard(document: widget.document),
-
-              const SizedBox(height: 20),
-
-              // ── Extracted Text Section Header ────────────────────
-              Text(
-                'Extracted Text',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+    return UnsavedChangesGuard(
+      hasChanges: () => _hasUnsavedText && !_isSaving,
+      title: 'Discard text changes?',
+      message:
+          'You edited the extracted text but did not save it. If you leave now, the edits will be lost.',
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: const GradBackAppBar(title: 'Document Details'),
+        bottomNavigationBar: ready
+            ? BottomActionBar(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SecondaryButton(
+                        key: const Key('extract-again-button'),
+                        label: _isProcessing
+                            ? 'Extracting...'
+                            : 'Extract Again',
+                        onPressed: (_isProcessing || _isSaving)
+                            ? null
+                            : _requestExtraction,
+                        isLoading: _isProcessing,
+                        icon: Icons.document_scanner_outlined,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: PrimaryButton(
+                        key: const Key('ocr-save-button'),
+                        label: 'Save Changes',
+                        onPressed: _hasUnsavedText && !_isProcessing
+                            ? _save
+                            : null,
+                        isLoading: _isSaving,
+                        icon: Icons.save_outlined,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 10),
+              )
+            : null,
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ── Top Section: Actual Document Preview ─────────────
+                if (isImage) _buildImageSection() else _buildPdfSection(),
 
-              // ── Stored OCR or Extraction Content ─────────────────
-              ..._statusContent(),
-            ],
+                const SizedBox(height: 16),
+
+                // ── Document Metadata Card ───────────────────────────
+                _DocumentCard(document: widget.document),
+
+                const SizedBox(height: 20),
+
+                // ── Extracted Text Section Header ────────────────────
+                Text(
+                  'Extracted Text',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // ── Stored OCR or Extraction Content ─────────────────
+                ..._statusContent(),
+              ],
+            ),
           ),
         ),
       ),
@@ -377,7 +449,8 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
               child: PageView.builder(
                 controller: _pageController,
                 itemCount: _pages.length,
-                onPageChanged: (index) => setState(() => _currentPageIndex = index),
+                onPageChanged: (index) =>
+                    setState(() => _currentPageIndex = index),
                 itemBuilder: (context, index) {
                   final page = _pages[index];
                   return Container(
@@ -408,9 +481,9 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
                     icon: const Icon(Icons.chevron_left_rounded),
                     onPressed: _currentPageIndex > 0
                         ? () => _pageController.previousPage(
-                              duration: const Duration(milliseconds: 250),
-                              curve: Curves.easeInOut,
-                            )
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeInOut,
+                          )
                         : null,
                     tooltip: 'Previous page',
                   ),
@@ -426,9 +499,9 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
                     icon: const Icon(Icons.chevron_right_rounded),
                     onPressed: _currentPageIndex < _pages.length - 1
                         ? () => _pageController.nextPage(
-                              duration: const Duration(milliseconds: 250),
-                              curve: Curves.easeInOut,
-                            )
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeInOut,
+                          )
                         : null,
                     tooltip: 'Next page',
                   ),
@@ -525,9 +598,7 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
 
   List<Widget> _statusContent() {
     if (_isLoadingOcr && _ocr == null && _reviewedTextController.text.isEmpty) {
-      return const [
-        OcrTextSkeleton(lineCount: 6),
-      ];
+      return const [OcrTextSkeleton(lineCount: 6)];
     }
 
     final status = _ocr?.status ?? DocumentOcrStatus.notProcessed;
@@ -542,13 +613,49 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
           ),
           const SizedBox(height: 12),
         ],
-        Text(
-          'Review and edit the extracted text',
-          style: GoogleFonts.poppins(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textSecondary,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Review and edit the extracted text',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  Text(
+                    _wordCountLabel(),
+                    key: const Key('ocr-word-count'),
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              key: const Key('ocr-copy-button'),
+              onPressed: _reviewedTextController.text.trim().isEmpty
+                  ? null
+                  : _copyText,
+              icon: const Icon(Icons.copy_rounded, size: 16),
+              label: const Text('Copy'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.inputBorder),
+                minimumSize: const Size(0, 40),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         TextField(
@@ -580,25 +687,10 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        PrimaryButton(
-          label: 'Save Changes',
-          onPressed: _save,
-          isLoading: _isSaving,
-          icon: Icons.save_outlined,
-        ),
-        const SizedBox(height: 12),
-        SecondaryButton(
-          key: const Key('extract-again-button'),
-          label: _isProcessing ? 'Extracting...' : 'Extract Again',
-          onPressed: (_isProcessing || _isSaving) ? null : _requestExtraction,
-          isLoading: _isProcessing,
-          icon: Icons.document_scanner_outlined,
-        ),
         if (_isProcessing) ...[
           const SizedBox(height: 12),
           const _MessageCard(
-            message: 'Extracting text from document... This may take a moment.',
+            message: 'Reading the text again. This may take a moment.',
           ),
         ],
         if (_errorMessage != null) ...[
@@ -615,7 +707,7 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
     if (status == DocumentOcrStatus.processing || _isProcessing) {
       return [
         const _MessageCard(
-          message: 'Extracting text locally. This may take a moment.',
+          message: 'Reading the text on the server. This may take a moment.',
         ),
         const SizedBox(height: 16),
         PrimaryButton(

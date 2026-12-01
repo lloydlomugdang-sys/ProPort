@@ -241,6 +241,21 @@ class _TestMockPicker implements DocumentPicker {
   }
 
   @override
+  Future<List<PickedDocument>?> pickScanPages({int maxPages = 10}) async {
+    lastMaxPages = maxPages;
+    if (scanPages != null) {
+      cameraScanCalls++;
+      return scanPages;
+    }
+    final one = await pickFromCamera();
+    return one == null ? null : [one];
+  }
+
+  List<PickedDocument>? scanPages;
+  int? lastMaxPages;
+  int cameraScanCalls = 0;
+
+  @override
   Future<void> cleanCache() async {}
 }
 

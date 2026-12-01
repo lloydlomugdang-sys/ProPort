@@ -10,8 +10,16 @@ class FakeScannerCamera extends ScannerCamera {
     this.initialization,
     this.captureResult,
     this.error,
+    this.torchSupported = false,
+    this.onCapture,
   });
   final String path;
+  final bool torchSupported;
+
+  /// When set, each capture returns a fresh file (the screen deletes the
+  /// camera's source photo after every capture).
+  final Future<String> Function()? onCapture;
+  final List<bool> torchCalls = [];
   final Completer<void>? initialization;
   final Completer<String>? captureResult;
   final Object? error;
@@ -53,7 +61,14 @@ class FakeScannerCamera extends ScannerCamera {
   @override
   Future<String> capture() async {
     captures++;
+    if (onCapture != null) return onCapture!();
     return captureResult == null ? path : captureResult!.future;
+  }
+
+  @override
+  Future<bool> setTorch(bool on) async {
+    torchCalls.add(on);
+    return torchSupported;
   }
 
   @override

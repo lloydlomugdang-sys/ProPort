@@ -23,6 +23,10 @@ abstract class ScannerCamera extends ChangeNotifier {
   );
   Future<void> stopFrames();
   Future<String> capture();
+
+  /// Turns the flashlight on or off while previewing. Returns false when the
+  /// phone has no usable torch, so the screen can hide the button.
+  Future<bool> setTorch(bool on) async => false;
   Future<void> close();
 }
 
@@ -85,7 +89,26 @@ class DeviceScannerCamera extends ScannerCamera {
     );
     _controller = controller;
     await controller.initialize();
+    // Flash stays off unless the student turns on the torch: an automatic
+    // flash bounces off glossy certificates and hides text.
+    try {
+      await controller.setFlashMode(FlashMode.off);
+    } catch (_) {
+      /* No flash unit; the torch button hides itself. */
+    }
     controller.addListener(_changed);
+  }
+
+  @override
+  Future<bool> setTorch(bool on) async {
+    final controller = _controller;
+    if (controller == null || _closed) return false;
+    try {
+      await controller.setFlashMode(on ? FlashMode.torch : FlashMode.off);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   void _changed() {
