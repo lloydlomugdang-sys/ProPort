@@ -122,6 +122,41 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
     }
   }
 
+  late final _textControllers = {
+    'fullName': _fullNameCtrl,
+    'yearAndSection': _yearSectionCtrl,
+    'instructorName': _instructorCtrl,
+    'course': _courseCtrl,
+    'courseCode': _courseCodeCtrl,
+  };
+
+  /// While a field shows an error, re-check it on every keystroke so the
+  /// message updates or clears as soon as the value is fixed.
+  void _onFieldChanged(String key, String value) {
+    setState(() {
+      _edited.add(key);
+      if (_errors.containsKey(key)) _setFieldError(key, value);
+    });
+  }
+
+  void _setFieldError(String key, String value) {
+    final error = PortfolioInfo.fieldError(key, value);
+    if (error == null) {
+      _errors.remove(key);
+    } else {
+      _errors[key] = error;
+    }
+  }
+
+  /// Check a field as soon as the student leaves it.
+  void _onFocusChanged(String key) {
+    final node = _focusNodes[key];
+    if (node == null || node.hasFocus || !_edited.contains(key) || !mounted) {
+      return;
+    }
+    setState(() => _setFieldError(key, _textControllers[key]!.text));
+  }
+
   // ─── Entrance animation ───────────────────────────────────────────────────────
   late final AnimationController _entranceCtrl;
   late final Animation<double> _fadeAnim;
@@ -130,6 +165,9 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
   @override
   void initState() {
     super.initState();
+    for (final key in _textControllers.keys) {
+      _focusNodes[key]?.addListener(() => _onFocusChanged(key));
+    }
     final info = widget.portfolio?.info;
     if (info != null) {
       _creativeTitles = info.creativeTitles;
@@ -367,10 +405,8 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
                                 key: _fieldKeys['fullName'],
                                 focusNode: _focusNodes['fullName'],
                                 errorText: _errors['fullName'],
-                                onChanged: (_) => setState(() {
-                                  _edited.add('fullName');
-                                  _errors.remove('fullName');
-                                }),
+                                onChanged: (value) =>
+                                    _onFieldChanged('fullName', value),
                                 label: 'Full Name',
                                 hint: 'Dela Cruz, John',
                                 required: true,
@@ -385,10 +421,8 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
                                 key: _fieldKeys['yearAndSection'],
                                 focusNode: _focusNodes['yearAndSection'],
                                 errorText: _errors['yearAndSection'],
-                                onChanged: (_) => setState(() {
-                                  _edited.add('yearAndSection');
-                                  _errors.remove('yearAndSection');
-                                }),
+                                onChanged: (value) =>
+                                    _onFieldChanged('yearAndSection', value),
                                 label: 'Year & Section',
                                 hint: 'e.g. 4BSIT-1',
                                 required: true,
@@ -443,10 +477,8 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
                                 key: _fieldKeys['instructorName'],
                                 focusNode: _focusNodes['instructorName'],
                                 errorText: _errors['instructorName'],
-                                onChanged: (_) => setState(() {
-                                  _edited.add('instructorName');
-                                  _errors.remove('instructorName');
-                                }),
+                                onChanged: (value) =>
+                                    _onFieldChanged('instructorName', value),
                                 label: "Instructor's Name",
                                 hint: 'First Name, Middle Initial, Last name',
                                 required: true,
@@ -461,10 +493,8 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
                                 key: _fieldKeys['course'],
                                 focusNode: _focusNodes['course'],
                                 errorText: _errors['course'],
-                                onChanged: (_) => setState(() {
-                                  _edited.add('course');
-                                  _errors.remove('course');
-                                }),
+                                onChanged: (value) =>
+                                    _onFieldChanged('course', value),
                                 required: true,
                                 label: 'Course',
                                 hint: 'Free Elective',
@@ -478,10 +508,8 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
                                 key: _fieldKeys['courseCode'],
                                 focusNode: _focusNodes['courseCode'],
                                 errorText: _errors['courseCode'],
-                                onChanged: (_) => setState(() {
-                                  _edited.add('courseCode');
-                                  _errors.remove('courseCode');
-                                }),
+                                onChanged: (value) =>
+                                    _onFieldChanged('courseCode', value),
                                 required: true,
                                 label: 'Course Code',
                                 hint: 'e.g. CCSFE4-18',

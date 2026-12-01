@@ -60,6 +60,12 @@ type PlannedPage =
 interface TocEntry { readonly title: string; readonly pageIndex: number; readonly level: number }
 interface TocLine extends TextLine { readonly target?: number }
 
+/** Names the file so the student knows which Creative Title to fix. */
+export function creativeTitlePagesMessage(title: string, sectionName: string, pages: number): string {
+  return `"${title}" in ${sectionName} › Creative Title has ${pages} pages. A Creative Title must be one page. ` +
+    'Move the file to another folder or upload a one-page title.';
+}
+
 function tooLarge(detail: string): AppError {
   return new AppError(413, 'PORTFOLIO_TOO_LARGE',
     `Your portfolio is too large to generate in one export. ${detail}`);
@@ -106,8 +112,10 @@ export function planPortfolioSections(documents: readonly DocumentRecord[], temp
   for (const section of sections) {
     const creative = section.subsections.find(s => s.key === 'creative-title');
     if (creative && (section.creativeTitle || creative.items.length !== 1 || creative.items[0]!.attachments.length !== 1)) {
-      throw new AppError(422, 'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS',
-        `Use one saved title or one single-page legacy Creative Title for ${section.name}, not both. No uploaded evidence has been omitted or changed.`);
+      const files = creative.items.map(item => `"${item.document.title}"`).join(', ');
+      throw new AppError(422, 'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS', section.creativeTitle
+        ? `You typed a Creative Title for ${section.name} and also have ${files} in ${section.name} › Creative Title. Use only one: clear the typed title, or move the file to another folder.`
+        : `${section.name} › Creative Title must hold one single-page file, but it has ${files}. Keep one single-page title there and move the rest to another folder.`);
     }
     const folders = CATEGORY_SEEDS.find((value) => value.key === section.key)?.folders ?? [];
     const rank = (key: string) => key === 'creative-title' ? -1 : folders.find((value) => value.key === key)?.sortOrder ?? Number.MAX_SAFE_INTEGER;
@@ -234,7 +242,7 @@ export class PortfolioGeneratorService {
                 flattenExportForm(source);
                 if (source.getPageCount() === 0) throw new Error('Empty PDF');
                 if (sub.key === 'creative-title' && source.getPageCount() !== 1) throw new AppError(422,
-                  'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS', 'A Creative Title must be one page. Review the uploaded title; no source pages were omitted.');
+                  'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS', creativeTitlePagesMessage(doc.title, section.name, source.getPageCount()));
                 if (pages.length + source.getPageCount() > MAX_PORTFOLIO_TOTAL_PAGES) {
                   throw tooLarge('The maximum is 150 pages including front matter. Reduce the document/page count.');
                 }

@@ -18,7 +18,7 @@ import { flattenExportForm } from './flatten-export-form.js';
 import { officialNeuSealPng, titlePageContent } from './portfolio-title-page.js';
 import {
   MAX_PORTFOLIO_DOCUMENTS, MAX_PORTFOLIO_TOTAL_PAGES, MAX_PORTFOLIO_TOTAL_SOURCE_BYTES,
-  planPortfolioSections, type PortfolioExportInfo,
+  creativeTitlePagesMessage, planPortfolioSections, type PortfolioExportInfo,
 } from './portfolio-generator.service.js';
 
 const tooLarge = () => new AppError(413, 'PORTFOLIO_TOO_LARGE',
@@ -92,12 +92,14 @@ export async function generatePortfolioDocx(
       .rotate().resize({ width: 1440, height: 1800, fit: 'inside', withoutEnlargement: true }).png().toBuffer({ resolveWithObject: true });
     addMedia(data, size.width, size.height, description);
   };
-  const pdfPages = async (bytes: Buffer, name: string, creative: boolean) => {
+  /** `creativeSection` names the section when this PDF is its Creative Title. */
+  const pdfPages = async (bytes: Buffer, name: string, creativeSection: string | null) => {
     // Flatten entered form values before rasterizing. Unsupported dynamic forms
     // fail actionably using the same guard as PDF export.
     const source = await PDFDocument.load(bytes);
     const flattened = flattenExportForm(source);
-    if (creative && source.getPageCount() !== 1) throw new AppError(422, 'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS', 'A Creative Title must be one page. No uploaded pages were omitted.');
+    if (creativeSection !== null && source.getPageCount() !== 1) throw new AppError(422, 'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS',
+      creativeTitlePagesMessage(name, creativeSection, source.getPageCount()));
     if (!source.getPageCount() || evidencePages + source.getPageCount() > MAX_PORTFOLIO_TOTAL_PAGES) throw tooLarge();
     const task = getDocument({ data: flattened ? await source.save() : new Uint8Array(bytes), useSystemFonts: true, verbosity: VerbosityLevel.ERRORS,
       stopAtErrors: true });
@@ -139,7 +141,7 @@ export async function generatePortfolioDocx(
           sourceBytes += bytes.length;
           if (sourceBytes > MAX_PORTFOLIO_TOTAL_SOURCE_BYTES) throw tooLarge();
           try {
-            if (a.fileKind === 'pdf') await measureExport('pdf-raster', observe, () => pdfPages(bytes, doc.title, sub.key === 'creative-title'));
+            if (a.fileKind === 'pdf') await measureExport('pdf-raster', observe, () => pdfPages(bytes, doc.title, sub.key === 'creative-title' ? section.name : null));
             else if (a.fileKind === 'image') {
               await measureExport('image-evidence', observe, () => addImage(bytes, `${doc.title}, image ${index + 1}`));
             } else {

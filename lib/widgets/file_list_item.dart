@@ -16,6 +16,7 @@ class FileListItem extends StatelessWidget {
     this.thumbnail,
     this.onDelete,
     this.onRename,
+    this.onMove,
   });
 
   final String fileName;
@@ -31,6 +32,9 @@ class FileListItem extends StatelessWidget {
   final Widget? thumbnail;
   final VoidCallback? onDelete;
   final VoidCallback? onRename;
+
+  /// Moves the file to another folder. Hidden when null.
+  final VoidCallback? onMove;
 
   IconData get _icon {
     final l = fileName.toLowerCase();
@@ -135,6 +139,18 @@ class FileListItem extends StatelessWidget {
                               .copyWith(color: AppColors.textPrimary)),
                     ]),
                   ),
+                if (onMove != null)
+                  PopupMenuItem(
+                    value: 'move',
+                    child: Row(children: [
+                      const Icon(Icons.drive_file_move_outline,
+                          size: 18, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Text('Move to folder',
+                          style: AppTextStyles.bodySmall
+                              .copyWith(color: AppColors.textPrimary)),
+                    ]),
+                  ),
                 if (onDelete != null)
                   PopupMenuItem(
                     value: 'delete',
@@ -151,6 +167,7 @@ class FileListItem extends StatelessWidget {
               onSelected: (v) {
                 if (v == 'delete') onDelete?.call();
                 if (v == 'rename') onRename?.call();
+                if (v == 'move') onMove?.call();
               },
             ),
           ],
