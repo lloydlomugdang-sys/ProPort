@@ -1,9 +1,13 @@
 // LOCATION: lib/screens/portfolio/portfolio_summary_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
-import '../../widgets/grad_app_bar.dart';
+import '../../constants/app_theme.dart';
+import '../../services/portfolio_template.dart';
+import '../../widgets/bottom_action_bar.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/primary_button.dart';
 import 'models/portfolio_models.dart';
 import 'portfolio_export_screen.dart';
@@ -57,6 +61,7 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
   }
 
   bool _isNavigating = false;
+  bool _countsReady = false;
 
   @override
   void dispose() {
@@ -94,165 +99,189 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
     }
   }
 
+  Future<void> _openCustomize(PortfolioTemplate template) async {
+    final saved = await Navigator.push<PortfolioRecord>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CustomizePortfolioFormatScreen(
+          portfolio: _portfolio,
+          baseTemplate: template,
+        ),
+      ),
+    );
+    if (mounted && saved != null) setState(() => _portfolio = saved);
+  }
+
+  Future<void> _openCreativeTitles(PortfolioTemplate template) async {
+    final saved = await showDialog<PortfolioRecord>(
+      context: context,
+      builder: (_) => PortfolioCreativeTitlesDialog(
+        portfolio: _portfolio,
+        template: template,
+      ),
+    );
+    if (mounted && saved != null) setState(() => _portfolio = saved);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: GradBackAppBar(
-        title: 'Generate Portfolio',
-        onBack: () => Navigator.pop(context),
-      ),
-      body: FadeTransition(
-        opacity: _fadeAnim,
-        child: SlideTransition(
-          position: _slideAnim,
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                  child: PortfolioDocumentsBuilder(
-                    overrides: _portfolio.info.templateOverrides,
-                    builder: (documents, template) {
-                      final summary = PortfolioSummary.fromDocumentSummary(
-                        documents.summary,
-                        template,
-                      );
-                      return Column(
-                        children: [
-                          // ── Portfolio Summary stat card ────────────────
-                          _buildSummaryCard(summary),
-
-                          const SizedBox(height: 20),
-
-                          // ── Sections Included card ─────────────────────
-                          _buildSectionsCard(summary),
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            key: const Key('customize-portfolio-format-button'),
-                            icon: const Icon(Icons.tune),
-                            label: const Text('Customize Portfolio Format'),
-                            onPressed: () async {
-                              final saved =
-                                  await Navigator.push<PortfolioRecord>(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          CustomizePortfolioFormatScreen(
-                                            portfolio: _portfolio,
-                                            baseTemplate: template,
-                                          ),
+    final course = _portfolio.info.course.trim();
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        // Next appears once the real counts are loaded.
+        bottomNavigationBar: _countsReady
+            ? BottomActionBar(
+                child: PrimaryButton(
+                  label: 'Next',
+                  onPressed: _onNext,
+                  height: 52,
+                ),
+              )
+            : null,
+        body: Column(
+          children: [
+            PortfolioStepHeader(
+              step: 2,
+              title: 'Portfolio Summary',
+              subtitle: course.isEmpty ? null : course,
+              onBack: () => Navigator.pop(context),
+            ),
+            Expanded(
+              child: FadeTransition(
+                opacity: _fadeAnim,
+                child: SlideTransition(
+                  position: _slideAnim,
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                    child: PortfolioDocumentsBuilder(
+                      overrides: _portfolio.info.templateOverrides,
+                      builder: (documents, template) {
+                        final summary = PortfolioSummary.fromDocumentSummary(
+                          documents.summary,
+                          template,
+                        );
+                        if (!_countsReady) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) setState(() => _countsReady = true);
+                          });
+                        }
+                        final hasCreativeTitles = template.enabledSections.any(
+                          (s) => s.generateCreativeTitle,
+                        );
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildSummaryCard(summary),
+                            const SizedBox(height: 14),
+                            _buildSectionsCard(summary),
+                            const SizedBox(height: 14),
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: _ToolTile(
+                                      key: const Key(
+                                        'customize-portfolio-format-button',
+                                      ),
+                                      icon: Icons.tune_rounded,
+                                      label: 'Customize Portfolio Format',
+                                      gold: true,
+                                      onTap: () => _openCustomize(template),
                                     ),
-                                  );
-                              if (mounted && saved != null) {
-                                setState(() => _portfolio = saved);
-                              }
-                            },
-                          ),
-                          if (template.enabledSections.any(
-                            (s) => s.generateCreativeTitle,
-                          ))
-                            TextButton.icon(
-                              icon: const Icon(Icons.title),
-                              label: const Text('Edit Section Creative Titles'),
-                              onPressed: () async {
-                                final saved = await showDialog<PortfolioRecord>(
-                                  context: context,
-                                  builder: (_) => PortfolioCreativeTitlesDialog(
-                                    portfolio: _portfolio,
-                                    template: template,
                                   ),
-                                );
-                                if (mounted && saved != null) {
-                                  setState(() => _portfolio = saved);
-                                }
-                              },
+                                  if (hasCreativeTitles) ...[
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: _ToolTile(
+                                        icon: Icons.title_rounded,
+                                        label: 'Edit Section Creative Titles',
+                                        onTap: () =>
+                                            _openCreativeTitles(template),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
-
-                          const SizedBox(height: 28),
-
-                          // ── Next button ────────────────────────────────
-                          PrimaryButton(
-                            label: 'Next',
-                            onPressed: _onNext,
-                            height: 52,
-                          ),
-                        ],
-                      );
-                    },
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-
-              // ── Step indicator ─────────────────────────────────────
-              _buildStepBar(),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  // ── Portfolio Summary stat card ───────────────────────────────────────────
+  // ── Total items and schedule ──────────────────────────────────────────────
   Widget _buildSummaryCard(PortfolioSummary summary) {
+    final schedule = _portfolio.info.formattedSchedule;
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: AppTheme.card(radius: 18),
+      child: Row(
         children: [
-          Text(
-            'Portfolio Summary',
-            style: GoogleFonts.poppins(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Total Items',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                if (schedule.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.schedule_rounded,
+                        size: 15,
+                        color: AppColors.textMuted,
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          schedule,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            widget.portfolio.info.formattedSchedule,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              color: AppColors.textSecondary,
+          Container(
+            constraints: const BoxConstraints(minWidth: 64),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(14),
             ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Total Items',
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textMuted,
-            ),
-          ),
-          const SizedBox(height: 4),
-          // Animated count
-          TweenAnimationBuilder<int>(
-            tween: IntTween(begin: 0, end: summary.totalItems),
-            duration: const Duration(milliseconds: 600),
-            curve: Curves.easeOut,
-            builder: (_, value, _) => Text(
-              value.toString(),
+            child: Text(
+              summary.totalItems.toString(),
               key: const Key('portfolio-total-items'),
+              textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
-                fontSize: 48,
+                fontSize: 28,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primary,
-                height: 1.1,
+                height: 1.15,
               ),
             ),
           ),
@@ -264,40 +293,22 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
   // ── Sections Included card ────────────────────────────────────────────────
   Widget _buildSectionsCard(PortfolioSummary summary) {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: AppTheme.card(radius: 18),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppColors.divider)),
-            ),
-            child: Center(
-              child: Text(
-                'Sections Included',
-                style: GoogleFonts.poppins(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Text(
+              'Sections Included',
+              style: GoogleFonts.poppins(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
               ),
             ),
           ),
-
-          // Section rows
+          Container(height: 1, color: AppColors.divider),
           ...summary.sections.asMap().entries.map((entry) {
             final isLast = entry.key == summary.sections.length - 1;
             return SectionCounterRow(
@@ -311,12 +322,66 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
       ),
     );
   }
+}
 
-  Widget _buildStepBar() {
-    return Container(
-      color: AppColors.background,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: const StepIndicatorLight(currentStep: 2),
+/// Tile for the format tools under the section list.
+class _ToolTile extends StatelessWidget {
+  const _ToolTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.gold = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool gold;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressableScale(
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Ink(
+            padding: const EdgeInsets.all(14),
+            decoration: AppTheme.card(radius: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: gold ? AppColors.goldSoft : AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: gold ? AppColors.goldText : AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

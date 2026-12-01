@@ -17,6 +17,7 @@ import '../../services/document_service.dart';
 import '../../widgets/grad_app_bar.dart';
 import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/motion.dart';
 import 'batch_review_screen.dart';
 import 'compiled_review_screen.dart';
@@ -1500,7 +1501,7 @@ class _AddFileScreenState extends State<AddFileScreen>
           ),
         ),
         // Add File stays reachable at the bottom.
-        bottomNavigationBar: _BottomActionBar(
+        bottomNavigationBar: BottomActionBar(
           child: PrimaryButton(
             label: 'Add File',
             icon: Icons.add_rounded,
@@ -1718,30 +1719,6 @@ class _SourceTile extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// White bar pinned at the bottom of a page with its main button.
-class _BottomActionBar extends StatelessWidget {
-  const _BottomActionBar({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: AppColors.divider)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        12 + MediaQuery.paddingOf(context).bottom,
-      ),
-      child: child,
     );
   }
 }

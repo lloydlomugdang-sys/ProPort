@@ -1,13 +1,13 @@
 // LOCATION: lib/screens/portfolio/portfolio_export_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
 import '../../services/document_scope.dart';
 import '../../services/portfolio_export_service.dart';
 import '../../services/portfolio_scope.dart';
-import '../../widgets/grad_app_bar.dart';
 import '../../widgets/primary_button.dart';
 
 import '../main_screen.dart';
@@ -370,117 +370,136 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
   // ─────────────────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: GradBackAppBar(
-        title: 'Generate Portfolio',
-        onBack: () => Navigator.pop(context),
-      ),
-      body: FadeTransition(
-        opacity: _fadeAnim,
-        child: SlideTransition(
-          position: _slideAnim,
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: Column(
+          children: [
+            PortfolioStepHeader(
+              step: 3,
+              title: 'Export',
+              subtitle: 'Choose PDF or Word, then save or share.',
+              onBack: () => Navigator.pop(context),
+            ),
+            Expanded(
+              child: FadeTransition(
+                opacity: _fadeAnim,
+                child: SlideTransition(
+                  position: _slideAnim,
                   child: Column(
                     children: [
-                      _buildExportCard(),
-                      const SizedBox(height: 24),
-
-                      PrimaryButton(
-                        label: 'Export Portfolio',
-                        isLoading: _isExporting,
-                        onPressed: _onExport,
-                        height: 52,
-                      ),
-                      if (_isExporting) ...[
-                        const SizedBox(height: 14),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation(
-                                  AppColors.primary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Generating portfolio...',
-                              key: const Key('portfolio-export-progress'),
-                              style: GoogleFonts.poppins(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                      if (_error != null) ...[
-                        const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.danger.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: AppColors.danger.withValues(alpha: 0.25),
-                            ),
-                          ),
-                          child: Row(
+                      Expanded(
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                          child: Column(
                             children: [
-                              const Icon(
-                                Icons.error_outline_rounded,
-                                size: 18,
-                                color: AppColors.danger,
+                              _buildExportCard(),
+                              const SizedBox(height: 24),
+
+                              PrimaryButton(
+                                label: 'Export Portfolio',
+                                isLoading: _isExporting,
+                                onPressed: _onExport,
+                                height: 52,
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _error!,
-                                  key: const Key('portfolio-export-error'),
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    color: AppColors.danger,
-                                    fontWeight: FontWeight.w500,
+                              if (_isExporting) ...[
+                                const SizedBox(height: 14),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation(
+                                          AppColors.primary,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Generating portfolio...',
+                                      key: const Key(
+                                        'portfolio-export-progress',
+                                      ),
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                              if (_error != null) ...[
+                                const SizedBox(height: 14),
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.danger.withValues(
+                                      alpha: 0.08,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: AppColors.danger.withValues(
+                                        alpha: 0.25,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.error_outline_rounded,
+                                        size: 18,
+                                        color: AppColors.danger,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          _error!,
+                                          key: const Key(
+                                            'portfolio-export-error',
+                                          ),
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 12,
+                                            color: AppColors.danger,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ),
+                              ],
+                              if (_exportedFile != null) _buildExportResult(),
                             ],
                           ),
                         ),
-                      ],
-                      if (_exportedFile != null) _buildExportResult(),
+                      ),
+
+                      if (_exportedFile != null)
+                        SafeArea(
+                          top: false,
+                          minimum: const EdgeInsets.symmetric(horizontal: 20),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () =>
+                                  MainScreen.returnToDashboard(context),
+                              icon: const Icon(Icons.dashboard_rounded),
+                              label: const Text('Back to Dashboard'),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
               ),
-
-              if (_exportedFile != null)
-                SafeArea(
-                  top: false,
-                  minimum: const EdgeInsets.symmetric(horizontal: 20),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => MainScreen.returnToDashboard(context),
-                      icon: const Icon(Icons.dashboard_rounded),
-                      label: const Text('Back to Dashboard'),
-                    ),
-                  ),
-                ),
-              _buildStepBar(),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -571,13 +590,5 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
       _exportedFile = null;
       _error = null;
     });
-  }
-
-  Widget _buildStepBar() {
-    return Container(
-      color: AppColors.background,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: const StepIndicatorLight(currentStep: 3),
-    );
   }
 }

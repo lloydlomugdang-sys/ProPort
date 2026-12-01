@@ -5,6 +5,7 @@ import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../constants/app_theme.dart';
 import '../../utils/display_format.dart';
+import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/motion.dart';
 import '../../services/api_client.dart';
 import '../../services/portfolio_scope.dart';
@@ -197,17 +198,7 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
         children: [
           Expanded(child: _buildContent(service, portfolios)),
           if (portfolios.isNotEmpty)
-            Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: AppColors.divider)),
-              ),
-              padding: EdgeInsets.fromLTRB(
-                20,
-                12,
-                20,
-                12 + MediaQuery.paddingOf(context).bottom,
-              ),
+            BottomActionBar(
               child: PrimaryButton(
                 label: 'Create Portfolio',
                 icon: Icons.add_rounded,

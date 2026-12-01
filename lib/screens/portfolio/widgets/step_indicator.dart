@@ -1,6 +1,7 @@
 // LOCATION: lib/screens/portfolio/widgets/step_indicator.dart
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../constants/app_colors.dart';
 
 /// Three-dot step indicator matching the wireframe.
@@ -54,46 +55,163 @@ class StepIndicator extends StatelessWidget {
   }
 }
 
-/// Step indicator on a light background (used below the bottom nav area).
-/// Matches the wireframe's indicator row that sits just above the bottom nav.
+/// Segmented step bar for the Generate Portfolio flow (Title Page,
+/// Summary, Export). Done and current steps are filled.
 class StepIndicatorLight extends StatelessWidget {
   const StepIndicatorLight({
     super.key,
     required this.currentStep,
     this.totalSteps = 3,
+    this.onDark = false,
   });
 
   final int currentStep;
   final int totalSteps;
 
+  /// Use white segments for the navy step header.
+  final bool onDark;
+
   @override
   Widget build(BuildContext context) {
+    final on = onDark ? AppColors.gold : AppColors.primary;
+    final off = onDark
+        ? Colors.white.withValues(alpha: 0.22)
+        : AppColors.cardBorder;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(totalSteps, (index) {
-        final stepNumber = index + 1;
-        final isCurrent = stepNumber == currentStep;
-
-        return Padding(
-          padding: EdgeInsets.only(right: index < totalSteps - 1 ? 8 : 0),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut,
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isCurrent
-                  ? Colors.transparent
-                  : AppColors.primary,
-              border: Border.all(
-                color: AppColors.primary,
-                width: 2.0,
+        final active = index + 1 <= currentStep;
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(right: index < totalSteps - 1 ? 6 : 0),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOut,
+              height: 5,
+              decoration: BoxDecoration(
+                color: active ? on : off,
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
           ),
         );
       }),
+    );
+  }
+}
+
+/// Navy header for the Generate Portfolio steps: back button,
+/// "Step N of 3", the step title and the segmented step bar.
+class PortfolioStepHeader extends StatelessWidget {
+  const PortfolioStepHeader({
+    super.key,
+    required this.step,
+    required this.title,
+    this.subtitle,
+    this.onBack,
+    this.totalSteps = 3,
+  });
+
+  final int step;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onBack;
+  final int totalSteps;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Container(
+      padding: EdgeInsets.fromLTRB(8, top + 4, 20, 18),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: AppColors.heroGradient,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                color: Colors.white,
+                onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+              ),
+              Text(
+                'Step $step of $totalSteps',
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.3,
+                  color: AppColors.onHeroMuted,
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.poppins(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    height: 1.2,
+                  ),
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      color: AppColors.onHeroMuted,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                StepIndicatorLight(
+                  currentStep: step,
+                  totalSteps: totalSteps,
+                  onDark: true,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Small uppercase label above a group of fields.
+class FormGroupLabel extends StatelessWidget {
+  const FormGroupLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 2, bottom: 8),
+      child: Text(
+        text.toUpperCase(),
+        style: GoogleFonts.poppins(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
+          color: AppColors.textMuted,
+        ),
+      ),
     );
   }
 }
