@@ -4,12 +4,25 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../services/api_client.dart';
+import '../../services/college_report_models.dart';
+import '../../services/college_report_scope.dart';
 import '../../services/portfolio_scope.dart';
 import '../../services/portfolio_template.dart';
 import '../../widgets/grad_app_bar.dart';
 import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/primary_button.dart';
+import 'customize_college_report_screen.dart';
 import 'models/portfolio_models.dart';
+
+class _EditableField {
+  _EditableField(this.key, this.defaultLabel, String label, this.enabled)
+    : labelController = TextEditingController(text: label);
+
+  final String key;
+  final String defaultLabel;
+  final TextEditingController labelController;
+  bool enabled;
+}
 
 class _EditableSection {
   _EditableSection({
@@ -39,7 +52,8 @@ class _EditableSection {
 
 /// Screen allowing students to customize their portfolio template:
 /// section order, section enabled/disabled, section display label,
-/// Creative Title per section, Table of Contents, and Reset to Default.
+/// Creative Title per section, Table of Contents, the title page, font and
+/// spacing, College Report questions, and Reset to Default.
 class CustomizePortfolioFormatScreen extends StatefulWidget {
   const CustomizePortfolioFormatScreen({
     super.key,
@@ -70,8 +84,34 @@ class _CustomizePortfolioFormatScreenState
     for (final s in _sections)
       '${s.key}|${s.enabled}|${s.generateCreativeTitle}|'
           '${s.labelController.text}|${s.creativeTitleController.text}',
+    _titleController.text,
+    _subtitleController.text,
+    _institutionController.text,
+    _showProgram,
+    _showSeal,
+    for (final f in _fields) '${f.key}|${f.enabled}|${f.labelController.text}',
+    _fontFamily,
+    _fontSize,
+    _lineSpacing,
+    _collegeReport.toJson(),
   ].join('|');
   List<_EditableSection> _sections = [];
+
+  // Title page
+  final _titleController = TextEditingController();
+  final _subtitleController = TextEditingController();
+  final _institutionController = TextEditingController();
+  bool _showProgram = true;
+  bool _showSeal = true;
+  List<_EditableField> _fields = [];
+
+  // Font and spacing
+  String _fontFamily = TypographyFormat.defaults.fontFamily;
+  int _fontSize = TypographyFormat.defaults.fontSize;
+  String _lineSpacing = TypographyFormat.defaults.lineSpacing;
+
+  CollegeReportFormat _collegeReport = const CollegeReportFormat();
+  bool _openingCollegeReport = false;
 
   @override
   void initState() {
@@ -129,6 +169,33 @@ class _CustomizePortfolioFormatScreenState
     final effective = base.withOverrides(overrides);
     final creativeTitles = widget.portfolio.info.creativeTitles;
 
+    final title = effective.titlePage;
+    _titleController.text = title.title;
+    _subtitleController.text = title.subtitle;
+    _institutionController.text = title.institution;
+    _showProgram = title.showProgram;
+    _showSeal = title.showSeal;
+    for (final f in _fields) {
+      f.labelController.dispose();
+    }
+    final defaultLabels = {
+      for (final f in base.titlePage.fields) f.key: f.label,
+    };
+    _fields = title.fields
+        .map(
+          (f) => _EditableField(
+            f.key,
+            defaultLabels[f.key] ?? f.label,
+            f.label,
+            f.enabled,
+          ),
+        )
+        .toList();
+    _fontFamily = effective.typography.fontFamily;
+    _fontSize = effective.typography.fontSize;
+    _lineSpacing = effective.typography.lineSpacing;
+    _collegeReport = overrides?.collegeReport ?? const CollegeReportFormat();
+
     _sections = effective.sections.map((sec) {
       final baseSec = base.section(sec.key);
       return _EditableSection(
@@ -148,7 +215,81 @@ class _CustomizePortfolioFormatScreenState
     for (final s in _sections) {
       s.dispose();
     }
+    for (final f in _fields) {
+      f.labelController.dispose();
+    }
+    _titleController.dispose();
+    _subtitleController.dispose();
+    _institutionController.dispose();
     super.dispose();
+  }
+
+  void _moveField(int index, int delta) {
+    final newIndex = index + delta;
+    if (newIndex < 0 || newIndex >= _fields.length) return;
+    setState(() => _fields.insert(newIndex, _fields.removeAt(index)));
+  }
+
+  TitlePageFormat _editedTitlePage() {
+    final defaults = _baseTemplate?.titlePage ?? TitlePageFormat.defaults;
+    String orDefault(TextEditingController c, String fallback) =>
+        c.text.trim().isEmpty ? fallback : c.text.trim();
+    return TitlePageFormat(
+      title: orDefault(_titleController, defaults.title),
+      // An empty subtitle deliberately removes that line.
+      subtitle: _subtitleController.text.trim(),
+      institution: orDefault(_institutionController, defaults.institution),
+      showProgram: _showProgram,
+      showSeal: _showSeal,
+      fields: [
+        for (var i = 0; i < _fields.length; i++)
+          TitlePageField(
+            key: _fields[i].key,
+            label: orDefault(
+              _fields[i].labelController,
+              _fields[i].defaultLabel,
+            ),
+            order: i,
+            enabled: _fields[i].enabled,
+          ),
+      ],
+    );
+  }
+
+  Future<void> _openCollegeReport() async {
+    if (_openingCollegeReport) return;
+    final reports = CollegeReportScope.maybeOf(context);
+    setState(() => _openingCollegeReport = true);
+    CollegeReportTemplate? template = reports?.template;
+    try {
+      if (template == null && reports != null) {
+        await reports.load();
+        template = reports.template;
+      }
+    } finally {
+      if (mounted) setState(() => _openingCollegeReport = false);
+    }
+    if (!mounted) return;
+    if (template == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'College Report questions could not be loaded. Please try again.',
+          ),
+        ),
+      );
+      return;
+    }
+    final result = await Navigator.push<CollegeReportFormat>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CustomizeCollegeReportScreen(
+          template: template!,
+          initial: _collegeReport,
+        ),
+      ),
+    );
+    if (result != null && mounted) setState(() => _collegeReport = result);
   }
 
   void _moveSection(int index, int delta) {
@@ -196,6 +337,13 @@ class _CustomizePortfolioFormatScreenState
       final overrides = PortfolioTemplateOverride(
         includeTableOfContents: _includeTableOfContents,
         sections: sectionOverrides,
+        titlePage: _editedTitlePage(),
+        typography: TypographyFormat(
+          fontFamily: _fontFamily,
+          fontSize: _fontSize,
+          lineSpacing: _lineSpacing,
+        ),
+        collegeReport: _collegeReport,
       );
 
       final service = PortfolioScope.of(context);
@@ -235,7 +383,7 @@ class _CustomizePortfolioFormatScreenState
         key: const Key('confirm-reset-dialog'),
         title: const Text('Reset to Default Template?'),
         content: const Text(
-          'This will restore the standard section order, labels, and settings prescribed by the default institutional template. Your uploaded documents and responses will NOT be deleted.',
+          'This will restore the standard section order, labels, title page, font, College Report questions and other settings of the default template. Your uploaded documents and responses will NOT be deleted.',
         ),
         actions: [
           TextButton(
@@ -358,6 +506,13 @@ class _CustomizePortfolioFormatScreenState
                           // ── Table of Contents Setting Card ───────────────────
                           _buildTocCard(),
                           const SizedBox(height: 16),
+                          // ── Title Page, Font, College Report ──────────────────
+                          _buildTitlePageCard(),
+                          const SizedBox(height: 12),
+                          _buildTypographyCard(),
+                          const SizedBox(height: 12),
+                          _buildCollegeReportCard(),
+                          const SizedBox(height: 16),
 
                           // ── Section Ordering & Options Card ───────────────────
                           _buildSectionsHeader(),
@@ -423,7 +578,7 @@ class _CustomizePortfolioFormatScreenState
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Customize section order, labels, and titles for this portfolio. Changing the portfolio format does not delete uploaded documents.',
+              'Customize section order, labels, and titles, plus the title page, font and College Report questions for this portfolio. Use this when your dean or adviser prescribes a different format. Changing the format does not delete uploaded documents or answers.',
               style: AppTextStyles.bodySmall.copyWith(
                 color: AppColors.textPrimary,
                 height: 1.4,
@@ -708,6 +863,291 @@ class _CustomizePortfolioFormatScreenState
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _card({
+    required Key key,
+    required String title,
+    required String subtitle,
+    required List<Widget> children,
+  }) {
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.cardBorder),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          key: key,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          title: Text(
+            title,
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          subtitle: Text(
+            subtitle,
+            style: AppTextStyles.labelSmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          children: children,
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _input(String label, {String? hint, String? helper}) =>
+      InputDecoration(
+        labelText: label,
+        hintText: hint,
+        helperText: helper,
+        counterText: '',
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
+      );
+
+  Widget _switchRow(Key key, String label, bool value, ValueChanged<bool> on) {
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: GoogleFonts.poppins(fontSize: 13))),
+        Switch(
+          key: key,
+          value: value,
+          activeThumbColor: AppColors.primary,
+          onChanged: _saving ? null : (v) => setState(() => on(v)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTitlePageCard() {
+    final defaults = _baseTemplate?.titlePage ?? TitlePageFormat.defaults;
+    return _card(
+      key: const Key('title-page-card'),
+      title: 'Title Page',
+      subtitle: 'Title, header, seal and which details appear.',
+      children: [
+        TextField(
+          key: const Key('title-page-title-input'),
+          controller: _titleController,
+          enabled: !_saving,
+          maxLength: 120,
+          decoration: _input('Title', hint: defaults.title),
+          style: GoogleFonts.poppins(fontSize: 13),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          key: const Key('title-page-subtitle-input'),
+          controller: _subtitleController,
+          enabled: !_saving,
+          maxLength: 120,
+          decoration: _input(
+            'Subtitle',
+            hint: defaults.subtitle,
+            helper: 'Leave blank to remove the subtitle.',
+          ),
+          style: GoogleFonts.poppins(fontSize: 13),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          key: const Key('title-page-institution-input'),
+          controller: _institutionController,
+          enabled: !_saving,
+          maxLength: 120,
+          decoration: _input(
+            'Header (school name)',
+            hint: defaults.institution,
+          ),
+          style: GoogleFonts.poppins(fontSize: 13),
+        ),
+        const SizedBox(height: 4),
+        _switchRow(
+          const Key('title-page-seal-toggle'),
+          'Show university seal',
+          _showSeal,
+          (v) => _showSeal = v,
+        ),
+        _switchRow(
+          const Key('title-page-program-toggle'),
+          'Show program from your profile',
+          _showProgram,
+          (v) => _showProgram = v,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Details',
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: AppColors.primary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        for (var i = 0; i < _fields.length; i++) _buildFieldRow(i),
+      ],
+    );
+  }
+
+  Widget _buildFieldRow(int index) {
+    final field = _fields[index];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              key: Key('title-field-label-${field.key}'),
+              controller: field.labelController,
+              enabled: field.enabled && !_saving,
+              maxLength: 80,
+              decoration: _input('Label', hint: field.defaultLabel),
+              style: GoogleFonts.poppins(fontSize: 13),
+            ),
+          ),
+          IconButton(
+            key: Key('move-up-title-field-${field.key}'),
+            icon: const Icon(Icons.arrow_upward, size: 18),
+            tooltip: 'Move Up',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            padding: EdgeInsets.zero,
+            onPressed: index > 0 && !_saving
+                ? () => _moveField(index, -1)
+                : null,
+          ),
+          IconButton(
+            key: Key('move-down-title-field-${field.key}'),
+            icon: const Icon(Icons.arrow_downward, size: 18),
+            tooltip: 'Move Down',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            padding: EdgeInsets.zero,
+            onPressed: index < _fields.length - 1 && !_saving
+                ? () => _moveField(index, 1)
+                : null,
+          ),
+          Switch(
+            key: Key('title-field-toggle-${field.key}'),
+            value: field.enabled,
+            activeThumbColor: AppColors.primary,
+            onChanged: _saving
+                ? null
+                : (v) => setState(() => field.enabled = v),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTypographyCard() {
+    return _card(
+      key: const Key('typography-card'),
+      title: 'Font & Spacing',
+      subtitle:
+          '${TypographyFormat.fontFamilies[_fontFamily]}, $_fontSize pt, '
+          '${TypographyFormat.lineSpacings[_lineSpacing]}',
+      children: [
+        DropdownButtonFormField<String>(
+          key: const Key('font-family-select'),
+          initialValue: _fontFamily,
+          isExpanded: true,
+          decoration: _input('Font'),
+          items: [
+            for (final e in TypographyFormat.fontFamilies.entries)
+              DropdownMenuItem(value: e.key, child: Text(e.value)),
+          ],
+          onChanged: _saving
+              ? null
+              : (v) => setState(() => _fontFamily = v ?? _fontFamily),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<int>(
+          key: const Key('font-size-select'),
+          initialValue: _fontSize,
+          isExpanded: true,
+          decoration: _input('Font size'),
+          items: [
+            for (final size in TypographyFormat.fontSizes)
+              DropdownMenuItem(value: size, child: Text('$size pt')),
+          ],
+          onChanged: _saving
+              ? null
+              : (v) => setState(() => _fontSize = v ?? _fontSize),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          key: const Key('line-spacing-select'),
+          initialValue: _lineSpacing,
+          isExpanded: true,
+          decoration: _input('Line spacing'),
+          items: [
+            for (final e in TypographyFormat.lineSpacings.entries)
+              DropdownMenuItem(value: e.key, child: Text(e.value)),
+          ],
+          onChanged: _saving
+              ? null
+              : (v) => setState(() => _lineSpacing = v ?? _lineSpacing),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCollegeReportCard() {
+    final hidden =
+        _collegeReport.hiddenSections.length +
+        _collegeReport.hiddenQuestions.length;
+    final reworded =
+        _collegeReport.sectionPrompts.length +
+        _collegeReport.questionTexts.length;
+    final summary = _collegeReport.isEmpty
+        ? 'All questions shown with the official wording.'
+        : '$hidden hidden, $reworded reworded.';
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.cardBorder),
+      ),
+      child: ListTile(
+        key: const Key('college-report-format-tile'),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        title: Text(
+          'College Report Questions',
+          style: GoogleFonts.poppins(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        subtitle: Text(
+          summary,
+          style: AppTextStyles.labelSmall.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+        trailing: _openingCollegeReport
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.chevron_right),
+        onTap: _saving ? null : _openCollegeReport,
       ),
     );
   }

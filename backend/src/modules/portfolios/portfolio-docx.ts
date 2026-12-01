@@ -7,12 +7,15 @@ import type { OfficialReportView } from '../college-report/college-report.servic
 import { OFFICIAL_COLLEGE_REPORT } from '../college-report/college-report.template.js';
 import { DocxPackage, paragraph as p, pageBreak, xml, questionnaireTable } from './docx-package.js';
 import { exportDescription } from '../documents/description-source.js';
-import { EFFECTIVE_PORTFOLIO_TEMPLATE, resolveEffectiveTemplate, type PortfolioTemplate } from './portfolio-template.js';
-import { portfolioFontBytes } from './portfolio-font-assets.js';
+import {
+  EFFECTIVE_PORTFOLIO_TEMPLATE, formatCollegeReportSections, resolveEffectiveTemplate,
+  type CollegeReportFormat, type PortfolioTemplate,
+} from './portfolio-template.js';
+import { PORTFOLIO_FONT_NAMES, portfolioFontBytes } from './portfolio-font-assets.js';
 import { loadPortfolioFallbackFonts, wrapPortfolioText } from './portfolio-layout.js';
 import { measureExport, type ExportObserver } from './export-metrics.js';
 import { flattenExportForm } from './flatten-export-form.js';
-import { officialNeuSealPng, standardTitlePage } from './portfolio-title-page.js';
+import { officialNeuSealPng, titlePageContent } from './portfolio-title-page.js';
 import {
   MAX_PORTFOLIO_DOCUMENTS, MAX_PORTFOLIO_TOTAL_PAGES, MAX_PORTFOLIO_TOTAL_SOURCE_BYTES,
   planPortfolioSections, type PortfolioExportInfo,
@@ -39,27 +42,41 @@ export async function generatePortfolioDocx(
   const declaredSize = sections.flatMap((s) => s.subsections.flatMap((sub) => sub.items.flatMap((item) => item.attachments)))
     .reduce((sum, a) => sum + a.sizeBytes, 0);
   if (declaredSize > MAX_PORTFOLIO_TOTAL_SOURCE_BYTES) throw tooLarge();
-  const pkg = new DocxPackage();
+  const typography = effectiveTemplate.typography;
+  const pkg = new DocxPackage({
+    fontName: PORTFOLIO_FONT_NAMES[typography.fontFamily], serif: typography.fontFamily === 'tinos', size: typography.fontSize,
+    line: { default: 360, single: 240, 'one-half': 360, double: 480 }[typography.lineSpacing],
+  });
   for (const bold of [false, true]) {
-    await measureExport('fonts', observe, async () => pkg.font(await portfolioFontBytes(bold), bold));
+    await measureExport('fonts', observe, async () => pkg.font(await portfolioFontBytes(bold, typography.fontFamily), bold));
   }
   const body: string[] = [];
-  const sealId = pkg.image(await officialNeuSealPng());
+  const titlePage = effectiveTemplate.titlePage;
+  const headerProgram = titlePage.showProgram ? program.trim() : '';
   // Named title-header exception: three fixed cells mirror PDF's symmetric
   // 60pt seals inside 108pt margins; no guessed college or program description.
   const cell = (width: number, content: string) => `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${content}</w:tc>`;
   const center = '<w:jc w:val="center"/>';
-  const seal = () => `<w:p><w:pPr><w:spacing w:after="0"/>${center}</w:pPr>${pkg.drawing(sealId, 60, 60, 'Official New Era University seal')}</w:p>`;
-  body.push(`<w:tbl><w:tblPr><w:tblW w:w="7920" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="5520"/><w:gridCol w:w="1200"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(1200, seal())}${cell(5520, p('NEW ERA UNIVERSITY', 'Question', center) + (program.trim() ? p(program.trim(), 'Normal', center) : ''))}${cell(1200, seal())}</w:tr></w:tbl>`);
+  const headerText = p(titlePage.institution, 'Question', center) + (headerProgram ? p(headerProgram, 'Normal', center) : '');
+  if (titlePage.showSeal) {
+    const sealId = pkg.image(await officialNeuSealPng());
+    const seal = () => `<w:p><w:pPr><w:spacing w:after="0"/>${center}</w:pPr>${pkg.drawing(sealId, 60, 60, 'Official New Era University seal')}</w:p>`;
+    body.push(`<w:tbl><w:tblPr><w:tblW w:w="7920" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="5520"/><w:gridCol w:w="1200"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(1200, seal())}${cell(5520, headerText)}${cell(1200, seal())}</w:tr></w:tbl>`);
+  } else {
+    body.push(headerText);
+  }
   body.push(p('', 'Normal', '<w:pBdr><w:bottom w:val="single" w:sz="16" w:space="8" w:color="000000"/></w:pBdr><w:ind w:right="720"/>'));
-  const titleLines = standardTitlePage(info).filter((_, i) => i !== 2 && i !== 5);
-  const fonts = await loadPortfolioFallbackFonts(await PDFDocument.create());
-  const headerHeight = Math.max(60, (wrapPortfolioText('NEW ERA UNIVERSITY', fonts.bold, 276).length + wrapPortfolioText(program, fonts.regular, 276).length) * 18 + 20);
-  const titleHeight = headerHeight + 64 + titleLines.slice(2).reduce((height, line) => height + wrapPortfolioText(line, fonts.regular, 396).length * 18, 0) + 7 * 5;
+  const title = titlePageContent(info, titlePage);
+  const fonts = await loadPortfolioFallbackFonts(await PDFDocument.create(), effectiveTemplate.typography);
+  const headerWidth = titlePage.showSeal ? 276 : 396;
+  const rowHeight = 18 * effectiveTemplate.typography.fontSize / 12;
+  const headerHeight = Math.max(titlePage.showSeal ? 60 : 0, (wrapPortfolioText(titlePage.institution, fonts.bold, headerWidth).length + wrapPortfolioText(headerProgram, fonts.regular, headerWidth).length) * rowHeight + 20);
+  const titleHeight = headerHeight + 64 + title.fields.flatMap(f => [f.label, f.value])
+    .reduce((height, line) => height + wrapPortfolioText(line, fonts.regular, 396).length * rowHeight, 0) + title.fields.length * 5;
   if (titleHeight > 620) throw new AppError(422, 'PORTFOLIO_TITLE_TOO_LONG', 'Shorten the title-page fields or profile program so the complete title page fits on one Letter page.');
-  body.push(p(titleLines[0]!, 'Title', '<w:ind w:right="720"/>' + center));
-  body.push(p(titleLines[1]!, 'TitleField', '<w:ind w:right="720"/>'));
-  for (let i = 2; i < titleLines.length; i += 2) body.push(p(`${titleLines[i]}\n${titleLines[i + 1] ?? ''}`, 'TitleField', '<w:ind w:right="720"/>'));
+  body.push(p(title.title, 'Title', '<w:ind w:right="720"/>' + center));
+  if (title.subtitle) body.push(p(title.subtitle, 'TitleField', '<w:ind w:right="720"/>'));
+  for (const field of title.fields) body.push(p(`${field.label}\n${field.value}`, 'TitleField', '<w:ind w:right="720"/>'));
 
   let sourceBytes = 0, mediaBytes = 0, evidencePages = 0;
   const addMedia = (data: Buffer, width: number, height: number, description: string) => {
@@ -137,7 +154,7 @@ export async function generatePortfolioDocx(
         if (doc.reflection?.trim()) body.push(p('Student Reflection', 'Heading2'), p(doc.reflection));
       }
     }
-    if (section.key === 'college-report' && report) { nextPage(); body.push(await measureExport('questionnaire', observe, () => collegeReportDocx(report))); }
+    if (section.key === 'college-report' && report) { nextPage(); body.push(await measureExport('questionnaire', observe, () => collegeReportDocx(report, effectiveTemplate.collegeReport))); }
     body.push(`<w:bookmarkEnd w:id="${index}"/>`);
   };
   if (effectiveTemplate.includeTableOfContents) {
@@ -151,10 +168,10 @@ export async function generatePortfolioDocx(
   return measureExport('docx-package', observe, () => pkg.finish(body.join('')));
 }
 
-function collegeReportDocx(report: OfficialReportView): string {
+function collegeReportDocx(report: OfficialReportView, format: CollegeReportFormat): string {
   const body = [p(OFFICIAL_COLLEGE_REPORT.title, 'Heading2'), p(OFFICIAL_COLLEGE_REPORT.instructions)];
   const answers = new Map(report.answers.map((a) => [a.questionKey, a.value]));
-  for (const s of OFFICIAL_COLLEGE_REPORT.sections) {
+  for (const s of formatCollegeReportSections(format)) {
     body.push(p(`${s.label} ${s.prompt}`, 'Heading2'));
     if (s.note && s.responseType !== 'text') body.push(p(s.note));
     if (s.options.length) {

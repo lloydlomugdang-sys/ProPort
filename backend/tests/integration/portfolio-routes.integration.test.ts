@@ -716,6 +716,31 @@ describe.sequential('authenticated portfolio API with disposable MongoDB', () =>
     expect(resetPdfText).toContain('TABLE OF CONTENTS');
   });
 
+  it('persists student title-page, font and College Report formats and applies them to export', async () => {
+    const create = await app!.inject({ method: 'POST', url: '/api/v1/portfolios', headers: bearer(firstUser.accessToken),
+      payload: { ...portfolioInput, fullName: 'Format Student' } });
+    expect(create.statusCode).toBe(201);
+    const url = `/api/v1/portfolios/${create.json().data.portfolio.id}`;
+    const templateOverrides = {
+      titlePage: { title: 'LEARNING PORTFOLIO', subtitle: '', showSeal: false, fields: [{ key: 'instructorName', label: 'Adviser', order: 1 }] },
+      typography: { fontFamily: 'tinos', fontSize: 11, lineSpacing: 'single' },
+      collegeReport: { sections: [{ id: 's02', enabled: false }], questions: [{ key: 's01-q01', text: 'Asked questions in class' }] },
+    };
+    const patch = await app!.inject({ method: 'PATCH', url, headers: bearer(firstUser.accessToken), payload: { templateOverrides } });
+    expect(patch.statusCode).toBe(200);
+    expect(patch.json().data.portfolio.templateOverrides).toEqual(templateOverrides);
+    expect((await app!.inject({ method: 'GET', url, headers: bearer(firstUser.accessToken) })).json().data.portfolio.templateOverrides)
+      .toEqual(templateOverrides);
+    expectError(await app!.inject({ method: 'PATCH', url, headers: bearer(firstUser.accessToken),
+      payload: { templateOverrides: { typography: { fontFamily: 'comic-sans' } } } }), 400, 'VALIDATION_ERROR');
+    const exported = await app!.inject({ method: 'GET', url: `${url}/export/pdf`, headers: bearer(firstUser.accessToken) });
+    expect(exported.statusCode).toBe(200);
+    const text = await extractAllPdfText(exported.rawPayload);
+    expect(text).toContain('LEARNING PORTFOLIO');
+    expect(text).toContain('Adviser');
+    expect(text).not.toContain('Standard Title Page');
+  });
+
   it('deletes only the authenticated owner portfolio', async () => {
     const deleted = await app!.inject({
       method: 'DELETE',

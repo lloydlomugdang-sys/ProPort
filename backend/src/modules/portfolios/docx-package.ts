@@ -52,7 +52,18 @@ export function questionnaireTable(rows: readonly (readonly string[])[], widths:
   return `<w:tbl><w:tblPr><w:tblW w:w="8640" w:type="dxa"/><w:tblInd w:w="100" w:type="dxa"/><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(side => `<w:${side} w:val="single" w:sz="4" w:color="666666"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rowXml}</w:tbl>`;
 }
 
+export interface DocxTypography {
+  readonly fontName: string;
+  readonly serif: boolean;
+  /** Body size in points. */
+  readonly size: number;
+  /** Normal paragraph line spacing in 240ths of a line (240 single, 480 double). */
+  readonly line: number;
+}
+const DEFAULT_DOCX_TYPOGRAPHY: DocxTypography = { fontName: 'Noto Sans', serif: false, size: 12, line: 360 };
+
 export class DocxPackage {
+  constructor(private readonly typography: DocxTypography = DEFAULT_DOCX_TYPOGRAPHY) {}
   readonly parts = new Map<string, Buffer>();
   private readonly relationships: string[] = [];
   private drawingId = 0;
@@ -89,13 +100,13 @@ export class DocxPackage {
     add('_rels/.rels', `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="document" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`);
     this.relationships.push(`<Relationship Id="fonts" Type="${R}/fontTable" Target="fontTable.xml"/>`);
     add('word/_rels/document.xml.rels', `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="styles" Type="${R}/styles" Target="styles.xml"/>${this.relationships.join('')}</Relationships>`);
-    add('word/fontTable.xml', `<w:fonts xmlns:w="${W}" xmlns:r="${R}"><w:font w:name="Noto Sans"><w:family w:val="swiss"/>${this.fonts.join('')}</w:font></w:fonts>`);
+    add('word/fontTable.xml', `<w:fonts xmlns:w="${W}" xmlns:r="${R}"><w:font w:name="${xml(this.typography.fontName)}"><w:family w:val="${this.typography.serif ? 'roman' : 'swiss'}"/>${this.fonts.join('')}</w:font></w:fonts>`);
     add('word/_rels/fontTable.xml.rels', `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${this.fontRelationships.join('')}</Relationships>`);
     add('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
     const types = this.parts.get('[Content_Types].xml')!.toString().replace('</Types>', '<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/><Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/></Types>');
     this.parts.set('[Content_Types].xml', Buffer.from(types));
     const styles = [
-      ['Normal', '<w:widowControl/><w:spacing w:after="120" w:line="360" w:lineRule="auto"/>', ''],
+      ['Normal', `<w:widowControl/><w:spacing w:after="120" w:line="${this.typography.line}" w:lineRule="auto"/>`, ''],
       ['Title', '<w:keepNext/><w:spacing w:before="240" w:after="240"/><w:jc w:val="center"/>', '<w:b/><w:sz w:val="32"/>'],
       ['Heading1', '<w:keepNext/><w:spacing w:before="240" w:after="160"/><w:outlineLvl w:val="0"/>', '<w:b/><w:sz w:val="28"/>'],
       ['Heading2', '<w:keepNext/><w:spacing w:before="160" w:after="120"/><w:outlineLvl w:val="1"/>', '<w:b/>'],
@@ -104,7 +115,7 @@ export class DocxPackage {
       ['TableCell', '<w:spacing w:before="0" w:after="0" w:line="320" w:lineRule="exact"/>', ''],
       ['TitleField', '<w:keepLines/><w:spacing w:before="0" w:after="100" w:line="360" w:lineRule="exact"/><w:jc w:val="center"/>', ''],
     ].map(([id, p, r]) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${id}"/>${id === 'Normal' ? '' : '<w:basedOn w:val="Normal"/>'}<w:pPr>${p}</w:pPr><w:rPr>${r}</w:rPr></w:style>`).join('');
-    add('word/styles.xml', `<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Noto Sans" w:hAnsi="Noto Sans" w:cs="Noto Sans"/><w:sz w:val="24"/></w:rPr></w:rPrDefault></w:docDefaults>${styles}</w:styles>`);
+    add('word/styles.xml', `<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${xml(this.typography.fontName)}" w:hAnsi="${xml(this.typography.fontName)}" w:cs="${xml(this.typography.fontName)}"/><w:sz w:val="${this.typography.size * 2}"/></w:rPr></w:rPrDefault></w:docDefaults>${styles}</w:styles>`);
     return docxZip(this.parts);
   }
 }

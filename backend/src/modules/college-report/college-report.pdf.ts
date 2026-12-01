@@ -1,20 +1,24 @@
 import { rgb, type PDFPage } from 'pdf-lib';
 import type { OfficialReportView } from './college-report.service.js';
 import { OFFICIAL_COLLEGE_REPORT } from './college-report.template.js';
+import { DEFAULT_COLLEGE_REPORT_FORMAT, formatCollegeReportSections, type CollegeReportFormat } from '../portfolios/portfolio-template.js';
 import { CONTENT_WIDTH, PORTFOLIO_LAYOUT as L, wrapPortfolioText, type PortfolioFonts } from '../portfolios/portfolio-layout.js';
 
 interface Cell { x: number; top: number; width: number; height: number; text: string[]; bold?: boolean; center?: boolean; fill?: boolean }
 export interface QuestionnairePage { cells: Cell[] }
-const LEADING = 16; // Local table rhythm only; existing global 12pt font/margins unchanged.
+// Local table rhythm only (16pt at 12pt text); line-spacing choices apply to body text.
+const leadingFor = (size: number) => Math.round(size * 4 / 3);
 
 /** Source questionnaire's item/response-column tables. Empty choice cells mean
  * unanswered, as on the source. Continuation pages repeat the response scale. */
-export function collegeReportPages(report: OfficialReportView, fonts: PortfolioFonts): QuestionnairePage[] {
+export function collegeReportPages(report: OfficialReportView, fonts: PortfolioFonts,
+  format: CollegeReportFormat = DEFAULT_COLLEGE_REPORT_FORMAT): QuestionnairePage[] {
+  const LEADING = leadingFor(fonts.size);
   const pages: QuestionnairePage[] = [];
   let page: QuestionnairePage = { cells: [] }, y = L.height - L.top;
   const fresh = () => { page = { cells: [] }; pages.push(page); y = L.height - L.top; };
   fresh();
-  const wrap = (text: string, width = CONTENT_WIDTH, bold = false) => wrapPortfolioText(text, bold ? fonts.bold : fonts.regular, width);
+  const wrap = (text: string, width = CONTENT_WIDTH, bold = false) => wrapPortfolioText(text, bold ? fonts.bold : fonts.regular, width, fonts.size);
   const space = (height: number) => { if (y - height < L.bottom + 36) fresh(); };
   const prose = (text: string, bold = false) => {
     for (const line of wrap(text, CONTENT_WIDTH, bold)) {
@@ -25,7 +29,7 @@ export function collegeReportPages(report: OfficialReportView, fonts: PortfolioF
   prose(OFFICIAL_COLLEGE_REPORT.title, true);
   prose(OFFICIAL_COLLEGE_REPORT.instructions);
   const answers = new Map(report.answers.map(a => [a.questionKey, a.value]));
-  for (const section of OFFICIAL_COLLEGE_REPORT.sections) {
+  for (const section of formatCollegeReportSections(format)) {
     const prompt = `${section.label} ${section.prompt}`;
     const promptHeight = wrap(prompt, CONTENT_WIDTH, true).length * LEADING + 8;
     const optionWidth = section.options.length <= 4 ? 72
@@ -98,7 +102,7 @@ export function drawCollegeReportPage(page: PDFPage, plan: QuestionnairePage, fo
     if (cell.width) page.drawRectangle({ x: cell.x, y: cell.top - cell.height, width: cell.width, height: cell.height,
       borderWidth: .5, borderColor: rgb(.3, .3, .3), ...(cell.fill ? { color: rgb(.94, .94, .94) } : {}) });
     const font = cell.bold ? fonts.bold : fonts.regular;
-    cell.text.forEach((text, i) => page.drawText(text, { x: cell.center ? cell.x + (cell.width - font.widthOfTextAtSize(text, L.bodySize)) / 2 : cell.x + (cell.width ? 5 : 0),
-      y: cell.top - L.bodySize - (cell.width ? 6 : 0) - i * LEADING, font, size: L.bodySize, color: rgb(0, 0, 0) }));
+    cell.text.forEach((text, i) => page.drawText(text, { x: cell.center ? cell.x + (cell.width - font.widthOfTextAtSize(text, fonts.size)) / 2 : cell.x + (cell.width ? 5 : 0),
+      y: cell.top - fonts.size - (cell.width ? 6 : 0) - i * leadingFor(fonts.size), font, size: fonts.size, color: rgb(0, 0, 0) }));
   }
 }

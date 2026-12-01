@@ -24,8 +24,8 @@ import { measureExport, type ExportObserver } from './export-metrics.js';
 import { flattenExportForm } from './flatten-export-form.js';
 import { drawStandardTitlePage, planStandardTitlePages, type StandardTitlePagePlan } from './portfolio-title-page.js';
 import {
-  CONTENT_WIDTH, PORTFOLIO_LAYOUT as L, TEXT_LINES_PER_PAGE, fitPortfolioArtifact,
-  loadPortfolioFallbackFonts, wrapPortfolioText,
+  CONTENT_WIDTH, PORTFOLIO_LAYOUT as L, fitPortfolioArtifact,
+  loadPortfolioFallbackFonts, loadPortfolioFonts, textLinesPerPage, wrapPortfolioText,
   type PortfolioFontLoader, type TextLine,
 } from './portfolio-layout.js';
 
@@ -173,7 +173,8 @@ export class PortfolioGeneratorService {
     pdf.setTitle('GradPort Academic Portfolio');
     pdf.setAuthor(info.fullName);
     pdf.setCreator('GradPort Portfolio Builder');
-    const fonts = await measureExport('fonts', this.observe, () => this.loadFonts(pdf));
+    const fonts = await measureExport('fonts', this.observe, () => loadPortfolioFonts(pdf, effectiveTemplate.typography, this.loadFonts));
+    const TEXT_LINES_PER_PAGE = textLinesPerPage(fonts.lineHeight);
     const pages: PlannedPage[] = [];
     const entries: TocEntry[] = [];
     let actualBytes = 0;
@@ -185,7 +186,7 @@ export class PortfolioGeneratorService {
       }
     };
     const lines = (text: string, bold = false): TextLine[] =>
-      wrapPortfolioText(text, bold ? fonts.bold : fonts.regular).map((text) => ({ text, bold, indent: 0 }));
+      wrapPortfolioText(text, bold ? fonts.bold : fonts.regular, CONTENT_WIDTH, fonts.size).map((text) => ({ text, bold, indent: 0 }));
     const addTextPages = (content: readonly TextLine[], centered = false) => {
       for (let start = 0; start < content.length;) {
         let end = Math.min(start + TEXT_LINES_PER_PAGE, content.length);
@@ -199,7 +200,7 @@ export class PortfolioGeneratorService {
       }
     };
     // Pass 1: measure all text and artifact pages using the same fonts as rendering.
-    for (const page of await planStandardTitlePages(pdf, info, fonts, program)) addPage(page);
+    for (const page of await planStandardTitlePages(pdf, info, fonts, program, effectiveTemplate.titlePage)) addPage(page);
 
     const planSection = async (section: Section) => {
       entries.push({ title: section.name, pageIndex: pages.length, level: 0 });
@@ -290,7 +291,7 @@ export class PortfolioGeneratorService {
     for (const section of sections) {
       await planSection(section);
       if (section.key === 'college-report' && collegeReport) {
-        for (const plan of await measureExport('questionnaire-plan', this.observe, () => collegeReportPages(collegeReport, fonts))) addPage({ kind: 'questionnaire', plan });
+        for (const plan of await measureExport('questionnaire-plan', this.observe, () => collegeReportPages(collegeReport, fonts, effectiveTemplate.collegeReport))) addPage({ kind: 'questionnaire', plan });
       }
     }
 
@@ -300,7 +301,7 @@ export class PortfolioGeneratorService {
     for (const entry of effectiveTemplate.includeTableOfContents ? entries : []) {
       const indent = entry.level * 12;
       const wrapped = wrapPortfolioText(entry.title, entry.level < 2 ? fonts.bold : fonts.regular,
-        CONTENT_WIDTH - indent - 36);
+        CONTENT_WIDTH - indent - 36, fonts.size);
       const currentToc = tocPages[tocPages.length - 1]!;
       const rowCapacity = TEXT_LINES_PER_PAGE - 2;
       const followingLine = entry.level < 2 ? 1 : 0;
@@ -327,19 +328,19 @@ export class PortfolioGeneratorService {
     const drawLines = (page: ReturnType<PDFDocument['addPage']>, content: readonly TextLine[], centered = false) => {
       content.forEach((line, index) => {
         if (line.questionnaire) page.drawRectangle({ x: L.left,
-          y: page.getHeight() - L.top - (index + 1) * L.lineHeight + 4,
-          width: CONTENT_WIDTH, height: L.lineHeight,
+          y: page.getHeight() - L.top - (index + 1) * fonts.lineHeight + 4,
+          width: CONTENT_WIDTH, height: fonts.lineHeight,
           color: line.questionnaire === 'section' ? rgb(0.9, 0.93, 0.95) : rgb(0.96, 0.96, 0.96) });
         page.drawText(line.text, {
-        x: centered ? L.left + (CONTENT_WIDTH - (line.bold ? fonts.bold : fonts.regular).widthOfTextAtSize(line.text, L.bodySize)) / 2 : L.left + line.indent,
-        y: page.getHeight() - L.top - L.bodySize - index * L.lineHeight,
-        size: L.bodySize, font: line.bold ? fonts.bold : fonts.regular,
+        x: centered ? L.left + (CONTENT_WIDTH - (line.bold ? fonts.bold : fonts.regular).widthOfTextAtSize(line.text, fonts.size)) / 2 : L.left + line.indent,
+        y: page.getHeight() - L.top - fonts.size - index * fonts.lineHeight,
+        size: fonts.size, font: line.bold ? fonts.bold : fonts.regular,
         ...(line.questionnaire ? { color: rgb(0, 0, 0) } : line.bold ? { color: PRIMARY } : {}),
       });
       });
     };
     const footer = (page: ReturnType<PDFDocument['addPage']>) => page.drawText(`Page ${pdf.getPageCount()}`, {
-      x: L.left, y: L.bottom + L.bodySize, size: L.bodySize, font: fonts.regular,
+      x: L.left, y: L.bottom + fonts.size, size: fonts.size, font: fonts.regular,
     });
     for (let index = 0; index <= pages.length; index++) {
       if (index === tocIndex) {
@@ -350,9 +351,9 @@ export class PortfolioGeneratorService {
             if (line.target === undefined) return;
             const target = String(line.target + 1 + (line.target >= tocIndex ? tocPages.length : 0));
             page.drawText(target, {
-              x: L.width - L.right - fonts.regular.widthOfTextAtSize(target, L.bodySize),
-              y: L.height - L.top - L.bodySize - (row + 2) * L.lineHeight,
-              size: L.bodySize, font: fonts.regular,
+              x: L.width - L.right - fonts.regular.widthOfTextAtSize(target, fonts.size),
+              y: L.height - L.top - fonts.size - (row + 2) * fonts.lineHeight,
+              size: fonts.size, font: fonts.regular,
             });
           });
           footer(page);
@@ -380,7 +381,7 @@ export class PortfolioGeneratorService {
         else drawLines(page, planned.lines, planned.kind === 'text' && planned.centered);
         if (planned.kind === 'image') {
           const fit = fitPortfolioArtifact(planned.image.width, planned.image.height, L.width, L.height,
-            planned.lines.length * L.lineHeight + L.bodySize, L.lineHeight + L.bodySize);
+            planned.lines.length * fonts.lineHeight + fonts.size, fonts.lineHeight + fonts.size);
           // Leave the footer's line free as well as the measured caption.
           page.drawImage(planned.image, fit);
         }

@@ -9,6 +9,8 @@ class PortfolioTemplate {
     required this.version,
     required this.includeTableOfContents,
     required this.sections,
+    this.titlePage = TitlePageFormat.defaults,
+    this.typography = TypographyFormat.defaults,
   });
 
   PortfolioTemplate.fromJson(Map<String, dynamic> json)
@@ -24,7 +26,18 @@ class PortfolioTemplate {
             )
             .toList()
           ..sort((a, b) => a.order.compareTo(b.order)),
-      ) {
+      ),
+      // Older servers do not send these; fall back to the shipped defaults.
+      titlePage = json['titlePage'] is Map
+          ? TitlePageFormat.fromJson(
+              Map<String, dynamic>.from(json['titlePage'] as Map),
+            )
+          : TitlePageFormat.defaults,
+      typography = json['typography'] is Map
+          ? TypographyFormat.fromJson(
+              Map<String, dynamic>.from(json['typography'] as Map),
+            )
+          : TypographyFormat.defaults {
     if (json['status'] != 'active' ||
         version < 1 ||
         sections.map((s) => s.key).toSet().length != sections.length ||
@@ -37,6 +50,8 @@ class PortfolioTemplate {
   final int version;
   final bool includeTableOfContents;
   final List<PortfolioTemplateSection> sections;
+  final TitlePageFormat titlePage;
+  final TypographyFormat typography;
   Iterable<PortfolioTemplateSection> get enabledSections =>
       sections.where((s) => s.enabled);
   PortfolioTemplateSection? section(String key) =>
@@ -62,7 +77,8 @@ class PortfolioTemplate {
         order: o.order ?? rule.order,
         enabled: o.enabled ?? rule.enabled,
         required: rule.required,
-        generateCreativeTitle: o.generateCreativeTitle ?? rule.generateCreativeTitle,
+        generateCreativeTitle:
+            o.generateCreativeTitle ?? rule.generateCreativeTitle,
       );
     }).toList()..sort((a, b) => a.order.compareTo(b.order));
 
@@ -70,8 +86,11 @@ class PortfolioTemplate {
       id: id,
       name: name,
       version: version,
-      includeTableOfContents: overrides.includeTableOfContents ?? includeTableOfContents,
+      includeTableOfContents:
+          overrides.includeTableOfContents ?? includeTableOfContents,
       sections: List.unmodifiable(mergedSections),
+      titlePage: titlePage.withOverride(overrides.titlePage),
+      typography: typography.withOverride(overrides.typography),
     );
   }
 }
@@ -145,7 +164,8 @@ class PortfolioSectionOverride {
     if (label != null) 'label': label,
     if (order != null) 'order': order,
     if (enabled != null) 'enabled': enabled,
-    if (generateCreativeTitle != null) 'generateCreativeTitle': generateCreativeTitle,
+    if (generateCreativeTitle != null)
+      'generateCreativeTitle': generateCreativeTitle,
   };
 }
 
@@ -153,24 +173,342 @@ class PortfolioTemplateOverride {
   const PortfolioTemplateOverride({
     this.includeTableOfContents,
     this.sections = const [],
+    this.titlePage,
+    this.typography,
+    this.collegeReport,
   });
 
   final bool? includeTableOfContents;
   final List<PortfolioSectionOverride> sections;
+  final TitlePageFormat? titlePage;
+  final TypographyFormat? typography;
+  final CollegeReportFormat? collegeReport;
+
+  static Map<String, dynamic>? _map(Object? value) =>
+      value is Map ? Map<String, dynamic>.from(value) : null;
 
   factory PortfolioTemplateOverride.fromJson(Map<String, dynamic> json) {
+    final titlePage = _map(json['titlePage']);
+    final typography = _map(json['typography']);
+    final collegeReport = _map(json['collegeReport']);
     return PortfolioTemplateOverride(
       includeTableOfContents: json['includeTableOfContents'] as bool?,
       sections: (json['sections'] as List? ?? const [])
-          .map((s) => PortfolioSectionOverride.fromJson(Map<String, dynamic>.from(s as Map)))
+          .map(
+            (s) => PortfolioSectionOverride.fromJson(
+              Map<String, dynamic>.from(s as Map),
+            ),
+          )
           .toList(),
+      // Saved overrides are partial; unset values come from the defaults.
+      titlePage: titlePage == null
+          ? null
+          : TitlePageFormat.defaults.withOverride(
+              TitlePageFormat.fromJson(titlePage, TitlePageFormat.defaults),
+            ),
+      typography: typography == null
+          ? null
+          : TypographyFormat.fromJson(typography),
+      collegeReport: collegeReport == null
+          ? null
+          : CollegeReportFormat.fromJson(collegeReport),
     );
   }
 
   Map<String, dynamic> toJson() => {
-    if (includeTableOfContents != null) 'includeTableOfContents': includeTableOfContents,
-    if (sections.isNotEmpty) 'sections': sections.map((s) => s.toJson()).toList(),
+    if (includeTableOfContents != null)
+      'includeTableOfContents': includeTableOfContents,
+    if (sections.isNotEmpty)
+      'sections': sections.map((s) => s.toJson()).toList(),
+    if (titlePage != null) 'titlePage': titlePage!.toJson(),
+    if (typography != null) 'typography': typography!.toJson(),
+    if (collegeReport != null && !collegeReport!.isEmpty)
+      'collegeReport': collegeReport!.toJson(),
   };
 
-  bool get isEmpty => includeTableOfContents == null && sections.isEmpty;
+  bool get isEmpty =>
+      includeTableOfContents == null &&
+      sections.isEmpty &&
+      titlePage == null &&
+      typography == null &&
+      (collegeReport?.isEmpty ?? true);
+}
+
+/// One title-page detail. [key] is fixed; label, order and visibility are the
+/// student's choice.
+class TitlePageField {
+  const TitlePageField({
+    required this.key,
+    required this.label,
+    required this.order,
+    required this.enabled,
+  });
+
+  factory TitlePageField.fromJson(
+    Map<String, dynamic> json, [
+    TitlePageField? fallback,
+  ]) => TitlePageField(
+    key: json['key'] as String,
+    label: json['label'] as String? ?? fallback?.label ?? json['key'] as String,
+    order: json['order'] as int? ?? fallback?.order ?? 0,
+    enabled: json['enabled'] as bool? ?? fallback?.enabled ?? true,
+  );
+
+  final String key;
+  final String label;
+  final int order;
+  final bool enabled;
+
+  Map<String, dynamic> toJson() => {
+    'key': key,
+    'label': label,
+    'order': order,
+    'enabled': enabled,
+  };
+}
+
+class TitlePageFormat {
+  const TitlePageFormat({
+    required this.title,
+    required this.subtitle,
+    required this.institution,
+    required this.showProgram,
+    required this.showSeal,
+    required this.fields,
+  });
+
+  static const fieldKeys = [
+    'fullName',
+    'yearAndSection',
+    'schedule',
+    'instructorName',
+    'course',
+    'courseCode',
+    'semesterAndYear',
+  ];
+
+  static const defaults = TitlePageFormat(
+    title: 'ACADEMIC PORTFOLIO',
+    subtitle: 'Standard Title Page',
+    institution: 'NEW ERA UNIVERSITY',
+    showProgram: true,
+    showSeal: true,
+    fields: [
+      TitlePageField(
+        key: 'fullName',
+        label: 'Full Name',
+        order: 10,
+        enabled: true,
+      ),
+      TitlePageField(
+        key: 'yearAndSection',
+        label: 'Year & Section',
+        order: 20,
+        enabled: true,
+      ),
+      TitlePageField(
+        key: 'schedule',
+        label: 'Schedule',
+        order: 30,
+        enabled: true,
+      ),
+      TitlePageField(
+        key: 'instructorName',
+        label: "Instructor's Name",
+        order: 40,
+        enabled: true,
+      ),
+      TitlePageField(key: 'course', label: 'Course', order: 50, enabled: true),
+      TitlePageField(
+        key: 'courseCode',
+        label: 'Course Code',
+        order: 60,
+        enabled: true,
+      ),
+      TitlePageField(
+        key: 'semesterAndYear',
+        label: 'Semester & Academic Year',
+        order: 70,
+        enabled: true,
+      ),
+    ],
+  );
+
+  factory TitlePageFormat.fromJson(
+    Map<String, dynamic> json, [
+    TitlePageFormat fallback = defaults,
+  ]) {
+    final byKey = {for (final f in fallback.fields) f.key: f};
+    final fields = (json['fields'] as List? ?? const [])
+        .map((f) => Map<String, dynamic>.from(f as Map))
+        .where((f) => byKey.containsKey(f['key']))
+        .map((f) => TitlePageField.fromJson(f, byKey[f['key']]))
+        .toList();
+    return TitlePageFormat(
+      title: json['title'] as String? ?? fallback.title,
+      subtitle: json['subtitle'] as String? ?? fallback.subtitle,
+      institution: json['institution'] as String? ?? fallback.institution,
+      showProgram: json['showProgram'] as bool? ?? fallback.showProgram,
+      showSeal: json['showSeal'] as bool? ?? fallback.showSeal,
+      fields: fields,
+    );
+  }
+
+  /// Fields named in [override] replace the matching default field.
+  TitlePageFormat withOverride(TitlePageFormat? override) {
+    if (override == null) return this;
+    final byKey = {for (final f in override.fields) f.key: f};
+    return TitlePageFormat(
+      title: override.title,
+      subtitle: override.subtitle,
+      institution: override.institution,
+      showProgram: override.showProgram,
+      showSeal: override.showSeal,
+      fields: List.unmodifiable(
+        fields.map((f) => byKey[f.key] ?? f).toList()
+          ..sort((a, b) => a.order.compareTo(b.order)),
+      ),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'subtitle': subtitle,
+    'institution': institution,
+    'showProgram': showProgram,
+    'showSeal': showSeal,
+    'fields': fields.map((f) => f.toJson()).toList(),
+  };
+
+  final String title;
+  final String subtitle;
+  final String institution;
+  final bool showProgram;
+  final bool showSeal;
+  final List<TitlePageField> fields;
+}
+
+class TypographyFormat {
+  const TypographyFormat({
+    required this.fontFamily,
+    required this.fontSize,
+    required this.lineSpacing,
+  });
+
+  static const defaults = TypographyFormat(
+    fontFamily: 'noto-sans',
+    fontSize: 12,
+    lineSpacing: 'default',
+  );
+
+  /// Backend key → name shown to students.
+  static const fontFamilies = {
+    'noto-sans': 'Noto Sans (default)',
+    'arimo': 'Arimo (looks like Arial)',
+    'tinos': 'Tinos (looks like Times New Roman)',
+  };
+  static const fontSizes = [11, 12];
+  static const lineSpacings = {
+    'default': 'Default (PDF double, Word 1.5)',
+    'single': 'Single',
+    'one-half': '1.5 lines',
+    'double': 'Double',
+  };
+
+  factory TypographyFormat.fromJson(Map<String, dynamic> json) {
+    final family = json['fontFamily'];
+    final size = json['fontSize'];
+    final spacing = json['lineSpacing'];
+    return TypographyFormat(
+      fontFamily: fontFamilies.containsKey(family)
+          ? family as String
+          : defaults.fontFamily,
+      fontSize: fontSizes.contains(size) ? size as int : defaults.fontSize,
+      lineSpacing: lineSpacings.containsKey(spacing)
+          ? spacing as String
+          : defaults.lineSpacing,
+    );
+  }
+
+  TypographyFormat withOverride(TypographyFormat? override) => override ?? this;
+
+  Map<String, dynamic> toJson() => {
+    'fontFamily': fontFamily,
+    'fontSize': fontSize,
+    'lineSpacing': lineSpacing,
+  };
+
+  final String fontFamily;
+  final int fontSize;
+  final String lineSpacing;
+}
+
+/// Export-only changes to the College Report. The questionnaire students
+/// answer, and their saved answers, are never changed.
+class CollegeReportFormat {
+  const CollegeReportFormat({
+    this.hiddenSections = const {},
+    this.sectionPrompts = const {},
+    this.hiddenQuestions = const {},
+    this.questionTexts = const {},
+  });
+
+  factory CollegeReportFormat.fromJson(Map<String, dynamic> json) {
+    final hiddenSections = <String>{}, hiddenQuestions = <String>{};
+    final prompts = <String, String>{}, texts = <String, String>{};
+    for (final raw in json['sections'] as List? ?? const []) {
+      final s = Map<String, dynamic>.from(raw as Map);
+      final id = s['id'] as String;
+      if (s['enabled'] == false) hiddenSections.add(id);
+      if (s['prompt'] is String) prompts[id] = s['prompt'] as String;
+    }
+    for (final raw in json['questions'] as List? ?? const []) {
+      final q = Map<String, dynamic>.from(raw as Map);
+      final key = q['key'] as String;
+      if (q['enabled'] == false) hiddenQuestions.add(key);
+      if (q['text'] is String) texts[key] = q['text'] as String;
+    }
+    return CollegeReportFormat(
+      hiddenSections: hiddenSections,
+      sectionPrompts: prompts,
+      hiddenQuestions: hiddenQuestions,
+      questionTexts: texts,
+    );
+  }
+
+  final Set<String> hiddenSections;
+  final Map<String, String> sectionPrompts;
+  final Set<String> hiddenQuestions;
+  final Map<String, String> questionTexts;
+
+  bool get isEmpty =>
+      hiddenSections.isEmpty &&
+      sectionPrompts.isEmpty &&
+      hiddenQuestions.isEmpty &&
+      questionTexts.isEmpty;
+
+  Map<String, dynamic> toJson() {
+    final sectionIds = {...hiddenSections, ...sectionPrompts.keys}.toList()
+      ..sort();
+    final questionKeys = {...hiddenQuestions, ...questionTexts.keys}.toList()
+      ..sort();
+    return {
+      'sections': [
+        for (final id in sectionIds)
+          {
+            'id': id,
+            if (hiddenSections.contains(id)) 'enabled': false,
+            if (sectionPrompts[id] != null) 'prompt': sectionPrompts[id],
+          },
+      ],
+      'questions': [
+        for (final key in questionKeys)
+          {
+            'key': key,
+            if (hiddenQuestions.contains(key)) 'enabled': false,
+            if (questionTexts[key] != null) 'text': questionTexts[key],
+          },
+      ],
+    };
+  }
 }

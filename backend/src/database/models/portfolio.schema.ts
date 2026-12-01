@@ -54,6 +54,64 @@ export const portfolioSchema = new Schema<Portfolio>(
               { _id: false },
             ),
           ],
+          titlePage: {
+            type: new Schema(
+              {
+                title: { type: String, maxlength: 120 },
+                subtitle: { type: String, maxlength: 120 },
+                institution: { type: String, maxlength: 120 },
+                showProgram: { type: Boolean },
+                showSeal: { type: Boolean },
+                fields: {
+                  type: [new Schema(
+                    {
+                      key: { type: String, required: true },
+                      label: { type: String, maxlength: 80 },
+                      order: { type: Number, min: 0 },
+                      enabled: { type: Boolean },
+                    },
+                    { _id: false },
+                  )],
+                  default: undefined,
+                },
+              },
+              { _id: false },
+            ),
+            default: undefined,
+          },
+          typography: {
+            type: new Schema(
+              {
+                fontFamily: { type: String },
+                fontSize: { type: Number },
+                lineSpacing: { type: String },
+              },
+              { _id: false },
+            ),
+            default: undefined,
+          },
+          collegeReport: {
+            type: new Schema(
+              {
+                sections: {
+                  type: [new Schema(
+                    { id: { type: String, required: true }, enabled: { type: Boolean }, prompt: { type: String, maxlength: 500 } },
+                    { _id: false },
+                  )],
+                  default: undefined,
+                },
+                questions: {
+                  type: [new Schema(
+                    { key: { type: String, required: true }, enabled: { type: Boolean }, text: { type: String, maxlength: 500 } },
+                    { _id: false },
+                  )],
+                  default: undefined,
+                },
+              },
+              { _id: false },
+            ),
+            default: undefined,
+          },
         },
         { _id: false },
       ),
