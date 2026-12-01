@@ -84,6 +84,10 @@ class _AddFileScreenState extends State<AddFileScreen>
   DocumentMetadataSuggestions? _suggestions;
   String? _suggestionMessage;
   int _previewOperation = 0;
+
+  /// Identifies the current image-reading loop. Skip retires the running
+  /// loop so the screen unlocks at once; a retired loop leaves state alone.
+  int _readingRun = 0;
   final Set<_OcrField> _automaticFields = {};
   final Set<_OcrField> _manualFields = {};
   bool _hasEditedAiSuggestion = false;
@@ -823,9 +827,13 @@ class _AddFileScreenState extends State<AddFileScreen>
 
     _isSuggesting = true;
     _rerunQueued = false;
+    final run = ++_readingRun;
 
     try {
-      while (mounted && !_isSubmitting && _pickedFiles.isNotEmpty) {
+      while (mounted &&
+          run == _readingRun &&
+          !_isSubmitting &&
+          _pickedFiles.isNotEmpty) {
         if (_pickedFiles.first.mimeType == 'application/pdf') {
           break;
         }
@@ -888,7 +896,7 @@ class _AddFileScreenState extends State<AddFileScreen>
           }
         }
 
-        if (!mounted || _isSubmitting) break;
+        if (!mounted || _isSubmitting || run != _readingRun) break;
 
         // If pages changed or another rerun was requested while in flight, rerun once
         if (_rerunQueued || !listEquals(filesSnapshot, _pickedFiles)) {
@@ -899,24 +907,30 @@ class _AddFileScreenState extends State<AddFileScreen>
         break;
       }
     } finally {
-      _slowReadingTimer?.cancel();
-      if (mounted) {
-        setState(() {
-          _isSuggesting = false;
-          _readingSlow = false;
-          _rerunQueued = false;
-        });
+      // A loop retired by Skip must not unlock or reset a newer run.
+      if (run == _readingRun) {
+        _slowReadingTimer?.cancel();
+        if (mounted) {
+          setState(() {
+            _isSuggesting = false;
+            _readingSlow = false;
+            _rerunQueued = false;
+          });
+        }
       }
     }
   }
 
   /// Stops waiting for automatic reading so the student can type the details.
+  /// Everything unlocks at once; the skipped request's late result is ignored.
   void _skipReading() {
     if (!_isSuggesting || _readingSkipped) return;
+    _readingRun++; // Retire the running loop.
     _previewOperation++; // A late result must not overwrite typed details.
     _rerunQueued = false;
     _slowReadingTimer?.cancel();
     setState(() {
+      _isSuggesting = false;
       _readingSkipped = true;
       _readingSlow = false;
       _suggestionFailed = false;
