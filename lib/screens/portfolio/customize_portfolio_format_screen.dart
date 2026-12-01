@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
@@ -977,6 +978,8 @@ class _CustomizePortfolioFormatScreenState
       title: 'Title Page',
       subtitle: 'Title, header, seal and which details appear.',
       children: [
+        // Room for the first field's floating label.
+        const SizedBox(height: 6),
         TextField(
           key: const Key('title-page-title-input'),
           controller: _titleController,
@@ -1050,6 +1053,15 @@ class _CustomizePortfolioFormatScreenState
               controller: field.labelController,
               enabled: field.enabled && !_saving,
               maxLength: 80,
+              // Long labels such as "Semester & Academic Year" wrap instead
+              // of being cut off beside the arrows and switch.
+              minLines: 1,
+              maxLines: 3,
+              keyboardType: TextInputType.text,
+              textInputAction: TextInputAction.done,
+              inputFormatters: [
+                FilteringTextInputFormatter.deny(RegExp(r'[\r\n]')),
+              ],
               decoration: _input('Label', hint: field.defaultLabel),
               style: GoogleFonts.poppins(fontSize: 13),
             ),

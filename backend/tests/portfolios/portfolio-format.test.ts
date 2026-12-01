@@ -378,6 +378,15 @@ describe('official Phase B portfolio formatting', () => {
     expect(pages.map((page) => page.text).join(' ')).not.toContain('No stored documents');
     await expect(generate([doc({ folderKey: 'creative-title' }), doc({ folderKey: 'creative-title' })]))
       .rejects.toMatchObject({ code: 'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS' });
+    const twoPages = await PDFDocument.create();
+    twoPages.addPage();
+    twoPages.addPage();
+    const generator = new PortfolioGeneratorService(undefined,
+      portfolioMemoryStorage(new Map([['cover', Buffer.from(await twoPages.save())]])));
+    await expect(generator.generateFromDocuments(
+      [doc({ folderKey: 'creative-title', fileKind: 'pdf', objectKey: 'cover', title: 'Activities Compilation' })], info))
+      .rejects.toMatchObject({ code: 'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS',
+        message: expect.stringContaining('"Activities Compilation" in') });
   });
 
   it.each(['annotation', 'xfa'])('fails actionably for unsupported %s without altering uploaded bytes', async (kind) => {

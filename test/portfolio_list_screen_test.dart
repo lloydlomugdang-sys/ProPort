@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:proport_app/screens/portfolio/widgets/portfolio_text_field.dart';
 import 'package:proport_app/screens/portfolio/portfolio_list_screen.dart';
 import 'package:proport_app/screens/portfolio/portfolio_summary_screen.dart';
 import 'package:proport_app/screens/portfolio/portfolio_export_screen.dart';
@@ -283,7 +284,16 @@ void main() {
     await tester.tap(find.byKey(const Key('edit-portfolio-1')));
     await tester.pumpAndSettle();
     expect(find.text('Edit Portfolio'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(4), 'Updated Course');
+    // Course, not Course Code: a course code needs letters and numbers.
+    await tester.enterText(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is PortfolioTextField && w.label == 'Course',
+        ),
+        matching: find.byType(TextField),
+      ),
+      'Updated Course',
+    );
     final saveButton = find.text('Save Changes');
     await tester.ensureVisible(saveButton);
     await tester.tap(saveButton);

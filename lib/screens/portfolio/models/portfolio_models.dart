@@ -1,5 +1,6 @@
 import 'portfolio_schedule.dart';
 import '../../../services/document_models.dart';
+import '../../../services/form_validation.dart';
 import '../../../services/portfolio_template.dart';
 
 /// Holds the user-entered portfolio title-page information.
@@ -49,12 +50,27 @@ class PortfolioInfo {
     for (final entry in toMap().entries.where(
       (e) => fieldLabels.containsKey(e.key),
     ))
-      if ((entry.value as String).trim().isEmpty)
-        entry.key: '${fieldLabels[entry.key]} is required.'
-      else if ((entry.value as String).trim().length > fieldLimits[entry.key]!)
-        entry.key:
-            '${fieldLabels[entry.key]} must be ${fieldLimits[entry.key]} characters or fewer.',
+      if (fieldError(entry.key, entry.value as String) case final String error)
+        entry.key: error,
   };
+
+  /// The error for one title-page field, or null when it is valid. Used for
+  /// inline checks while typing and for every field, edited or not, on Next.
+  static String? fieldError(String key, String value) {
+    final label = fieldLabels[key]!;
+    final text = value.trim();
+    if (text.isEmpty) return '$label is required.';
+    if (text.length > fieldLimits[key]!) {
+      return '$label must be ${fieldLimits[key]} characters or fewer.';
+    }
+    return switch (key) {
+      'fullName' || 'instructorName' => titlePageNameError(text, label),
+      'yearAndSection' => yearAndSectionError(text),
+      'course' => courseNameError(text),
+      'courseCode' => courseCodeError(text),
+      _ => null,
+    };
+  }
 
   Map<String, dynamic> get normalizedMap => {
     for (final entry in toMap().entries.where(
@@ -65,7 +81,8 @@ class PortfolioInfo {
       'creativeTitles': {
         for (final e in creativeTitles.entries) e.key: e.value.trim(),
       },
-    if (templateOverrides != null) 'templateOverrides': templateOverrides!.toJson(),
+    if (templateOverrides != null)
+      'templateOverrides': templateOverrides!.toJson(),
   };
 
   String get formattedSchedule => PortfolioSchedule.displayValue(schedule);
@@ -111,7 +128,8 @@ class PortfolioInfo {
     'courseCode': courseCode,
     'semesterAndYear': semesterAndYear,
     if (creativeTitles.isNotEmpty) 'creativeTitles': creativeTitles,
-    if (templateOverrides != null) 'templateOverrides': templateOverrides!.toJson(),
+    if (templateOverrides != null)
+      'templateOverrides': templateOverrides!.toJson(),
   };
 
   PortfolioInfo copyWith({

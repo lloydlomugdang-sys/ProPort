@@ -219,6 +219,9 @@ void main() {
     ('Full Name', ''),
     ('Course', '   '),
     ("Instructor's Name", 'x' * 201),
+    ('Full Name', 's918282'),
+    ("Instructor's Name", '82838282'),
+    ('Year & Section', '9288291'),
   ]) {
     testWidgets(
       'inline ${input.$1} error blocks saving, preserves other facts, and focuses it',
@@ -251,6 +254,88 @@ void main() {
       },
     );
   }
+
+  group('title-page content rules', () {
+    for (final (key, value) in [
+      ('fullName', 's918282'),
+      ('fullName', 'Juan 2'),
+      ('instructorName', '82838282'),
+      ('yearAndSection', '9288291'),
+      ('course', '12345'),
+      ('courseCode', 'yes'),
+      ('courseCode', '101'),
+    ]) {
+      test('rejects $key "$value"', () {
+        final info = PortfolioInfo.fromJson({..._valid.toMap(), key: value});
+        expect(info.validationErrors.keys, [key]);
+      });
+    }
+    for (final (key, value) in [
+      ('fullName', 'Dela Cruz, Juan A.'),
+      ('fullName', 'Ñiño O’Brien-Santos'),
+      ('instructorName', 'Prof. Maria Santos'),
+      ('yearAndSection', '4BSIT-1'),
+      ('yearAndSection', 'BSIT 4-A'),
+      ('yearAndSection', '3-1'),
+      ('course', 'Intro to Computing 2'),
+      ('courseCode', 'CCSFE4-18'),
+      ('courseCode', 'IT 101'),
+    ]) {
+      test('accepts $key "$value"', () {
+        final info = PortfolioInfo.fromJson({..._valid.toMap(), key: value});
+        expect(info.validationErrors, isEmpty);
+      });
+    }
+  });
+
+  testWidgets('a field shows its error when left and clears once fixed', (
+    tester,
+  ) async {
+    final auth = _Auth();
+    final service = PortfolioService(authService: auth);
+    await _open(tester, service);
+    await tester.enterText(_field('Full Name'), 'Juan 123');
+    await tester.pump();
+    expect(find.text('Full Name cannot contain numbers.'), findsNothing);
+    await tester.showKeyboard(_field('Year & Section'));
+    await tester.pump();
+    expect(find.text('Full Name cannot contain numbers.'), findsOneWidget);
+    await tester.enterText(_field('Full Name'), 'Juan Dela Cruz');
+    await tester.pump();
+    expect(find.text('Full Name cannot contain numbers.'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    service.dispose();
+    auth.dispose();
+  });
+
+  testWidgets('saved details the student did not edit are checked too', (
+    tester,
+  ) async {
+    final auth = _Auth();
+    final service = PortfolioService(authService: auth);
+    await _open(
+      tester,
+      service,
+      info: _valid.copyWith(instructorName: '82838282', courseCode: 'yes'),
+    );
+    await tester.ensureVisible(find.text('Save Changes'));
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+    expect(auth.writes, 0);
+    expect(
+      find.text("Instructor's Name cannot contain numbers."),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Enter a course code with letters and numbers, e.g. CCSFE4-18.',
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+    service.dispose();
+    auth.dispose();
+  });
 
   testWidgets('a first portfolio pre-fills the name from the profile', (
     tester,
@@ -299,7 +384,11 @@ void main() {
   });
 }
 
-Future<void> _open(WidgetTester tester, PortfolioService service) async {
+Future<void> _open(
+  WidgetTester tester,
+  PortfolioService service, {
+  PortfolioInfo info = _valid,
+}) async {
   await tester.pumpWidget(
     PortfolioScope(
       portfolioService: service,
@@ -314,7 +403,7 @@ Future<void> _open(WidgetTester tester, PortfolioService service) async {
                   builder: (_) => PortfolioInfoScreen(
                     portfolio: PortfolioRecord(
                       id: 'saved',
-                      info: _valid,
+                      info: info,
                       createdAt: DateTime.utc(2026),
                       updatedAt: DateTime.utc(2026),
                     ),

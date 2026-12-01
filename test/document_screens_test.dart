@@ -79,6 +79,81 @@ void main() {
     },
   );
 
+  testWidgets('View Files moves a file saved in the wrong folder', (
+    tester,
+  ) async {
+    final service = _ScreenDocumentService(documents: [_document()]);
+    await tester.pumpWidget(_app(service, _viewFiles()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move to folder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Current folder'), findsOneWidget);
+    await tester.tap(find.text('Projects'));
+    await tester.pumpAndSettle();
+
+    expect(service.moves, [('document-1', 'accomplishments', 'projects')]);
+    expect(find.text('certificate.pdf'), findsNothing);
+    expect(find.text('Moved to Accomplishments › Projects.'), findsOneWidget);
+
+    service.disposeWithAuth();
+  });
+
+  testWidgets('a multi-page file cannot be moved into a Creative Title', (
+    tester,
+  ) async {
+    final service = _ScreenDocumentService(
+      categories: const [
+        DocumentCategory(
+          key: 'certificates',
+          name: 'Certificates',
+          folders: [
+            DocumentFolder(key: 'creative-title', name: 'Creative Title'),
+            DocumentFolder(key: 'seminars', name: 'Seminars'),
+          ],
+        ),
+      ],
+      documents: [
+        _document(
+          attachments: [
+            for (var i = 0; i < 2; i++)
+              DocumentAttachmentRecord(
+                id: '$i',
+                originalFileName: 'page$i.jpg',
+                mimeType: 'image/jpeg',
+                fileKind: 'image',
+                extension: 'jpg',
+                sizeBytes: 10,
+                order: i,
+              ),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(_app(service, _viewFiles()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move to folder'));
+    await tester.pumpAndSettle();
+    expect(find.text('One single-page file only'), findsOneWidget);
+    await tester.tap(find.text('Creative Title'));
+    await tester.pumpAndSettle();
+
+    expect(service.moves, isEmpty);
+    expect(
+      find.text(
+        'A Creative Title must be one page, and this file has 2 pages.',
+      ),
+      findsOneWidget,
+    );
+
+    service.disposeWithAuth();
+  });
+
   testWidgets(
     'opens OCR, shows processing, saves edits, and reloads persisted text',
     (tester) async {
@@ -2363,6 +2438,42 @@ class _ScreenDocumentService extends DocumentService {
   void seedDocumentOcr(String documentId, DocumentOcrResult ocr) {
     _ocr = ocr;
     super.seedDocumentOcr(documentId, ocr);
+  }
+
+  final List<(String, String, String)> moves = [];
+
+  @override
+  Future<DocumentRecord> updateDocumentMetadata(
+    String documentId, {
+    String? descriptionSource,
+    ScholasticDetails? scholastic,
+    String? categoryKey,
+    String? folderKey,
+    String? title,
+    DateTime? documentDate,
+    String? description,
+    String? reflection,
+  }) async {
+    final old = _documents.firstWhere((d) => d.id == documentId);
+    final moved = DocumentRecord(
+      id: old.id,
+      categoryKey: categoryKey ?? old.categoryKey,
+      folderKey: folderKey ?? old.folderKey,
+      title: old.title,
+      documentDate: old.documentDate,
+      originalFileName: old.originalFileName,
+      mimeType: old.mimeType,
+      fileKind: old.fileKind,
+      extension: old.extension,
+      sizeBytes: old.sizeBytes,
+      attachments: old.attachments,
+      createdAt: old.createdAt,
+      updatedAt: old.updatedAt,
+    );
+    moves.add((documentId, moved.categoryKey, moved.folderKey));
+    _documents = [for (final d in _documents) d.id == documentId ? moved : d];
+    notifyListeners();
+    return moved;
   }
 
   @override
