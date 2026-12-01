@@ -66,14 +66,28 @@ class _AddFileScreenState extends State<AddFileScreen>
     for (final field in _FormField.values) field: GlobalKey(),
   };
 
+  static const _maxPages = 10;
+
+  /// After this long, reading says the server may still be waking up.
+  static const slowReadingAfter = Duration(seconds: 10);
+
   bool _isSubmitting = false;
   bool _isSuggesting = false;
+  // The student chose to type the details instead of waiting for reading.
+  // The request may still be running; its result is ignored.
+  bool _readingSkipped = false;
+  bool _readingSlow = false;
+  Timer? _slowReadingTimer;
   bool _rerunQueued = false;
   DocumentOcrResult? _lastPreviewOcr;
   final Map<PickedDocument, DocumentOcrPage> _pageOcrByFile = {};
   DocumentMetadataSuggestions? _suggestions;
   String? _suggestionMessage;
   int _previewOperation = 0;
+
+  /// Identifies the current image-reading loop. Skip retires the running
+  /// loop so the screen unlocks at once; a retired loop leaves state alone.
+  int _readingRun = 0;
   final Set<_OcrField> _automaticFields = {};
   final Set<_OcrField> _manualFields = {};
   bool _hasEditedAiSuggestion = false;
@@ -159,6 +173,7 @@ class _AddFileScreenState extends State<AddFileScreen>
   @override
   void dispose() {
     _previewOperation++;
+    _slowReadingTimer?.cancel();
     final analysis = _pdfAnalysis;
     if (analysis != null) {
       unawaited(_documentService?.cancelCompiledSession(analysis.sessionId));
@@ -279,8 +294,8 @@ class _AddFileScreenState extends State<AddFileScreen>
 
   Future<void> _onAddPageTap() async {
     if (_isSubmitting) return;
-    if (_pickedFiles.length >= 10) {
-      _showSnack('You can attach up to 10 image pages.');
+    if (_pickedFiles.length >= _maxPages) {
+      _showSnack('You can attach up to $_maxPages image pages.');
       return;
     }
     try {
@@ -299,8 +314,8 @@ class _AddFileScreenState extends State<AddFileScreen>
         }
         validNewPages.add(newPage);
       }
-      if (_pickedFiles.length + validNewPages.length > 10) {
-        _showSnack('You can attach up to 10 image pages.');
+      if (_pickedFiles.length + validNewPages.length > _maxPages) {
+        _showSnack('You can attach up to $_maxPages image pages.');
         return;
       }
       final currentBytes = _pickedFiles.fold(0, (sum, f) => sum + f.sizeBytes);
@@ -319,28 +334,51 @@ class _AddFileScreenState extends State<AddFileScreen>
     }
   }
 
+  /// Checks scanned pages against the upload limits. Shows why and returns
+  /// false when any page cannot be added.
+  bool _scanPagesFit(List<PickedDocument> pages, {int existingBytes = 0}) {
+    for (final page in pages) {
+      if (!page.hasSupportedUploadType) {
+        _showSnack('Please capture a JPG, JPEG, or PNG image.');
+        return false;
+      }
+      if (page.sizeBytes > DocumentService.maxUploadBytes) {
+        _showSnack('A scanned page exceeds the 15 MB upload limit.');
+        return false;
+      }
+    }
+    final total = pages.fold(existingBytes, (sum, f) => sum + f.sizeBytes);
+    if (total > 45 * 1024 * 1024) {
+      _showSnack('The combined files exceed the 45 MB upload limit.');
+      return false;
+    }
+    return true;
+  }
+
+  void _showScanError(Object e) {
+    final errStr = e.toString().toLowerCase();
+    _showSnack(
+      errStr.contains('permission') || errStr.contains('denied')
+          ? 'Camera permission was denied. Please allow camera access in device settings.'
+          : 'Unable to scan document. Please try again.',
+    );
+  }
+
   Future<void> _onCameraCaptureTap() async {
     if (_isSubmitting) return;
     try {
-      final photo = await _filePicker.pickFromCamera();
-      if (photo == null || !mounted) return;
-
-      if (!photo.hasSupportedUploadType) {
-        _showSnack('Please capture a JPG, JPEG, or PNG image.');
-        return;
-      }
-      if (photo.sizeBytes > DocumentService.maxUploadBytes) {
-        _showSnack('The captured photo exceeds the 15 MB upload limit.');
-        return;
-      }
+      final pages = await _filePicker.pickScanPages(maxPages: _maxPages);
+      if (pages == null || pages.isEmpty || !mounted) return;
+      if (!_scanPagesFit(pages)) return;
 
       setState(() {
         _clearAutomaticFields();
-        _pickedFiles = [photo];
+        _pickedFiles = pages;
         _lastPreviewOcr = null;
         _pageOcrByFile.clear();
         _previewOperation++;
         _isSuggesting = false;
+        _readingSkipped = false;
         _suggestions = null;
         _suggestionMessage = null;
         _suggestionFailed = false;
@@ -350,11 +388,32 @@ class _AddFileScreenState extends State<AddFileScreen>
       await _suggestDetails();
     } catch (e) {
       if (!mounted) return;
-      final errStr = e.toString().toLowerCase();
-      final msg = errStr.contains('permission') || errStr.contains('denied')
-          ? 'Camera permission was denied. Please allow camera access in device settings.'
-          : 'Unable to scan document. Please try again.';
-      _showSnack(msg);
+      _showScanError(e);
+    }
+  }
+
+  /// Scans more pages into the current image document.
+  Future<void> _onScanMorePagesTap() async {
+    if (_isSubmitting) return;
+    final room = _maxPages - _pickedFiles.length;
+    if (room <= 0) {
+      _showSnack('You can attach up to $_maxPages image pages.');
+      return;
+    }
+    try {
+      final pages = await _filePicker.pickScanPages(maxPages: room);
+      if (pages == null || pages.isEmpty || !mounted) return;
+      if (pages.length > room) {
+        _showSnack('You can attach up to $_maxPages image pages.');
+        return;
+      }
+      final existing = _pickedFiles.fold(0, (sum, f) => sum + f.sizeBytes);
+      if (!_scanPagesFit(pages, existingBytes: existing)) return;
+      setState(() => _pickedFiles = [..._pickedFiles, ...pages]);
+      unawaited(_suggestDetails());
+    } catch (e) {
+      if (!mounted) return;
+      _showScanError(e);
     }
   }
 
@@ -762,14 +821,19 @@ class _AddFileScreenState extends State<AddFileScreen>
     if (_isSuggesting) {
       _rerunQueued = true;
       _previewOperation++;
+      if (_readingSkipped && mounted) setState(() => _readingSkipped = false);
       return;
     }
 
     _isSuggesting = true;
     _rerunQueued = false;
+    final run = ++_readingRun;
 
     try {
-      while (mounted && !_isSubmitting && _pickedFiles.isNotEmpty) {
+      while (mounted &&
+          run == _readingRun &&
+          !_isSubmitting &&
+          _pickedFiles.isNotEmpty) {
         if (_pickedFiles.first.mimeType == 'application/pdf') {
           break;
         }
@@ -780,8 +844,16 @@ class _AddFileScreenState extends State<AddFileScreen>
 
         setState(() {
           _isSuggesting = true;
+          _readingSkipped = false;
+          _readingSlow = false;
           _suggestionMessage = null;
           _suggestionFailed = false;
+        });
+        _slowReadingTimer?.cancel();
+        _slowReadingTimer = Timer(slowReadingAfter, () {
+          if (mounted && operation == _previewOperation) {
+            setState(() => _readingSlow = true);
+          }
         });
 
         try {
@@ -824,7 +896,7 @@ class _AddFileScreenState extends State<AddFileScreen>
           }
         }
 
-        if (!mounted || _isSubmitting) break;
+        if (!mounted || _isSubmitting || run != _readingRun) break;
 
         // If pages changed or another rerun was requested while in flight, rerun once
         if (_rerunQueued || !listEquals(filesSnapshot, _pickedFiles)) {
@@ -835,13 +907,41 @@ class _AddFileScreenState extends State<AddFileScreen>
         break;
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _isSuggesting = false;
-          _rerunQueued = false;
-        });
+      // A loop retired by Skip must not unlock or reset a newer run.
+      if (run == _readingRun) {
+        _slowReadingTimer?.cancel();
+        if (mounted) {
+          setState(() {
+            _isSuggesting = false;
+            _readingSlow = false;
+            _rerunQueued = false;
+          });
+        }
       }
     }
+  }
+
+  /// Stops waiting for automatic reading so the student can type the details.
+  /// Everything unlocks at once; the skipped request's late result is ignored.
+  void _skipReading() {
+    if (!_isSuggesting || _readingSkipped) return;
+    _readingRun++; // Retire the running loop.
+    _previewOperation++; // A late result must not overwrite typed details.
+    _rerunQueued = false;
+    _slowReadingTimer?.cancel();
+    setState(() {
+      _isSuggesting = false;
+      _readingSkipped = true;
+      _readingSlow = false;
+      _suggestionFailed = false;
+      _suggestionMessage =
+          'Automatic reading skipped. Enter the details below, or read the file again.';
+    });
+  }
+
+  void _retryReading() {
+    setState(() => _readingSkipped = false);
+    unawaited(_suggestDetails());
   }
 
   String _readingFailure(ApiException error) => switch (error.code) {
@@ -888,6 +988,88 @@ class _AddFileScreenState extends State<AddFileScreen>
       }
       _suggestionMessage = message;
     });
+  }
+
+  /// Empties one field that reading filled, and keeps reading from refilling it.
+  void _clearAutoField(_OcrField field) {
+    if (!_automaticFields.contains(field) || _isSubmitting) return;
+    _writingSuggestions = true;
+    try {
+      setState(() {
+        switch (field) {
+          case _OcrField.content:
+            _selectedContent = null;
+            if (_automaticFields.contains(_OcrField.folder)) {
+              _selectedFolder = null;
+              _markManual(_OcrField.folder);
+            }
+          case _OcrField.folder:
+            _selectedFolder = null;
+          case _OcrField.title:
+            _titleCtrl.clear();
+          case _OcrField.date:
+            _selectedDate = null;
+          case _OcrField.description:
+            _descriptionCtrl.clear();
+            _descriptionEnabled = false;
+        }
+        _markManual(field);
+      });
+    } finally {
+      _writingSuggestions = false;
+    }
+  }
+
+  Widget _autoTag(_OcrField field, String label) {
+    if (!_automaticFields.contains(field)) return const SizedBox.shrink();
+    final text = _suggestedByAi ? 'AI suggestion' : 'Auto-filled';
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Semantics(
+        button: true,
+        label: '$text. Clear $label',
+        excludeSemantics: true,
+        child: Material(
+          color: AppColors.primarySoft,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            key: Key('auto-tag-${field.name}'),
+            customBorder: const StadiumBorder(),
+            onTap: _isSubmitting ? null : () => _clearAutoField(field),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 5, 8, 5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _suggestedByAi
+                        ? Icons.auto_awesome_rounded
+                        : Icons.document_scanner_outlined,
+                    size: 14,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    text,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.close_rounded,
+                    size: 14,
+                    color: AppColors.primary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _markManual(_OcrField field) {
@@ -1290,7 +1472,39 @@ class _AddFileScreenState extends State<AddFileScreen>
                                 ),
                               ),
                           ],
-                          if (_pickedFiles.length < 10) ...[
+                          if (_pickedFiles.length < _maxPages) ...[
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              key: const Key('scan-more-pages-button'),
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : _onScanMorePagesTap,
+                              icon: const Icon(
+                                Icons.document_scanner_outlined,
+                                size: 16,
+                              ),
+                              label: Text(
+                                'Scan more pages',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.primary,
+                                side: const BorderSide(
+                                  color: AppColors.cardBorder,
+                                  width: 1.2,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                              ),
+                            ),
                             const SizedBox(height: 8),
                             OutlinedButton.icon(
                               key: const Key('add-pages-to-document-button'),
@@ -1300,7 +1514,7 @@ class _AddFileScreenState extends State<AddFileScreen>
                                 size: 16,
                               ),
                               label: Text(
-                                'Add pages to this document (${_pickedFiles.length}/10)',
+                                'Add pages to this document (${_pickedFiles.length}/$_maxPages)',
                                 style: GoogleFonts.poppins(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -1328,34 +1542,15 @@ class _AddFileScreenState extends State<AddFileScreen>
                   ],
 
                   if (_pickedFiles.isNotEmpty) ...[
-                    if (_isSuggesting)
-                      const Row(
-                        children: [
-                          SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                          SizedBox(width: 8),
-                          Text('Reading document...'),
-                        ],
-                      ),
-                    if (_suggestionFailed ||
-                        (!_isSuggesting &&
-                            (_lastPreviewOcr?.hasFailedPages ?? false)))
-                      TextButton.icon(
-                        onPressed: _isSubmitting ? null : _suggestDetails,
-                        icon: const Icon(Icons.refresh, size: 18),
-                        label: const Text('Retry automatic reading'),
-                      ),
-                    if (_suggestionMessage != null)
-                      Text(
-                        _suggestionMessage!,
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
+                    if (_isSuggesting && !_readingSkipped) ...[
+                      const SizedBox(height: 12),
+                      _readingCard(),
+                    ],
+                    if (_suggestionMessage != null &&
+                        !(_isSuggesting && !_readingSkipped)) ...[
+                      const SizedBox(height: 12),
+                      _readingResultCard(),
+                    ],
                     if (_suggestions != null &&
                         !_suggestions!.isEmpty &&
                         (!_suggestedByAi || _hasEditedAiSuggestion))
@@ -1382,116 +1577,122 @@ class _AddFileScreenState extends State<AddFileScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                  // Content* dropdown
-                  _withError(
-                    _FormField.content,
-                    CustomDropdown(
-                      label: 'Content',
-                      hint: 'Select content',
-                      items: categoryNames,
-                      value: _selectedContent,
-                      required: true,
-                      onChanged: (val) {
-                        setState(() {
-                          _selectedContent = val;
-                          _selectedFolder = null; // reset folder
-                          _clearFieldError(_FormField.content);
-                          _markManual(_OcrField.content);
-                          _markManual(_OcrField.folder);
-                        });
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 14),
+                        // Content* dropdown
+                        _withError(
+                          _FormField.content,
+                          CustomDropdown(
+                            label: 'Content',
+                            hint: 'Select content',
+                            items: categoryNames,
+                            value: _selectedContent,
+                            required: true,
+                            onChanged: (val) {
+                              setState(() {
+                                _selectedContent = val;
+                                _selectedFolder = null; // reset folder
+                                _clearFieldError(_FormField.content);
+                                _markManual(_OcrField.content);
+                                _markManual(_OcrField.folder);
+                              });
+                            },
+                          ),
+                        ),
+                        _autoTag(_OcrField.content, 'Content'),
+                        const SizedBox(height: 14),
 
-                  // Folder* dropdown — options depend on content selection
-                  _withError(
-                    _FormField.folder,
-                    CustomDropdown(
-                      label: 'Folder',
-                      hint: 'Select a folder',
-                      items: folderOptions,
-                      value: _selectedFolder,
-                      required: true,
-                      enabled: _selectedContent != null,
-                      onChanged: (val) => setState(() {
-                        _selectedFolder = val;
-                        _clearFieldError(_FormField.folder);
-                        _markManual(_OcrField.folder);
-                        // Keep the category that owns a manually selected folder.
-                        _markManual(_OcrField.content);
-                      }),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
+                        // Folder* dropdown — options depend on content selection
+                        _withError(
+                          _FormField.folder,
+                          CustomDropdown(
+                            label: 'Folder',
+                            hint: 'Select a folder',
+                            items: folderOptions,
+                            value: _selectedFolder,
+                            required: true,
+                            enabled: _selectedContent != null,
+                            onChanged: (val) => setState(() {
+                              _selectedFolder = val;
+                              _clearFieldError(_FormField.folder);
+                              _markManual(_OcrField.folder);
+                              // Keep the category that owns a manually selected folder.
+                              _markManual(_OcrField.content);
+                            }),
+                          ),
+                        ),
+                        _autoTag(_OcrField.folder, 'Folder'),
+                        const SizedBox(height: 14),
 
-                  // Title*
-                  _withError(
-                    _FormField.title,
-                    _buildTextField(
-                      label: 'Title',
-                      hint: 'Enter title',
-                      controller: _titleCtrl,
-                      required: true,
-                      maxLength: 200,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
+                        // Title*
+                        _withError(
+                          _FormField.title,
+                          _buildTextField(
+                            label: 'Title',
+                            hint: 'Enter title',
+                            controller: _titleCtrl,
+                            required: true,
+                            maxLength: 200,
+                          ),
+                        ),
+                        _autoTag(_OcrField.title, 'Title'),
+                        const SizedBox(height: 14),
 
-                  // Date*
-                  _withError(
-                    _FormField.date,
-                    DatePickerField(
-                      label: 'Date',
-                      selectedDate: _selectedDate,
-                      required: true,
-                      onDateSelected: (d) => setState(() {
-                        _selectedDate = d;
-                        _clearFieldError(_FormField.date);
-                        _markManual(_OcrField.date);
-                      }),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
+                        // Date*
+                        _withError(
+                          _FormField.date,
+                          DatePickerField(
+                            label: 'Date',
+                            selectedDate: _selectedDate,
+                            required: true,
+                            onDateSelected: (d) => setState(() {
+                              _selectedDate = d;
+                              _clearFieldError(_FormField.date);
+                              _markManual(_OcrField.date);
+                            }),
+                          ),
+                        ),
+                        _autoTag(_OcrField.date, 'Date'),
+                        const SizedBox(height: 14),
 
-                  // Description (optional)
-                  OptionalField(
-                    label: 'Description',
-                    hint: 'Enter description',
-                    controller: _descriptionCtrl,
-                    isEnabled: _descriptionEnabled,
-                    onToggle: () => setState(() {
-                      _descriptionEnabled = !_descriptionEnabled;
-                      _markManual(_OcrField.description);
-                    }),
-                  ),
-                  const SizedBox(height: 14),
+                        // Description (optional)
+                        OptionalField(
+                          label: 'Description',
+                          hint: 'Enter description',
+                          controller: _descriptionCtrl,
+                          isEnabled: _descriptionEnabled,
+                          onToggle: () => setState(() {
+                            _descriptionEnabled = !_descriptionEnabled;
+                            _markManual(_OcrField.description);
+                          }),
+                        ),
+                        _autoTag(_OcrField.description, 'Description'),
+                        const SizedBox(height: 14),
 
-                  if (_selectedFolder == 'Unofficial TOR with Reflections')
-                    ScholasticFields(
-                      value: _scholastic,
-                      enabled: !_isSubmitting,
-                      onChanged: (value) => setState(() {
-                        _scholastic = value;
-                        _clearFieldError(_FormField.reflection);
-                      }),
-                    ),
-                  // A TOR requires reflection text unless inclusion is confirmed.
-                  _withError(
-                    _FormField.reflection,
-                    OptionalField(
-                      label: 'Reflection',
-                      hint: 'Enter reflection',
-                      controller: _reflectionCtrl,
-                      isEnabled:
-                          _reflectionEnabled ||
-                          _selectedFolder == 'Unofficial TOR with Reflections',
-                      onToggle: () => setState(
-                        () => _reflectionEnabled = !_reflectionEnabled,
-                      ),
-                    ),
-                  ),
-
+                        if (_selectedFolder ==
+                            'Unofficial TOR with Reflections')
+                          ScholasticFields(
+                            value: _scholastic,
+                            enabled: !_isSubmitting,
+                            onChanged: (value) => setState(() {
+                              _scholastic = value;
+                              _clearFieldError(_FormField.reflection);
+                            }),
+                          ),
+                        // A TOR requires reflection text unless inclusion is confirmed.
+                        _withError(
+                          _FormField.reflection,
+                          OptionalField(
+                            label: 'Reflection',
+                            hint: 'Enter reflection',
+                            controller: _reflectionCtrl,
+                            isEnabled:
+                                _reflectionEnabled ||
+                                _selectedFolder ==
+                                    'Unofficial TOR with Reflections',
+                            onToggle: () => setState(
+                              () => _reflectionEnabled = !_reflectionEnabled,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1510,6 +1711,176 @@ class _AddFileScreenState extends State<AddFileScreen>
             height: 52,
           ),
         ),
+      ),
+    );
+  }
+
+  bool get _readingPdf =>
+      _pickedFiles.length == 1 &&
+      _pickedFiles.first.mimeType == 'application/pdf';
+
+  Widget _readingCard() {
+    final pages = _pickedFiles.length;
+    return Container(
+      key: const Key('reading-card'),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+      decoration: AppTheme.card(radius: AppTheme.radiusMd),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  color: AppColors.primary,
+                  backgroundColor: AppColors.primarySoft,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Reading document...',
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      _readingPdf
+                          ? 'Checking this PDF to fill in the details.'
+                          : pages == 1
+                          ? 'Reading the text to fill in the details.'
+                          : 'Reading text from $pages pages to fill in the details.',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (_readingSlow) ...[
+            const SizedBox(height: 10),
+            Container(
+              key: const Key('reading-slow-note'),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.goldSoft,
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+              ),
+              child: Text(
+                'This is taking longer than usual. The server may still be waking up.',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppColors.goldText,
+                ),
+              ),
+            ),
+          ],
+          if (!_readingPdf)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const Key('skip-reading-button'),
+                onPressed: _isSubmitting ? null : _skipReading,
+                child: const Text("Skip, I'll type the details"),
+              ),
+            )
+          else
+            const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _readingResultCard() {
+    final filled = _automaticFields.length;
+    final failed =
+        _suggestionFailed ||
+        _readingSkipped ||
+        (_lastPreviewOcr?.hasFailedPages ?? false);
+    final Color background;
+    final Color foreground;
+    final IconData icon;
+    if (filled > 0 && !failed) {
+      background = AppColors.statusCompleteBg;
+      foreground = AppColors.statusCompleteText;
+      icon = Icons.check_circle_outline_rounded;
+    } else if (failed) {
+      background = AppColors.statusIncompleteBg;
+      foreground = AppColors.statusIncompleteText;
+      icon = Icons.info_outline_rounded;
+    } else {
+      background = AppColors.primarySoft;
+      foreground = AppColors.textSecondary;
+      icon = Icons.info_outline_rounded;
+    }
+    return Container(
+      key: const Key('reading-result-card'),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 20, color: foreground),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (filled > 0)
+                      Text(
+                        filled == 1
+                            ? 'Filled 1 detail from your file'
+                            : 'Filled $filled details from your file',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: foreground,
+                        ),
+                      ),
+                    Text(
+                      _suggestionMessage!,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (failed && !_isSubmitting)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _retryReading,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(
+                  _readingSkipped
+                      ? 'Read the file again'
+                      : 'Retry automatic reading',
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

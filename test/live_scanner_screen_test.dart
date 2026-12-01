@@ -56,7 +56,7 @@ void main() {
         });
         final camera = FakeScannerCamera(path: photo.path);
         DocumentCorners? reviewCorners;
-        String? finalResult;
+        List<String>? finalResult;
         var now = 0;
         final live = LiveScanController(
           clock: () => now,
@@ -79,7 +79,7 @@ void main() {
             home: Builder(
               builder: (context) => TextButton(
                 onPressed: () async {
-                  finalResult = await Navigator.of(context).push<String>(
+                  finalResult = await Navigator.of(context).push<List<String>>(
                     MaterialPageRoute(
                       builder: (_) => LiveDocumentScannerScreen(
                         cameraFactory: () => camera,
@@ -115,7 +115,7 @@ void main() {
             now += 350;
           }
           await tester.pump();
-          expect(find.text('Document ready • Tap to capture'), findsOneWidget);
+          expect(find.text('Ready · capturing…'), findsOneWidget);
         }
         await tester.tap(find.byKey(const Key('live-scan-shutter')));
         await tester.tap(find.byKey(const Key('live-scan-shutter')));
@@ -128,7 +128,7 @@ void main() {
         if (!confident) expect(reviewCorners, DocumentCorners.fullImage());
         await tester.tap(find.text('Accept review'));
         await until(tester, () => finalResult != null);
-        expect(finalResult, accepted.path);
+        expect(finalResult, [accepted.path]);
         await tester.runAsync(() async {
           expect(await accepted.exists(), isTrue);
           expect(await photo.exists(), isFalse);

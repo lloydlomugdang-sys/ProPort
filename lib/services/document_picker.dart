@@ -23,6 +23,9 @@ typedef DocumentScannerCleaner = Future<void> Function();
 
 typedef LiveScannerRunner = Future<String?> Function();
 
+/// Runs a multi-page scan and returns the accepted page paths in order.
+typedef LivePagesScannerRunner = Future<List<String>?> Function(int maxPages);
+
 /// Delegate for picking camera photos (allowing mock injection in tests).
 typedef CameraPhotoPicker =
     Future<XFile?> Function({
@@ -63,6 +66,12 @@ abstract class DocumentPicker {
 
   Future<PickedDocument?> pickFromCamera() async => null;
 
+  /// Scans up to [maxPages] pages in one camera session. Null when cancelled.
+  Future<List<PickedDocument>?> pickScanPages({int maxPages = 10}) async {
+    final single = await pickFromCamera();
+    return single == null ? null : [single];
+  }
+
   Future<void> cleanCache() async {}
 }
 
@@ -70,10 +79,12 @@ class DeviceDocumentPicker implements DocumentPicker {
   DeviceDocumentPicker({
     CameraPhotoPicker? photoPicker,
     LiveScannerRunner? liveScannerRunner,
+    LivePagesScannerRunner? livePagesRunner,
     DocumentScannerRunner? scannerRunner,
     DocumentScannerCleaner? scannerCleaner,
   }) : _photoPicker = photoPicker,
        _liveScannerRunner = liveScannerRunner,
+       _livePagesRunner = livePagesRunner,
        _scannerRunner = scannerRunner,
        _scannerCleaner = scannerCleaner ?? _defaultScannerCleaner;
 
@@ -83,6 +94,7 @@ class DeviceDocumentPicker implements DocumentPicker {
 
   final CameraPhotoPicker? _photoPicker;
   final LiveScannerRunner? _liveScannerRunner;
+  final LivePagesScannerRunner? _livePagesRunner;
   final DocumentScannerRunner? _scannerRunner;
   final DocumentScannerCleaner _scannerCleaner;
 
@@ -104,11 +116,11 @@ class DeviceDocumentPicker implements DocumentPicker {
       }
       final path = runner != null
           ? await runner()
-          : await navigator!.push<String>(
+          : (await navigator!.push<List<String>>(
               MaterialPageRoute(
                 builder: (_) => const LiveDocumentScannerScreen(),
               ),
-            );
+            ))?.firstOrNull;
       return _acceptedScan(path);
     }
     final XFile? photo;
@@ -181,7 +193,42 @@ class DeviceDocumentPicker implements DocumentPicker {
     return _acceptedScan(processedPath);
   }
 
-  Future<PickedDocument?> _acceptedScan(String? processedPath) async {
+  @override
+  Future<List<PickedDocument>?> pickScanPages({int maxPages = 10}) async {
+    if (maxPages < 1) return null;
+    final pagesRunner = _livePagesRunner;
+    if (pagesRunner == null &&
+        (_photoPicker != null || _liveScannerRunner != null)) {
+      final single = await pickFromCamera();
+      return single == null ? null : [single];
+    }
+    final navigator = navigatorKey.currentState;
+    if (pagesRunner == null && navigator == null) {
+      throw const FileSystemException('Open the app to scan a document.');
+    }
+    final paths = pagesRunner != null
+        ? await pagesRunner(maxPages)
+        : await navigator!.push<List<String>>(
+            MaterialPageRoute(
+              builder: (_) => LiveDocumentScannerScreen(maxPages: maxPages),
+            ),
+          );
+    if (paths == null || paths.isEmpty) return null;
+    final pages = <PickedDocument>[];
+    for (var i = 0; i < paths.length; i++) {
+      final page = await _acceptedScan(
+        paths[i],
+        pageNumber: paths.length > 1 ? i + 1 : null,
+      );
+      if (page != null) pages.add(page);
+    }
+    return pages;
+  }
+
+  Future<PickedDocument?> _acceptedScan(
+    String? processedPath, {
+    int? pageNumber,
+  }) async {
     if (processedPath == null) return null;
 
     final processedFile = File(processedPath);
@@ -196,7 +243,10 @@ class DeviceDocumentPicker implements DocumentPicker {
       throw const FileSystemException('The scanned document is empty.');
     }
 
-    final name = 'scan_${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final name = pageNumber == null
+        ? 'scan_$stamp.jpg'
+        : 'scan_${stamp}_p$pageNumber.jpg';
 
     return PickedDocument(
       name: name,

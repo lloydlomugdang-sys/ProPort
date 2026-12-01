@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 
 import 'classical_cv_engine.dart';
+import 'frame_quality.dart';
 import 'live_scan_geometry.dart';
 
 typedef LiveFrameDetector = Future<DocumentDetection> Function(GrayscaleFrame);
@@ -12,15 +13,32 @@ typedef LiveFrameDetector = Future<DocumentDetection> Function(GrayscaleFrame);
 /// Single-flight, latest-only CV scheduling plus conservative temporal tracking.
 /// No camera frames, OCR, network work or full-size images are retained here.
 class LiveScanController extends ChangeNotifier {
-  LiveScanController({LiveFrameDetector? detector, int Function()? clock})
-    : _detector = detector ?? _detect,
-      _clock = clock ?? (Stopwatch()..start()).elapsedMillisecondsGetter;
+  LiveScanController({
+    LiveFrameDetector? detector,
+    int Function()? clock,
+    FrameQualityAssessor? quality,
+  }) : _detector = detector ?? _detect,
+       _quality = quality ?? assessFrameQuality,
+       _clock = clock ?? (Stopwatch()..start()).elapsedMillisecondsGetter;
 
   static Future<DocumentDetection> _detect(GrayscaleFrame frame) =>
       compute(ClassicalCvEngine.detectGrayscale, frame);
 
   final LiveFrameDetector _detector;
+  final FrameQualityAssessor _quality;
   final int Function() _clock;
+
+  /// Frames in a row needed before a dark/blurry hint shows, so one odd frame
+  /// (a shadow, a hand passing) never flickers a warning.
+  static const qualityRun = 3;
+  int _darkRun = 0;
+  int _blurRun = 0;
+
+  /// The preview has been too dark for [qualityRun] frames in a row.
+  bool tooDark = false;
+
+  /// A document is in view but has looked smeared for [qualityRun] frames.
+  bool blurry = false;
   bool _disposed = false;
   bool _enabled = true;
   bool _busy = false;
@@ -72,6 +90,10 @@ class LiveScanController extends ChangeNotifier {
     _enabled = enabled;
     _lastStarted = -100000;
     geometry = null;
+    _darkRun = 0;
+    _blurRun = 0;
+    tooDark = false;
+    blurry = false;
     _clear();
     notifyListeners();
   }
@@ -103,6 +125,12 @@ class LiveScanController extends ChangeNotifier {
     _busy = true;
     try {
       debugDetectorCalls++;
+      FrameQuality quality;
+      try {
+        quality = _quality(frame);
+      } catch (_) {
+        quality = FrameQuality.unknown;
+      }
       final result = await _detector(frame);
       if (_disposed || generation != _generation || !_enabled) return;
       lastProcessingMilliseconds = math.max(0, _clock() - started);
@@ -112,6 +140,7 @@ class LiveScanController extends ChangeNotifier {
       } else {
         _track(result, started);
       }
+      _updateQuality(quality);
       notifyListeners();
     } catch (_) {
       if (!_disposed && generation == _generation) {
@@ -122,6 +151,19 @@ class LiveScanController extends ChangeNotifier {
       _busy = false;
     }
   }
+
+  void _updateQuality(FrameQuality quality) {
+    _darkRun = quality.isDark ? _darkRun + 1 : 0;
+    // Blur is only judged on a found page: a blank wall or desk has no text
+    // edges and would otherwise always look "blurry".
+    _blurRun = corners != null && quality.isBlurry ? _blurRun + 1 : 0;
+    tooDark = _darkRun >= qualityRun;
+    blurry = _blurRun >= qualityRun;
+  }
+
+  /// Largest corner movement between two quads, in normalized units.
+  static double cornerDistance(DocumentCorners a, DocumentCorners b) =>
+      _distance(a, b);
 
   static double _distance(DocumentCorners a, DocumentCorners b) {
     final ap = a.toList();

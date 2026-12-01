@@ -52,6 +52,11 @@ class AppColors {
   static const Color warning = Color(0xFFF39C12);
   static const Color danger  = Color(0xFFB42318); // 6.6:1 on white
 
+  // ─── Camera scanner (drawn over the dark camera preview) ──────────────────
+  // Bright on purpose so they read on black; don't use them on white.
+  static const Color scanGuideReady = Color(0xFF4ADE80); // page found, steady
+  static const Color scanGuideHint  = Color(0xFFFBBF24); // hold steady, too dark, blurry
+
   // ─── File type ────────────────────────────────────────────────────────────
   static const Color filePdf   = Color(0xFFE74C3C);
   static const Color fileImage = Color(0xFF3498DB);
