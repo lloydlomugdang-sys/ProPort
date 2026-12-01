@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
+import '../../constants/app_theme.dart';
 import '../../services/college_report_models.dart';
 import '../../services/college_report_scope.dart';
 import '../../services/college_report_service.dart';
+import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/grad_app_bar.dart';
 import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/primary_button.dart';
@@ -16,6 +18,8 @@ class CollegeReportScreen extends StatefulWidget {
 }
 
 class _CollegeReportScreenState extends State<CollegeReportScreen> {
+  bool _introOpen = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -35,6 +39,84 @@ class _CollegeReportScreenState extends State<CollegeReportScreen> {
     ).showSnackBar(const SnackBar(content: Text('College Report saved.')));
   }
 
+  Widget _buildIntro(CollegeReportService service) {
+    final template = service.template!;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: AppTheme.card(radius: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(template.title, style: AppTextStyles.h3),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.goldSoft,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  'All answers optional',
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: AppColors.goldText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Best completed near the end of your program, especially 4th year / 2nd semester. You can start earlier and save optional responses at any time.',
+            style: AppTextStyles.bodySmall,
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: !_introOpen
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          template.instructions,
+                          style: AppTextStyles.bodySmall,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'All responses are optional. Tap a selected choice again to leave it unanswered. Only saved responses appear in a newly generated portfolio.',
+                          style: AppTextStyles.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 36),
+              ),
+              onPressed: () => setState(() => _introOpen = !_introOpen),
+              child: Text(_introOpen ? 'Show less' : 'Read more'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final service = CollegeReportScope.of(context);
@@ -48,8 +130,7 @@ class _CollegeReportScreenState extends State<CollegeReportScreen> {
         backgroundColor: AppColors.background,
         appBar: const GradBackAppBar(title: 'College Report'),
         bottomNavigationBar: service.loaded
-            ? SafeArea(
-                minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            ? BottomActionBar(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -60,7 +141,7 @@ class _CollegeReportScreenState extends State<CollegeReportScreen> {
                       onPressed: () => _save(service),
                       isLoading: service.isSaving,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     OutlinedButton.icon(
                       onPressed: service.isSaving
                           ? null
@@ -95,21 +176,8 @@ class _CollegeReportScreenState extends State<CollegeReportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(service.template!.title, style: AppTextStyles.h3),
-                    const SizedBox(height: 10),
-                    Text(
-                      service.template!.instructions,
-                      style: AppTextStyles.bodySmall,
-                    ),
-                    const Text(
-                      'All responses are optional. Tap a selected choice again to leave it unanswered. Only saved responses appear in a newly generated portfolio.',
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.only(top: 10),
-                      child: Text(
-                        'Best completed near the end of your program, especially 4th year / 2nd semester. You can start earlier and save optional responses at any time.',
-                      ),
-                    ),
+                    _buildIntro(service),
+                    const SizedBox(height: 12),
                     if (service.hasLegacyReport)
                       const Padding(
                         padding: EdgeInsets.only(top: 12),
@@ -123,17 +191,19 @@ class _CollegeReportScreenState extends State<CollegeReportScreen> {
                         padding: EdgeInsets.only(top: 12),
                         child: Text(service.draftWarning!),
                       ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 4),
                     for (final section in service.template!.sections)
                       _ReportSection(
                         key: ValueKey('${service.draftRevision}-${section.id}'),
                         section: section,
                         service: service,
                       ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
                     Text(
                       'Student-written essay / objectives (optional)',
-                      style: AppTextStyles.bodyMedium,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const Text(
                       'Write your own reflection or objectives. GradPort does not generate answers or an essay for you.',
@@ -147,8 +217,8 @@ class _CollegeReportScreenState extends State<CollegeReportScreen> {
                       maxLines: 12,
                       maxLength: 10000,
                       decoration: const InputDecoration(
-                        border: OutlineInputBorder(),
                         labelText: 'Your essay / objectives',
+                        alignLabelWithHint: true,
                       ),
                       onChanged: service.setEssay,
                     ),
@@ -186,15 +256,41 @@ class _ReportSection extends StatelessWidget {
   final CollegeReportService service;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    margin: const EdgeInsets.only(bottom: 14),
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    decoration: AppTheme.card(radius: 14),
+    clipBehavior: Clip.antiAlias,
     child: ExpansionTile(
       key: PageStorageKey(section.id),
       maintainState: true,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      backgroundColor: Colors.white,
+      collapsedBackgroundColor: Colors.white,
+      tilePadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      leading: Container(
+        width: 30,
+        height: 30,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.primarySoft,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Text(
+          section.label.replaceAll('.', '').trim(),
+          style: AppTextStyles.labelSmall.copyWith(
+            color: AppColors.primary,
+            fontWeight: FontWeight.w700,
+            fontSize: 12.5,
+          ),
+        ),
+      ),
       title: Text(
-        '${section.label} ${section.prompt}',
-        style: AppTextStyles.bodySmall,
+        section.prompt,
+        style: AppTextStyles.bodySmall.copyWith(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       childrenPadding: const EdgeInsets.all(16),
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -227,7 +323,6 @@ class _ReportSection extends StatelessWidget {
                     maxLines: 6,
                     maxLength: 5000,
                     decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
                       labelText: 'Your response (optional)',
                     ),
                     onChanged: (value) => service.answer(question.key, value),
