@@ -6,7 +6,9 @@ import '../../constants/app_text_styles.dart';
 import '../auth/widgets/auth_form_feedback.dart';
 import '../../services/auth_scope.dart';
 import '../../services/auth_service.dart';
-import '../../widgets/grad_app_bar.dart';
+import '../../constants/app_theme.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/navy_header_page.dart';
 import 'edit_profile_screen.dart';
 import 'models/user_profile_model.dart';
 import 'widgets/avatar_action_sheet.dart';
@@ -86,26 +88,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = AuthScope.of(context);
     final user = auth.user;
     final profile = user == null ? null : UserProfile.fromAuthUser(user);
+    final ready = !_isLoading && _errorMessage == null && profile != null;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: GradAppBar(
-        title: 'Profile',
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.edit_outlined,
-              color: AppColors.primary,
-              size: 22,
-            ),
-            onPressed: profile == null || _isLoading
-                ? null
-                : () => _onEditTap(profile),
-            tooltip: 'Edit profile',
+    return NavyHeaderPage(
+      title: 'Profile',
+      actions: [
+        IconButton(
+          icon: const Icon(
+            Icons.edit_outlined,
+            color: AppColors.primary,
+            size: 20,
           ),
-        ],
-      ),
-      body: _buildBody(profile, auth),
+          style: IconButton.styleFrom(backgroundColor: Colors.white),
+          onPressed: profile == null || _isLoading
+              ? null
+              : () => _onEditTap(profile),
+          tooltip: 'Edit profile',
+        ),
+      ],
+      expanded: ready ? _buildHeaderProfile(profile, auth) : null,
+      expandedHeight: ready ? 160 : null,
+      fullBody: ready ? null : _buildState(),
+      child: ready ? _buildDetails(profile) : null,
+    );
+  }
+
+  Widget _buildHeaderProfile(UserProfile profile, AuthService auth) {
+    return Column(
+      children: [
+        FadeSlideIn(
+          offset: Offset.zero,
+          scaleFrom: 0.85,
+          child: Container(
+            padding: const EdgeInsets.all(3),
+            decoration: const BoxDecoration(
+              color: AppColors.gold,
+              shape: BoxShape.circle,
+            ),
+            child: ProfileAvatar(
+              size: 92,
+              avatarBytes: auth.avatarBytes,
+              initials: profile.initials,
+              showEditBadge: true,
+              isLoading: _isAvatarLoading,
+              onTap: () => _handleAvatarTap(auth),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          profile.fullName,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            height: 1.25,
+          ),
+        ),
+      ],
     );
   }
 
@@ -137,104 +180,103 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildBody(UserProfile? profile, AuthService auth) {
+  Widget _buildState() {
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primary),
       );
     }
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _errorMessage ?? 'Unable to load your profile.',
+              style: AppTextStyles.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _loadProfile,
+              child: const Text('Try Again'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-    if (_errorMessage != null || profile == null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _errorMessage ?? 'Unable to load your profile.',
-                style: AppTextStyles.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _loadProfile,
-                child: const Text('Try Again'),
-              ),
-            ],
+  Widget _buildDetails(UserProfile profile) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FadeSlideIn(
+          delay: const Duration(milliseconds: 80),
+          child: _group('Academic', [
+            ProfileInfoRow(
+              icon: Icons.school_outlined,
+              label: 'Program',
+              value: profile.program.trim().isEmpty
+                  ? 'Program not set'
+                  : profile.program,
+            ),
+            ProfileInfoRow(
+              icon: Icons.calendar_today_outlined,
+              label: 'Year level',
+              value: profile.yearLevel.trim().isEmpty
+                  ? 'Year level not set'
+                  : profile.yearLevel,
+            ),
+            ProfileInfoRow(
+              icon: Icons.account_balance_outlined,
+              label: 'School',
+              value: profile.school.trim().isEmpty
+                  ? 'School not set'
+                  : profile.school,
+              isLast: true,
+              isLocked: true,
+            ),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        FadeSlideIn(
+          delay: const Duration(milliseconds: 160),
+          child: _group('Account', [
+            ProfileInfoRow(
+              icon: Icons.email_outlined,
+              label: 'Email',
+              value: profile.email,
+              isLast: true,
+            ),
+          ]),
+        ),
+      ],
+    );
+  }
+
+  Widget _group(String title, List<Widget> rows) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 8),
+          child: Text(
+            title.toUpperCase(),
+            style: GoogleFonts.poppins(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              color: AppColors.textMuted,
+            ),
           ),
         ),
-      );
-    }
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
-      child: Column(
-        children: [
-          ProfileAvatar(
-            size: 110,
-            avatarBytes: auth.avatarBytes,
-            initials: profile.initials,
-            showEditBadge: true,
-            isLoading: _isAvatarLoading,
-            onTap: () => _handleAvatarTap(auth),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            profile.fullName,
-            style: GoogleFonts.poppins(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 26),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.cardBorder),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                ProfileInfoRow(
-                  icon: Icons.email_outlined,
-                  value: profile.email,
-                ),
-                ProfileInfoRow(
-                  icon: Icons.school_outlined,
-                  value: profile.program.trim().isEmpty
-                      ? 'Program not set'
-                      : profile.program,
-                ),
-                ProfileInfoRow(
-                  icon: Icons.calendar_today_outlined,
-                  value: profile.yearLevel.trim().isEmpty
-                      ? 'Year level not set'
-                      : profile.yearLevel,
-                ),
-                ProfileInfoRow(
-                  icon: Icons.account_balance_outlined,
-                  value: profile.school.trim().isEmpty
-                      ? 'School not set'
-                      : profile.school,
-                  isLast: true,
-                  isLocked: true,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        Container(
+          decoration: AppTheme.card(radius: 16),
+          child: Column(children: rows),
+        ),
+      ],
     );
   }
 }

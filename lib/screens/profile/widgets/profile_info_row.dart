@@ -10,6 +10,7 @@ class ProfileInfoRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.value,
+    this.label,
     this.isLast = false,
     this.isLocked = false,
     this.trailing,
@@ -17,6 +18,9 @@ class ProfileInfoRow extends StatelessWidget {
 
   final IconData icon;
   final String value;
+
+  /// Small caption above the value, such as "Program".
+  final String? label;
   final bool isLast;
   final bool isLocked;
   final Widget? trailing;
@@ -26,7 +30,7 @@ class ProfileInfoRow extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
               Container(
@@ -40,14 +44,29 @@ class ProfileInfoRow extends StatelessWidget {
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: Text(
-                  value,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.textPrimary,
-                    height: 1.4,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (label != null)
+                      Text(
+                        label!,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11.5,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    Text(
+                      value,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: label == null
+                            ? FontWeight.w400
+                            : FontWeight.w500,
+                        color: AppColors.textPrimary,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (trailing != null)
@@ -91,7 +110,7 @@ class ProfileInfoRow extends StatelessWidget {
         if (!isLast)
           const Divider(
             height: 1,
-            indent: 16,
+            indent: 68,
             endIndent: 16,
             color: AppColors.divider,
           ),

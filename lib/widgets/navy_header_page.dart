@@ -98,9 +98,7 @@ class _NavyHeaderPageState extends State<NavyHeaderPage> {
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
-        padding: widget.padding.copyWith(
-          top: maxHeight + widget.padding.top,
-        ),
+        padding: widget.padding.copyWith(top: maxHeight + widget.padding.top),
         child: widget.child,
       );
       if (widget.onRefresh != null) {
@@ -182,7 +180,9 @@ class _NavyHeaderPageState extends State<NavyHeaderPage> {
                 opacity: largeOpacity,
                 child: Transform.scale(
                   scale: 1 + pull / 900,
-                  alignment: Alignment.topLeft,
+                  alignment: widget.expanded == null
+                      ? Alignment.topLeft
+                      : Alignment.topCenter,
                   child: widget.expanded ?? _buildLargeTitle(),
                 ),
               ),

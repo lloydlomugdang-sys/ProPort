@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
 import '../../services/auth_scope.dart';
-import '../../widgets/grad_app_bar.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/navy_header_page.dart';
 import '../auth/login_screen.dart';
 import 'change_password_screen.dart';
 import 'help_center_screen.dart';
@@ -19,89 +20,86 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const GradAppBar(title: 'Settings'),
-      body: Column(
+    return NavyHeaderPage(
+      title: 'Settings',
+      subtitle: 'Account, help and app info',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Scrollable content ───────────────────────────────────
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ── Account Settings ───────────────────────────
-                  SettingsSection(
-                    title: 'Account Settings',
-                    children: [
-                      SettingsTile(
-                        icon: Icons.lock_outline_rounded,
-                        label: 'Change Password',
-                        onTap: () => Navigator.push(
-                          context,
-                          _slideRoute(const ChangePasswordScreen()),
-                        ),
-                      ),
-                      SettingsTile(
-                        icon: Icons.delete_outline_rounded,
-                        label: 'Delete Account',
-                        iconColor: AppColors.danger,
-                        labelColor: AppColors.danger,
-                        isLast: true,
-                        onTap: () => _confirmDeleteAccount(context),
-                      ),
-                    ],
+          FadeSlideIn(
+            child: SettingsSection(
+              title: 'Account Settings',
+              children: [
+                SettingsTile(
+                  icon: Icons.lock_outline_rounded,
+                  label: 'Change Password',
+                  onTap: () => Navigator.push(
+                    context,
+                    _slideRoute(const ChangePasswordScreen()),
                   ),
-
-                  const SizedBox(height: 20),
-
-                  // ── Support & About ────────────────────────────
-                  SettingsSection(
-                    title: 'Support & About',
-                    children: [
-                      SettingsTile(
-                        icon: Icons.help_outline_rounded,
-                        label: 'Help Center',
-                        onTap: () => Navigator.push(
-                          context,
-                          _slideRoute(const HelpCenterScreen()),
-                        ),
-                      ),
-                      SettingsTile(
-                        icon: Icons.info_outline_rounded,
-                        label: 'About GradPort',
-                        isLast: true,
-                        onTap: () => Navigator.push(
-                          context,
-                          _slideRoute(const AboutScreen()),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  // ── App version ────────────────────────────────
-                  Center(
-                    child: Text(
-                      'GradPort v2.0.0',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                SettingsTile(
+                  icon: Icons.delete_outline_rounded,
+                  label: 'Delete Account',
+                  iconColor: AppColors.danger,
+                  labelColor: AppColors.danger,
+                  isLast: true,
+                  onTap: () => _confirmDeleteAccount(context),
+                ),
+              ],
             ),
           ),
-
-          // ── Log out button — pinned above bottom nav ───────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: _LogoutButton(onTap: () => _confirmLogout(context)),
+          const SizedBox(height: 20),
+          FadeSlideIn(
+            delay: const Duration(milliseconds: 80),
+            child: SettingsSection(
+              title: 'Support & About',
+              children: [
+                SettingsTile(
+                  icon: Icons.help_outline_rounded,
+                  label: 'Help Center',
+                  onTap: () => Navigator.push(
+                    context,
+                    _slideRoute(const HelpCenterScreen()),
+                  ),
+                ),
+                SettingsTile(
+                  icon: Icons.info_outline_rounded,
+                  label: 'About GradPort',
+                  isLast: true,
+                  onTap: () =>
+                      Navigator.push(context, _slideRoute(const AboutScreen())),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          FadeSlideIn(
+            delay: const Duration(milliseconds: 160),
+            child: SettingsSection(
+              title: 'Session',
+              children: [
+                SettingsTile(
+                  icon: Icons.logout_rounded,
+                  label: 'Log out',
+                  iconColor: AppColors.danger,
+                  labelColor: AppColors.danger,
+                  showChevron: false,
+                  isLast: true,
+                  onTap: () => _confirmLogout(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Center(
+            child: Text(
+              'GradPort v2.0.0',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: AppColors.textMuted,
+              ),
+            ),
           ),
         ],
       ),
@@ -207,94 +205,6 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
       (route) => false,
-    );
-  }
-}
-
-// ─── Logout button ────────────────────────────────────────────────────────────
-class _LogoutButton extends StatefulWidget {
-  const _LogoutButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  State<_LogoutButton> createState() => _LogoutButtonState();
-}
-
-class _LogoutButtonState extends State<_LogoutButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _scale;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 80),
-      reverseDuration: const Duration(milliseconds: 160),
-    );
-    _scale = Tween<double>(
-      begin: 1.0,
-      end: 0.97,
-    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeIn));
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => _ctrl.forward(),
-      onTapUp: (_) => _ctrl.reverse(),
-      onTapCancel: () => _ctrl.reverse(),
-      onTap: widget.onTap,
-      child: AnimatedBuilder(
-        animation: _scale,
-        builder: (_, child) =>
-            Transform.scale(scale: _scale.value, child: child),
-        child: Container(
-          width: double.infinity,
-          height: 52,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: AppColors.danger.withValues(alpha: 0.40),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.danger.withValues(alpha: 0.05),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.logout_rounded,
-                color: AppColors.danger,
-                size: 18,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Log out',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.danger,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

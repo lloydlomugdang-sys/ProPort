@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
+import '../../constants/app_theme.dart';
+import '../../widgets/primary_button.dart';
 import '../../widgets/grad_app_bar.dart';
 import '../auth/login_screen.dart';
 import '../auth/forgot_password_screen.dart';
@@ -158,7 +160,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: GradBackAppBar(title: 'Settings'),
+      appBar: const GradBackAppBar(title: 'Change Password'),
       body: Column(
         children: [
           Expanded(
@@ -172,50 +174,56 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // ── Title ──────────────────────────────────
-                      RichText(
-                        text: TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'Change ',
-                              style: GoogleFonts.poppins(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            TextSpan(
-                              text: 'Password',
-                              style: GoogleFonts.poppins(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w400,
-                                color: AppColors.neutral,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // ── Dark teal card ─────────────────────────
+                      // ── White card, like Log In ────────────────
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.30),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
+                        padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+                        decoration: AppTheme.card(radius: 20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primarySoft,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(
+                                    Icons.lock_outline_rounded,
+                                    color: AppColors.primary,
+                                    size: 22,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Update your password',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      Text(
+                                        '8+ characters, with A-Z, a-z and 0-9.',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 12,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
                             // Current password
                             PasswordField(
                               controller: _currentCtrl,
@@ -243,10 +251,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
                               onSubmitted: (_) => _onSave(),
                             ),
 
-                            const SizedBox(height: 16),
-
+                            const SizedBox(height: 10),
                             // Forgot password link
-                            Center(
+                            Align(
+                              alignment: Alignment.centerRight,
                               child: TextButton(
                                 onPressed: _onForgotPassword,
                                 style: TextButton.styleFrom(
@@ -260,22 +268,22 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
                                   style: GoogleFonts.poppins(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
-                                    color: Colors.white70,
+                                    color: AppColors.primary,
                                   ),
                                 ),
                               ),
                             ),
+                            const SizedBox(height: 16),
+                            PrimaryButton(
+                              label: 'Save Password',
+                              isLoading: _isSaving,
+                              onPressed: () {
+                                if (!isRateLimited) _onSave();
+                              },
+                              height: 52,
+                            ),
                           ],
                         ),
-                      ),
-
-                      const SizedBox(height: 28),
-
-                      // ── Save button ────────────────────────────
-                      _SaveButton(
-                        isLoading: _isSaving,
-                        enabled: !isRateLimited,
-                        onPressed: _onSave,
                       ),
                       AuthRetryNotice(seconds: retrySeconds),
                     ],
@@ -297,127 +305,26 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
   }
 }
 
-// ─── Save button ──────────────────────────────────────────────────────────────
-class _SaveButton extends StatefulWidget {
-  const _SaveButton({
-    required this.onPressed,
-    this.isLoading = false,
-    this.enabled = true,
-  });
-  final VoidCallback onPressed;
-  final bool isLoading;
-  final bool enabled;
-
-  @override
-  State<_SaveButton> createState() => _SaveButtonState();
-}
-
-class _SaveButtonState extends State<_SaveButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _scale;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 80),
-      reverseDuration: const Duration(milliseconds: 160),
-    );
-    _scale = Tween<double>(
-      begin: 1.0,
-      end: 0.97,
-    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeIn));
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => _ctrl.forward(),
-      onTapUp: (_) => _ctrl.reverse(),
-      onTapCancel: () => _ctrl.reverse(),
-      onTap: widget.isLoading || !widget.enabled ? null : widget.onPressed,
-      child: AnimatedBuilder(
-        animation: _scale,
-        builder: (_, child) =>
-            Transform.scale(scale: _scale.value, child: child),
-        child: Container(
-          width: double.infinity,
-          height: 52,
-          decoration: BoxDecoration(
-            color: AppColors.secondary,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.25),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Center(
-            child: widget.isLoading
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                  )
-                : Text(
-                    'Save Password',
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ─── Outline logout button (reused on Change Password screen) ─────────────────
 class _OutlineLogoutButton extends StatelessWidget {
   const _OutlineLogoutButton({required this.onTap});
+
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        height: 50,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.danger, width: 1.5),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.logout_rounded, color: AppColors.danger, size: 18),
-            const SizedBox(width: 8),
-            Text(
-              'Log out',
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.danger,
-              ),
-            ),
-          ],
+    return Center(
+      child: TextButton.icon(
+        onPressed: onTap,
+        style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+        icon: const Icon(Icons.logout_rounded, size: 18),
+        label: Text(
+          'Log out',
+          style: GoogleFonts.poppins(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppColors.danger,
+          ),
         ),
       ),
     );

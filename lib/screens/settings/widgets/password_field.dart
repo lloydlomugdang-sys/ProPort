@@ -39,21 +39,15 @@ class _PasswordFieldState extends State<PasswordField> {
           style: GoogleFonts.poppins(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: Colors.white,
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.cardBorder, width: 1.2),
           ),
           child: TextField(
             controller: widget.controller,
@@ -62,7 +56,7 @@ class _PasswordFieldState extends State<PasswordField> {
             onSubmitted: widget.onSubmitted,
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: const Color(0xFF1A2E35),
+              color: AppColors.textPrimary,
             ),
             decoration: InputDecoration(
               hintText: widget.hint,
