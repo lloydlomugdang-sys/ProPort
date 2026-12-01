@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proport_app/services/scanner/classical_cv_engine.dart';
+import 'package:proport_app/services/scanner/frame_quality.dart';
 import 'package:proport_app/services/scanner/live_scan_controller.dart';
 import 'package:proport_app/services/scanner/live_scan_geometry.dart';
 
@@ -344,6 +345,50 @@ void main() {
       await controller.process(frame, rotatedGeometry);
       now += 200;
       expect(controller.stable, isTrue); // _consistent = 3 -> reacquired!
+    },
+  );
+
+  test(
+    'dark and blurry hints need 3 frames in a row and clear on a good one',
+    () async {
+      var now = 0;
+      var quality = const FrameQuality(brightness: 10, sharpness: 5);
+      var result = detection(confident: false);
+      final controller = LiveScanController(
+        clock: () => now,
+        detector: (_) async => result,
+        quality: (_) => quality,
+      );
+      Future<void> step() async {
+        await controller.process(frame, geometry);
+        now += 350;
+      }
+
+      await step();
+      await step();
+      expect(controller.tooDark, isFalse);
+      await step();
+      expect(controller.tooDark, isTrue);
+      quality = const FrameQuality(brightness: 200, sharpness: 5);
+      await step();
+      expect(controller.tooDark, isFalse);
+
+      // Blur is ignored while no page is found.
+      quality = const FrameQuality(brightness: 200, sharpness: 0.05);
+      for (var i = 0; i < 4; i++) {
+        await step();
+      }
+      expect(controller.blurry, isFalse);
+
+      result = detection();
+      for (var i = 0; i < 3; i++) {
+        await step();
+      }
+      expect(controller.blurry, isTrue);
+      controller.reset();
+      expect(controller.blurry, isFalse);
+      expect(controller.tooDark, isFalse);
+      controller.dispose();
     },
   );
 }
