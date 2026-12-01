@@ -26,7 +26,7 @@ describe('saved College Report PDF rendering', () => {
         if (ops.fnArray.some((op, i) => op === OPS.constructPath && [OPS.fill, OPS.fillStroke].includes(ops.argsArray[i][0]))) shadedPages++;
         expect(page.view).toEqual([0, 0, 612, 792]);
         // Content only: the running head and footer sit outside the 72pt margins.
-        const items = (await page.getTextContent()).items.filter((i) => 'str' in i && i.transform[5] >= 66 && i.transform[5] <= 726);
+        const items = (await page.getTextContent()).items.filter((i) => 'str' in i).filter((i) => i.transform[5] >= 66 && i.transform[5] <= 726);
         for (const item of items.filter((i) => i.str.trim())) {
           expect(item.transform[4]).toBeGreaterThanOrEqual(108);
           expect(item.transform[4] + item.width, item.str).toBeLessThanOrEqual(540.01);

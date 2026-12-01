@@ -15,7 +15,7 @@ async function pdfPages(bytes: Buffer) {
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i), ops = await page.getOperatorList();
       // Content only: the running head and footer sit outside the 72pt margins.
-      pages.push({ text: (await page.getTextContent()).items.filter(x=>'str' in x && x.transform[5]>=66 && x.transform[5]<=726).map(x=>x.str).join(' '),
+      pages.push({ text: (await page.getTextContent()).items.filter(x=>'str' in x).filter(x=>x.transform[5]>=66 && x.transform[5]<=726).map(x=>x.str).join(' '),
         images: ops.fnArray.filter(x=>x===OPS.paintImageXObject).length });
     }
     return pages;
