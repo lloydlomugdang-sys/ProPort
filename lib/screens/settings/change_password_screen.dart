@@ -12,6 +12,7 @@ import '../auth/widgets/auth_form_feedback.dart';
 import '../../services/auth_scope.dart';
 import '../../services/form_validation.dart';
 import 'widgets/password_field.dart';
+import '../../widgets/app_toast.dart';
 
 /// Change Password screen — matches wireframe exactly.
 /// Dark teal card with 3 password fields + Forgot Password link.
@@ -141,15 +142,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
   void _showError(String msg) {
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          msg,
-          style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-        ),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      AppToast.build(
+        message: msg,
+        kind: AppToastKind.error,
         duration: const Duration(seconds: 3),
       ),
     );

@@ -13,6 +13,7 @@ import '../../widgets/primary_button.dart';
 import 'widgets/custom_dropdown.dart';
 import 'widgets/date_picker_field.dart';
 import 'widgets/scholastic_fields.dart';
+import '../../widgets/app_toast.dart';
 
 class _EditableSegment {
   _EditableSegment({
@@ -379,13 +380,10 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Successfully separated and saved ${createdDocs.length} documents.',
-            style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-          ),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
+        AppToast.build(
+          message:
+              'Successfully separated and saved ${createdDocs.length} documents.',
+          kind: AppToastKind.success,
         ),
       );
 
@@ -410,16 +408,9 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
   }
 
   void _showSnack(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          msg,
-          style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-        ),
-        backgroundColor: AppColors.danger,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(AppToast.build(message: msg, kind: AppToastKind.error));
   }
 
   @override

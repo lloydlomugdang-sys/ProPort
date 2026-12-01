@@ -14,6 +14,7 @@ import '../../widgets/document_image_preview.dart';
 import '../../widgets/grad_app_bar.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/unsaved_changes_guard.dart';
+import '../../widgets/app_toast.dart';
 
 class _DocumentPage {
   const _DocumentPage({
@@ -309,16 +310,7 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
 
   void _showSnack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-        ),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      ),
+      AppToast.build(message: message, kind: AppToastKind.success),
     );
   }
 

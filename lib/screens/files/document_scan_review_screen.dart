@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../constants/app_colors.dart';
 import '../../services/scanner/classical_cv_engine.dart';
+import '../../widgets/app_toast.dart';
 
 /// Interactive review and perspective correction screen for classical camera document scanning.
 ///
@@ -113,10 +114,10 @@ class _DocumentScanReviewScreenState extends State<DocumentScanReviewScreen> {
         _adjusting = true;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Unable to process these corners. Adjust them or use the full photo.',
-          ),
+        AppToast.build(
+          message:
+              'Unable to process these corners. Adjust them or use the full photo.',
+          kind: AppToastKind.error,
         ),
       );
       return false;
@@ -157,12 +158,10 @@ class _DocumentScanReviewScreenState extends State<DocumentScanReviewScreen> {
       if (!mounted) return;
       setState(() => _isProcessing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Unable to process document corners. Please adjust corner positions.',
-            style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-          ),
-          backgroundColor: AppColors.primary,
+        AppToast.build(
+          message:
+              'Unable to process document corners. Please adjust corner positions.',
+          kind: AppToastKind.error,
         ),
       );
     }

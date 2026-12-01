@@ -7,6 +7,7 @@ import '../auth/widgets/auth_form_feedback.dart';
 import '../../services/auth_scope.dart';
 import '../../services/auth_service.dart';
 import '../../constants/app_theme.dart';
+import '../../widgets/app_skeleton.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/navy_header_page.dart';
 import 'edit_profile_screen.dart';
@@ -14,6 +15,7 @@ import 'models/user_profile_model.dart';
 import 'widgets/avatar_action_sheet.dart';
 import 'widgets/profile_avatar.dart';
 import 'widgets/profile_info_row.dart';
+import '../../widgets/app_toast.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -106,8 +108,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           tooltip: 'Edit profile',
         ),
       ],
-      expanded: ready ? _buildHeaderProfile(profile, auth) : null,
-      expandedHeight: ready ? 160 : null,
+      expanded: ready
+          ? _buildHeaderProfile(profile, auth)
+          : (_isLoading ? const _HeaderSkeleton() : null),
+      expandedHeight: ready || _isLoading ? 160 : null,
       fullBody: ready ? null : _buildState(),
       child: ready ? _buildDetails(profile) : null,
     );
@@ -162,17 +166,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onFeedback: (message, {bool isError = false}) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              message,
-              style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-            ),
-            backgroundColor: isError ? Colors.red.shade700 : AppColors.success,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          AppToast.build(
+            message: message,
+            kind: isError ? AppToastKind.error : AppToastKind.success,
             duration: const Duration(seconds: 2),
           ),
         );
@@ -181,11 +177,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildState() {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
-    }
+    if (_isLoading) return const ProfileDetailsSkeleton();
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -275,6 +267,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Container(
           decoration: AppTheme.card(radius: 16),
           child: Column(children: rows),
+        ),
+      ],
+    );
+  }
+}
+
+/// Avatar and name placeholders in the navy header while the profile loads.
+class _HeaderSkeleton extends StatelessWidget {
+  const _HeaderSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = Colors.white.withValues(alpha: 0.14);
+    return Column(
+      children: [
+        Container(
+          width: 98,
+          height: 98,
+          decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          width: 150,
+          height: 18,
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(6),
+          ),
         ),
       ],
     );

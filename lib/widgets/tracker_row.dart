@@ -66,38 +66,55 @@ class TrackerRow extends StatelessWidget {
               ),
               const SizedBox(width: 12),
             ],
+            // Title and status share the first line; the explanation gets the
+            // full width underneath instead of a narrow column beside the pill.
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    label,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 1),
+                          child: Text(
+                            label,
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _chipBg,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          statusText ?? _statusText,
+                          style: AppTextStyles.chipText.copyWith(
+                            color: _chipText,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  if (reason != null)
+                  if (reason != null && reason!.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 4, right: 8),
+                      padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         reason!,
                         style: AppTextStyles.bodySmall.copyWith(fontSize: 12),
                       ),
                     ),
                 ],
-              ),
-            ),
-            Container(
-              margin: const EdgeInsets.only(top: 2),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: _chipBg,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                statusText ?? _statusText,
-                style: AppTextStyles.chipText.copyWith(color: _chipText),
               ),
             ),
           ],

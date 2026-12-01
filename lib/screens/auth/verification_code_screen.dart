@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
-import 'widgets/auth_form_scroll_view.dart';
+import 'widgets/auth_card_page.dart';
 import 'widgets/auth_form_feedback.dart';
 import 'package:flutter/services.dart';
 import '../../services/api_client.dart';
@@ -10,6 +10,7 @@ import '../../services/auth_models.dart';
 import '../../services/auth_scope.dart';
 import '../main_screen.dart';
 import 'new_password_screen.dart';
+import '../../widgets/app_toast.dart';
 
 class VerificationCodeScreen extends StatefulWidget {
   final String email;
@@ -26,9 +27,7 @@ class VerificationCodeScreen extends StatefulWidget {
 }
 
 class _VerificationCodeScreenState extends State<VerificationCodeScreen>
-    with
-        SingleTickerProviderStateMixin,
-        AuthFormFeedback<VerificationCodeScreen> {
+    with AuthFormFeedback<VerificationCodeScreen> {
   final List<TextEditingController> _controllers = List.generate(
     6,
     (_) => TextEditingController(),
@@ -39,25 +38,15 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
   int _resendSeconds = 60;
   Timer? _resendTimer;
 
-  late final AnimationController _animController;
-  late final Animation<double> _fadeAnim;
-  late final Animation<Offset> _slideAnim;
-
-
-
   @override
   void initState() {
     super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    );
-    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
-    _slideAnim = Tween<Offset>(
-      begin: const Offset(0, 0.08),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
-    _animController.forward();
+    // Repaint so the box being typed in is highlighted.
+    for (final node in _focusNodes) {
+      node.addListener(() {
+        if (mounted) setState(() {});
+      });
+    }
     _startResendTimer();
   }
 
@@ -81,7 +70,6 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
 
   @override
   void dispose() {
-    _animController.dispose();
     _resendTimer?.cancel();
     for (final c in _controllers) {
       c.dispose();
@@ -140,7 +128,10 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
     if (_isLoading || _isResending || isRateLimited) return;
     if (!_isComplete) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter the 6-digit code')),
+        AppToast.build(
+          message: 'Please enter the 6-digit code',
+          kind: AppToastKind.error,
+        ),
       );
       return;
     }
@@ -152,7 +143,10 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
         ).verifyEmail(email: widget.email, code: _otpValue);
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Email verified. Welcome to GradPort!')),
+          AppToast.build(
+            message: 'Email verified. Welcome to GradPort!',
+            kind: AppToastKind.success,
+          ),
         );
         Navigator.of(context).pushAndRemoveUntil(
           PageRouteBuilder(
@@ -219,8 +213,9 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
       if (!mounted) return;
       _startResendTimer();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Code resent to ${widget.email}'),
+        AppToast.build(
+          message: 'Code resent to ${widget.email}',
+          kind: AppToastKind.success,
           duration: const Duration(seconds: 2),
         ),
       );
@@ -237,161 +232,109 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        AppToast.build(message: message, kind: AppToastKind.error),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: true,
-      body: SafeArea(
-        child: FadeTransition(
-          opacity: _fadeAnim,
-          child: SlideTransition(
-            position: _slideAnim,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(left: 8, top: 8),
-                  child: IconButton(
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).backButtonTooltip,
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new,
-                      color: AppColors.textPrimary,
-                      size: 20,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
-                Expanded(
-                  child: AuthFormScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Verification Code',
-                          style: GoogleFonts.poppins(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 26,
-                          ),
-                        ),
-
-                        const SizedBox(height: 6),
-
-                        Text(
-                          'We sent a 6-digit code to your email.',
-                          style: GoogleFonts.poppins(
-                            color: AppColors.textSecondary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-
-                        const SizedBox(height: 36),
-
-                        Text(
-                          'Enter the code to continue',
-                          style: GoogleFonts.poppins(
-                            color: AppColors.textPrimary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: List.generate(
-                            6,
-                            (index) => _buildOtpBox(index),
-                          ),
-                        ),
-
-                        const SizedBox(height: 36),
-
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: ElevatedButton(
-                            onPressed:
-                                _isLoading || _isResending || isRateLimited
-                                ? null
-                                : _handleContinue,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: _isLoading
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : Text(
-                                    'Continue',
-                                    style: GoogleFonts.poppins(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 15,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                          ),
-                        ),
-
-                        AuthRetryNotice(seconds: retrySeconds),
-                        const SizedBox(height: 18),
-
-                        Center(
-                          child: GestureDetector(
-                            onTap: _resendSeconds == 0 ? _handleResend : null,
-                            child: Text(
-                              _resendSeconds > 0
-                                  ? 'Resend Code (${_resendSeconds}s)'
-                                  : 'Resend Code',
-                              style: GoogleFonts.poppins(
-                                color: _resendSeconds > 0
-                                    ? AppColors.textMuted
-                                    : AppColors.primary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                decoration: _resendSeconds == 0
-                                    ? TextDecoration.underline
-                                    : TextDecoration.none,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+    return AuthCardPage(
+      title: 'Verification Code',
+      subtitle: 'We sent a 6-digit code to ${widget.email}.',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Enter the code',
+            style: GoogleFonts.poppins(
+              color: AppColors.textPrimary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
             ),
           ),
-        ),
+
+          const SizedBox(height: 12),
+
+          Row(
+            children: [
+              for (var i = 0; i < 6; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: _buildOtpBox(i)),
+              ],
+            ],
+          ),
+
+          const SizedBox(height: 24),
+
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              onPressed: _isLoading || _isResending || isRateLimited
+                  ? null
+                  : _handleContinue,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: _isLoading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      'Continue',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: Colors.white,
+                      ),
+                    ),
+            ),
+          ),
+
+          AuthRetryNotice(seconds: retrySeconds),
+          const SizedBox(height: 18),
+
+          Center(
+            child: GestureDetector(
+              onTap: _resendSeconds == 0 ? _handleResend : null,
+              child: Text(
+                _resendSeconds > 0
+                    ? 'Resend Code (${_resendSeconds}s)'
+                    : 'Resend Code',
+                style: GoogleFonts.poppins(
+                  color: _resendSeconds > 0
+                      ? AppColors.textMuted
+                      : AppColors.primary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  decoration: _resendSeconds == 0
+                      ? TextDecoration.underline
+                      : TextDecoration.none,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildOtpBox(int index) {
     final isFilled = _controllers[index].text.isNotEmpty;
+    final isFocused = _focusNodes[index].hasFocus;
     return SizedBox(
-      width: 44,
       height: 56,
       child: Focus(
         onKeyEvent: (_, event) => _onKeyEvent(index, event),
@@ -410,17 +353,20 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
           decoration: InputDecoration(
             counterText: '',
             filled: true,
-            fillColor: Colors.white,
+            fillColor: isFocused ? AppColors.primarySoft : Colors.white,
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.cardBorder, width: 1.2),
+              borderSide: const BorderSide(
+                color: AppColors.inputBorder,
+                width: 1.5,
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: isFilled ? AppColors.primary : AppColors.cardBorder,
-                width: isFilled ? 1.8 : 1.2,
+                color: isFilled ? AppColors.primary : AppColors.inputBorder,
+                width: isFilled ? 1.8 : 1.5,
               ),
             ),
             focusedBorder: OutlineInputBorder(

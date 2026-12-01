@@ -218,6 +218,8 @@ class AppTheme {
           borderRadius: BorderRadius.circular(radiusSm),
         ),
         backgroundColor: AppColors.textPrimary,
+        actionTextColor: AppColors.gold,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         contentTextStyle: GoogleFonts.poppins(
           fontSize: 13,
           color: Colors.white,

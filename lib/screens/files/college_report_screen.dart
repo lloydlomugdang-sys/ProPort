@@ -10,6 +10,7 @@ import '../../widgets/grad_app_bar.dart';
 import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/primary_button.dart';
 import '../main_screen.dart';
+import '../../widgets/app_toast.dart';
 
 class CollegeReportScreen extends StatefulWidget {
   const CollegeReportScreen({super.key});
@@ -34,9 +35,12 @@ class _CollegeReportScreenState extends State<CollegeReportScreen> {
   Future<void> _save(CollegeReportService service) async {
     final saved = await service.save();
     if (!mounted || !saved) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('College Report saved.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.build(
+        message: 'College Report saved.',
+        kind: AppToastKind.success,
+      ),
+    );
   }
 
   Widget _buildIntro(CollegeReportService service) {

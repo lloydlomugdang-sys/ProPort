@@ -13,6 +13,7 @@ import 'models/batch_upload_item.dart';
 import 'widgets/custom_dropdown.dart';
 import 'widgets/date_picker_field.dart';
 import 'widgets/scholastic_fields.dart';
+import '../../widgets/app_toast.dart';
 
 class BatchReviewScreen extends StatefulWidget {
   const BatchReviewScreen({super.key, required this.queue, this.picker});
@@ -87,12 +88,11 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error is ApiException
-                  ? error.message
-                  : 'Unable to select more files. Please retry.',
-            ),
+          AppToast.build(
+            message: error is ApiException
+                ? error.message
+                : 'Unable to select more files. Please retry.',
+            kind: AppToastKind.error,
           ),
         );
       }
@@ -228,16 +228,10 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                             if (!context.mounted) return;
                             if (success) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Processing "${item.title ?? item.fileName}"',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 13,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  backgroundColor: AppColors.primary,
-                                  behavior: SnackBarBehavior.floating,
+                                AppToast.build(
+                                  message:
+                                      'Processing "${item.title ?? item.fileName}"',
+                                  kind: AppToastKind.info,
                                 ),
                               );
                             }
@@ -417,13 +411,9 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     final saved = await queue.saveAllValid();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Successfully saved $saved documents.',
-          style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-        ),
-        backgroundColor: AppColors.success,
-        behavior: SnackBarBehavior.floating,
+      AppToast.build(
+        message: 'Successfully saved $saved documents.',
+        kind: AppToastKind.success,
       ),
     );
   }

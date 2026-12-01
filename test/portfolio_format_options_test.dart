@@ -235,6 +235,57 @@ void main() {
     },
   );
 
+  testWidgets('a title made only of numbers is not saved', (tester) async {
+    final auth = _Auth();
+    final service = PortfolioService(authService: auth);
+    addTearDown(auth.dispose);
+    addTearDown(service.dispose);
+
+    await tester.pumpWidget(
+      PortfolioScope(
+        portfolioService: service,
+        child: MaterialApp(
+          home: CustomizePortfolioFormatScreen(
+            portfolio: PortfolioRecord.fromJson(auth.record),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('title-page-card')));
+    await tester.tap(find.text('Title Page'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('title-page-title-input')),
+      '2026',
+    );
+    await tester.pump();
+    const error = 'Title needs words, not only numbers or symbols.';
+    expect(find.text(error), findsOneWidget);
+
+    final save = find.byKey(const Key('save-customization-btn'));
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(auth.patch, isNull);
+    expect(find.text(error), findsNWidgets(2));
+
+    await tester.enterText(
+      find.byKey(const Key('title-page-title-input')),
+      'Portfolio 2026',
+    );
+    await tester.pump();
+    expect(find.text(error), findsOneWidget);
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(
+      (auth.patch!['templateOverrides'] as Map)['titlePage']['title'],
+      'Portfolio 2026',
+    );
+  });
+
   testWidgets(
     'College Report screen hides and rewords questions and returns the format',
     (tester) async {

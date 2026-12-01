@@ -79,3 +79,27 @@ String? courseCodeError(String value) {
   }
   return null;
 }
+
+/// Optional wording the student types for the generated portfolio, such as a
+/// section label, a creative title or a title-page heading. Blank is allowed
+/// (the default wording is used), but text that is only numbers or symbols
+/// is not.
+String? displayTextError(String value, String label) {
+  final text = value.trim();
+  if (text.isEmpty) return null;
+  if (!_anyLetter.hasMatch(text)) {
+    return '$label needs words, not only numbers or symbols.';
+  }
+  return null;
+}
+
+/// A document title on Add a File, such as "Cybersecurity Seminar 2026".
+String? documentTitleError(String value) {
+  final text = value.trim();
+  if (text.isEmpty) return 'Title is required.';
+  if (text.length > 200) return 'Title cannot exceed 200 characters.';
+  if (!_anyLetter.hasMatch(text)) {
+    return 'Title needs words, not only numbers or symbols.';
+  }
+  return null;
+}

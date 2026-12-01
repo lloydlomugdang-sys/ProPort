@@ -8,8 +8,8 @@ class AppShimmer extends StatefulWidget {
   const AppShimmer({
     super.key,
     required this.child,
-    this.baseColor = const Color(0xFFE5EEF3),
-    this.highlightColor = const Color(0xFFF7FAFC),
+    this.baseColor = AppColors.skeletonBase,
+    this.highlightColor = AppColors.skeletonHighlight,
     this.duration = const Duration(milliseconds: 1400),
   });
 
@@ -112,7 +112,7 @@ class _ShimmerColorScope extends InheritedWidget {
 
   static Color of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<_ShimmerColorScope>();
-    return scope?.color ?? const Color(0xFFE5EEF3);
+    return scope?.color ?? AppColors.skeletonBase;
   }
 
   @override
@@ -274,13 +274,15 @@ class CategoryGroupSkeleton extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.only(bottom: 10),
-            child: AppSkeletonText(
-              width: 140,
-              height: 16,
-              borderRadius: BorderRadius.all(Radius.circular(4)),
+            child: AppShimmer(
+              child: AppSkeletonText(
+                width: 140,
+                height: 16,
+                borderRadius: BorderRadius.all(Radius.circular(4)),
+              ),
             ),
           ),
-          AppSkeletonCard(
+          _ShimmerCard(
             padding: EdgeInsets.zero,
             child: Column(
               children: List.generate(rowCount, (index) {
@@ -313,28 +315,21 @@ class FilesScreenSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppShimmer(
-      child: SingleChildScrollView(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          100 + MediaQuery.paddingOf(context).bottom,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            AppSkeletonBox(
-              height: 48,
-              borderRadius: BorderRadius.all(Radius.circular(14)),
-            ),
-            SizedBox(height: 22),
-            CategoryGroupSkeleton(rowCount: 3),
-            CategoryGroupSkeleton(rowCount: 2),
-            CategoryGroupSkeleton(rowCount: 2),
-          ],
-        ),
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        16,
+        20,
+        100 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CategoryGroupSkeleton(rowCount: 3),
+          CategoryGroupSkeleton(rowCount: 2),
+          CategoryGroupSkeleton(rowCount: 2),
+        ],
       ),
     );
   }
@@ -487,6 +482,314 @@ class PortfolioPreviewSkeleton extends StatelessWidget {
                   AppSkeletonText(width: 100, height: 11),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Page skeletons (round 2) ────────────────────────────────────────────────
+//
+// The shimmer sweeps only the grey placeholders inside each white card. A
+// shimmer around the whole card would also tint the card itself and hide the
+// shapes, so every card gets its own [AppShimmer].
+
+/// White card whose placeholders shimmer.
+class _ShimmerCard extends StatelessWidget {
+  const _ShimmerCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) =>
+      AppSkeletonCard(padding: padding, child: AppShimmer(child: child));
+}
+
+/// A section heading placeholder outside any card.
+class _ShimmerHeading extends StatelessWidget {
+  const _ShimmerHeading({required this.width});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) =>
+      AppShimmer(child: AppSkeletonText(width: width, height: 16));
+}
+
+/// One row inside a skeleton card: icon well, two text lines, optional pill.
+class _SkeletonRow extends StatelessWidget {
+  const _SkeletonRow({this.lineWidth = 140, this.pill = false});
+
+  final double lineWidth;
+  final bool pill;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          const AppSkeletonBox(
+            width: 36,
+            height: 36,
+            borderRadius: BorderRadius.all(Radius.circular(10)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppSkeletonText(width: lineWidth, height: 13),
+                const SizedBox(height: 7),
+                AppSkeletonText(width: lineWidth * 0.6, height: 10),
+              ],
+            ),
+          ),
+          if (pill)
+            const AppSkeletonBox(
+              width: 64,
+              height: 20,
+              borderRadius: BorderRadius.all(Radius.circular(10)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Dashboard "Your Files" and "Portfolio Tracker" while documents load.
+class DashboardFilesSkeleton extends StatelessWidget {
+  const DashboardFilesSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile() => const Expanded(
+      child: _ShimmerCard(
+        padding: EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                AppSkeletonBox(
+                  width: 32,
+                  height: 32,
+                  borderRadius: BorderRadius.all(Radius.circular(9)),
+                ),
+                AppSkeletonText(width: 18, height: 18),
+              ],
+            ),
+            SizedBox(height: 14),
+            AppSkeletonText(width: 96, height: 12),
+          ],
+        ),
+      ),
+    );
+
+    return Semantics(
+      label: 'Loading your documents',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _ShimmerHeading(width: 90),
+          const SizedBox(height: 12),
+          const _ShimmerCard(
+            child: Row(
+              children: [
+                AppSkeletonBox(
+                  width: 48,
+                  height: 48,
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                ),
+                SizedBox(width: 14),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppSkeletonText(width: 70, height: 11),
+                    SizedBox(height: 8),
+                    AppSkeletonText(width: 28, height: 20),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(children: [tile(), const SizedBox(width: 10), tile()]),
+          const SizedBox(height: 10),
+          Row(children: [tile(), const SizedBox(width: 10), tile()]),
+          const SizedBox(height: 24),
+          const _ShimmerHeading(width: 130),
+          const SizedBox(height: 12),
+          const _ShimmerCard(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Column(
+              children: [
+                _SkeletonRow(lineWidth: 130, pill: true),
+                _SkeletonRow(lineWidth: 150, pill: true),
+                _SkeletonRow(lineWidth: 110, pill: true),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// File rows in a folder while the list loads.
+class FileListSkeleton extends StatelessWidget {
+  const FileListSkeleton({super.key, this.count = 4});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading files',
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        itemCount: count,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, _) => const _ShimmerCard(
+          padding: EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppSkeletonBox(
+                width: 44,
+                height: 54,
+                borderRadius: BorderRadius.all(Radius.circular(8)),
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppSkeletonText(width: 170, height: 13),
+                    SizedBox(height: 8),
+                    AppSkeletonText(width: 90, height: 10),
+                    SizedBox(height: 8),
+                    AppSkeletonText(width: 150, height: 10),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Portfolio cards on My Portfolios while the list loads.
+class PortfolioListSkeleton extends StatelessWidget {
+  const PortfolioListSkeleton({super.key, this.count = 2});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    const chip = AppSkeletonBox(
+      width: 66,
+      height: 20,
+      borderRadius: BorderRadius.all(Radius.circular(10)),
+    );
+    return Semantics(
+      label: 'Loading portfolios',
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        itemCount: count,
+        separatorBuilder: (_, _) => const SizedBox(height: 14),
+        itemBuilder: (_, _) => const _ShimmerCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppSkeletonBox(
+                    width: 40,
+                    height: 40,
+                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppSkeletonText(width: 180, height: 15),
+                        SizedBox(height: 8),
+                        AppSkeletonText(width: 120, height: 11),
+                        SizedBox(height: 6),
+                        AppSkeletonText(width: 140, height: 11),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 14),
+              Row(children: [chip, SizedBox(width: 8), chip]),
+              SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  AppSkeletonText(width: 110, height: 11),
+                  AppSkeletonBox(
+                    width: 84,
+                    height: 34,
+                    borderRadius: BorderRadius.all(Radius.circular(17)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Profile detail groups while the profile loads.
+class ProfileDetailsSkeleton extends StatelessWidget {
+  const ProfileDetailsSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading profile',
+      child: const SingleChildScrollView(
+        physics: NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(20, 16, 20, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _ShimmerHeading(width: 80),
+            SizedBox(height: 10),
+            _ShimmerCard(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Column(
+                children: [
+                  _SkeletonRow(lineWidth: 170),
+                  _SkeletonRow(lineWidth: 90),
+                  _SkeletonRow(lineWidth: 140),
+                ],
+              ),
+            ),
+            SizedBox(height: 20),
+            _ShimmerHeading(width: 70),
+            SizedBox(height: 10),
+            _ShimmerCard(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: _SkeletonRow(lineWidth: 180),
             ),
           ],
         ),

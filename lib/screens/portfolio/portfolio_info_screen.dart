@@ -19,6 +19,8 @@ import 'portfolio_summary_screen.dart';
 import 'widgets/portfolio_schedule_picker.dart';
 import 'widgets/portfolio_text_field.dart';
 import 'widgets/step_indicator.dart';
+import '../../widgets/app_toast.dart';
+import '../../utils/haptics.dart';
 
 /// Collects and persists portfolio title-page information.
 class PortfolioInfoScreen extends StatefulWidget {
@@ -131,11 +133,17 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
   };
 
   /// While a field shows an error, re-check it on every keystroke so the
-  /// message updates or clears as soon as the value is fixed.
+  /// message updates or clears as soon as the value is fixed. A number typed
+  /// into a name field is flagged right away instead of on leaving it.
   void _onFieldChanged(String key, String value) {
     setState(() {
       _edited.add(key);
-      if (_errors.containsKey(key)) _setFieldError(key, value);
+      final digitInName =
+          (key == 'fullName' || key == 'instructorName') &&
+          RegExp(r'\p{N}', unicode: true).hasMatch(value);
+      if (_errors.containsKey(key) || digitInName) {
+        _setFieldError(key, value);
+      }
     });
   }
 
@@ -277,6 +285,7 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
     if (scheduleError != null) errors['schedule'] = scheduleError;
     setState(() => _errors = errors);
     if (errors.isNotEmpty) {
+      AppHaptics.error();
       final first = PortfolioInfo.fieldLabels.keys.firstWhere(
         errors.containsKey,
       );
@@ -346,15 +355,9 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          msg,
-          style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-        ),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      AppToast.build(
+        message: msg,
+        kind: AppToastKind.error,
         duration: const Duration(seconds: 3),
       ),
     );
