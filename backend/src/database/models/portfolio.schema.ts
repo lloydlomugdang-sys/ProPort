@@ -42,8 +42,8 @@ export const portfolioSchema = new Schema<Portfolio>(
       type: new Schema(
         {
           includeTableOfContents: { type: Boolean },
-          sections: [
-            new Schema(
+          sections: {
+            type: [new Schema(
               {
                 key: { type: String, required: true },
                 label: { type: String, maxlength: 120 },
@@ -52,8 +52,10 @@ export const portfolioSchema = new Schema<Portfolio>(
                 generateCreativeTitle: { type: Boolean },
               },
               { _id: false },
-            ),
-          ],
+            )],
+            // Without this Mongoose stores [] when only other overrides are saved.
+            default: undefined,
+          },
           titlePage: {
             type: new Schema(
               {
