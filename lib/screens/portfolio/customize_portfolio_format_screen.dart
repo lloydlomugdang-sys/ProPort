@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../constants/app_theme.dart';
+import '../../services/form_validation.dart';
+import '../../utils/haptics.dart';
 import '../../services/api_client.dart';
 import '../../services/college_report_models.dart';
 import '../../services/college_report_scope.dart';
@@ -17,6 +19,7 @@ import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/primary_button.dart';
 import 'customize_college_report_screen.dart';
 import 'models/portfolio_models.dart';
+import '../../widgets/app_toast.dart';
 
 class _EditableField {
   _EditableField(this.key, this.defaultLabel, String label, this.enabled)
@@ -278,10 +281,10 @@ class _CustomizePortfolioFormatScreenState
     if (!mounted) return;
     if (template == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'College Report questions could not be loaded. Please try again.',
-          ),
+        AppToast.build(
+          message:
+              'College Report questions could not be loaded. Please try again.',
+          kind: AppToastKind.error,
         ),
       );
       return;
@@ -307,8 +310,54 @@ class _CustomizePortfolioFormatScreenState
     });
   }
 
+  /// The first piece of wording that can't be saved, and the section row to
+  /// open so the student sees it.
+  ({String message, String? sectionKey})? _wordingProblem() {
+    for (final (controller, label) in [
+      (_titleController, 'Title'),
+      (_subtitleController, 'Subtitle'),
+      (_institutionController, 'School name'),
+    ]) {
+      final error = displayTextError(controller.text, label);
+      if (error != null) return (message: error, sectionKey: null);
+    }
+    for (final field in _fields.where((f) => f.enabled)) {
+      final error = displayTextError(
+        field.labelController.text,
+        '${field.defaultLabel} label',
+      );
+      if (error != null) return (message: error, sectionKey: null);
+    }
+    for (final section in _sections.where((s) => s.enabled)) {
+      final error =
+          displayTextError(
+            section.labelController.text,
+            '${section.defaultLabel} label',
+          ) ??
+          (section.generateCreativeTitle
+              ? displayTextError(
+                  section.creativeTitleController.text,
+                  '${section.defaultLabel} creative title',
+                )
+              : null);
+      if (error != null) return (message: error, sectionKey: section.key);
+    }
+    return null;
+  }
+
   Future<void> _save() async {
     if (_saving) return;
+    final problem = _wordingProblem();
+    if (problem != null) {
+      AppHaptics.error();
+      setState(() {
+        _error = problem.message;
+        if (problem.sectionKey case final String key) {
+          _expandedSections.add(key);
+        }
+      });
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -361,9 +410,9 @@ class _CustomizePortfolioFormatScreenState
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Portfolio format saved successfully.'),
-          backgroundColor: AppColors.primary,
+        AppToast.build(
+          message: 'Portfolio format saved successfully.',
+          kind: AppToastKind.success,
         ),
       );
       Navigator.pop(context, updated);
@@ -426,9 +475,9 @@ class _CustomizePortfolioFormatScreenState
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Portfolio format reset to default template.'),
-          backgroundColor: AppColors.primary,
+        AppToast.build(
+          message: 'Portfolio format reset to default template.',
+          kind: AppToastKind.success,
         ),
       );
       Navigator.pop(context, updated);
@@ -537,7 +586,11 @@ class _CustomizePortfolioFormatScreenState
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  for (var i = 0; i < _sections.length; i++) ...[
+                                  for (
+                                    var i = 0;
+                                    i < _sections.length;
+                                    i++
+                                  ) ...[
                                     if (i > 0)
                                       Container(
                                         height: 1,
@@ -850,6 +903,12 @@ class _CustomizePortfolioFormatScreenState
                         decoration: _input(
                           'Display Label',
                           hint: section.defaultLabel,
+                          error: section.enabled
+                              ? displayTextError(
+                                  section.labelController.text,
+                                  'Label',
+                                )
+                              : null,
                         ),
                         style: GoogleFonts.poppins(fontSize: 13),
                       ),
@@ -893,10 +952,15 @@ class _CustomizePortfolioFormatScreenState
                           controller: section.creativeTitleController,
                           enabled: !_saving,
                           maxLength: 200,
+                          onChanged: (_) => setState(() {}),
                           decoration: _input(
                             'Creative Title Text',
                             hint:
                                 'e.g. MY ${section.defaultLabel.toUpperCase()}',
+                            error: displayTextError(
+                              section.creativeTitleController.text,
+                              'Creative title',
+                            ),
                           ),
                           style: GoogleFonts.poppins(fontSize: 13),
                         ),
@@ -944,18 +1008,21 @@ class _CustomizePortfolioFormatScreenState
     );
   }
 
-  InputDecoration _input(String label, {String? hint, String? helper}) =>
-      InputDecoration(
-        labelText: label,
-        hintText: hint,
-        helperText: helper,
-        counterText: '',
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
-      );
+  InputDecoration _input(
+    String label, {
+    String? hint,
+    String? helper,
+    String? error,
+  }) => InputDecoration(
+    labelText: label,
+    hintText: hint,
+    helperText: helper,
+    errorText: error,
+    errorMaxLines: 2,
+    counterText: '',
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+  );
 
   Widget _switchRow(Key key, String label, bool value, ValueChanged<bool> on) {
     return Row(
@@ -965,7 +1032,12 @@ class _CustomizePortfolioFormatScreenState
           key: key,
           value: value,
           activeTrackColor: AppColors.primary,
-          onChanged: _saving ? null : (v) => setState(() => on(v)),
+          onChanged: _saving
+              ? null
+              : (v) {
+                  AppHaptics.selection();
+                  setState(() => on(v));
+                },
         ),
       ],
     );
@@ -985,7 +1057,12 @@ class _CustomizePortfolioFormatScreenState
           controller: _titleController,
           enabled: !_saving,
           maxLength: 120,
-          decoration: _input('Title', hint: defaults.title),
+          onChanged: (_) => setState(() {}),
+          decoration: _input(
+            'Title',
+            hint: defaults.title,
+            error: displayTextError(_titleController.text, 'Title'),
+          ),
           style: GoogleFonts.poppins(fontSize: 13),
         ),
         const SizedBox(height: 10),
@@ -994,10 +1071,12 @@ class _CustomizePortfolioFormatScreenState
           controller: _subtitleController,
           enabled: !_saving,
           maxLength: 120,
+          onChanged: (_) => setState(() {}),
           decoration: _input(
             'Subtitle',
             hint: defaults.subtitle,
             helper: 'Leave blank to remove the subtitle.',
+            error: displayTextError(_subtitleController.text, 'Subtitle'),
           ),
           style: GoogleFonts.poppins(fontSize: 13),
         ),
@@ -1007,9 +1086,11 @@ class _CustomizePortfolioFormatScreenState
           controller: _institutionController,
           enabled: !_saving,
           maxLength: 120,
+          onChanged: (_) => setState(() {}),
           decoration: _input(
             'Header (school name)',
             hint: defaults.institution,
+            error: displayTextError(_institutionController.text, 'School name'),
           ),
           style: GoogleFonts.poppins(fontSize: 13),
         ),
@@ -1062,7 +1143,14 @@ class _CustomizePortfolioFormatScreenState
               inputFormatters: [
                 FilteringTextInputFormatter.deny(RegExp(r'[\r\n]')),
               ],
-              decoration: _input('Label', hint: field.defaultLabel),
+              onChanged: (_) => setState(() {}),
+              decoration: _input(
+                'Label',
+                hint: field.defaultLabel,
+                error: field.enabled
+                    ? displayTextError(field.labelController.text, 'Label')
+                    : null,
+              ),
               style: GoogleFonts.poppins(fontSize: 13),
             ),
           ),

@@ -10,6 +10,7 @@ import '../../services/scanner/live_scan_controller.dart';
 import '../../services/scanner/live_scan_geometry.dart';
 import '../../services/scanner/scanner_camera.dart';
 import 'document_scan_review_screen.dart';
+import '../../widgets/app_toast.dart';
 
 typedef ScanReviewBuilder =
     Widget Function(String path, DocumentCorners corners);
@@ -148,7 +149,10 @@ class _LiveDocumentScannerScreenState extends State<LiveDocumentScannerScreen>
         _torchAvailable = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Flash is not available on this phone.')),
+        AppToast.build(
+          message: 'Flash is not available on this phone.',
+          kind: AppToastKind.error,
+        ),
       );
       return;
     }
@@ -316,10 +320,9 @@ class _LiveDocumentScannerScreenState extends State<LiveDocumentScannerScreen>
             _error = 'Could not capture the document. Please try again.';
           });
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Could not capture the document. Please try again.',
-              ),
+            AppToast.build(
+              message: 'Could not capture the document. Please try again.',
+              kind: AppToastKind.error,
             ),
           );
         }

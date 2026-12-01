@@ -294,10 +294,27 @@ void main() {
     final auth = _Auth();
     final service = PortfolioService(authService: auth);
     await _open(tester, service);
-    await tester.enterText(_field('Full Name'), 'Juan 123');
+    const codeError =
+        'Enter a course code with letters and numbers, e.g. CCSFE4-18.';
+    await tester.enterText(_field('Course Code'), 'yes');
     await tester.pump();
-    expect(find.text('Full Name cannot contain numbers.'), findsNothing);
-    await tester.showKeyboard(_field('Year & Section'));
+    expect(find.text(codeError), findsNothing);
+    await tester.showKeyboard(_field('Full Name'));
+    await tester.pump();
+    expect(find.text(codeError), findsOneWidget);
+    await tester.enterText(_field('Course Code'), 'CCSFE4-18');
+    await tester.pump();
+    expect(find.text(codeError), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    service.dispose();
+    auth.dispose();
+  });
+
+  testWidgets('a number typed in a name is flagged right away', (tester) async {
+    final auth = _Auth();
+    final service = PortfolioService(authService: auth);
+    await _open(tester, service);
+    await tester.enterText(_field('Full Name'), 'Juan 123');
     await tester.pump();
     expect(find.text('Full Name cannot contain numbers.'), findsOneWidget);
     await tester.enterText(_field('Full Name'), 'Juan Dela Cruz');

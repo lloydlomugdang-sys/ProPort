@@ -14,6 +14,7 @@ import 'models/user_profile_model.dart';
 import 'widgets/avatar_action_sheet.dart';
 import 'widgets/profile_avatar.dart';
 import 'widgets/profile_info_row.dart';
+import '../../widgets/app_toast.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key, required this.profile});
@@ -341,15 +342,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
 
   void _showSnackBar(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-        ),
-        backgroundColor: isError ? Colors.red.shade700 : AppColors.success,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      AppToast.build(
+        message: message,
+        kind: isError ? AppToastKind.error : AppToastKind.success,
         duration: const Duration(seconds: 2),
       ),
     );

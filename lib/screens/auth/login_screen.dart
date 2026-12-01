@@ -18,6 +18,7 @@ import 'signup_screen.dart';
 import 'forgot_password_screen.dart';
 import 'verification_code_screen.dart';
 import 'widgets/auth_text_field.dart';
+import '../../widgets/app_toast.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.initialMessage});
@@ -143,17 +144,9 @@ class _LoginScreenState extends State<LoginScreen>
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
-        SnackBar(
-          content: Text(
-            msg,
-            style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),
-          ),
-          backgroundColor: AppColors.danger,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        AppToast.build(
+          message: msg,
+          kind: AppToastKind.error,
           duration: const Duration(seconds: 3),
         ),
       );
@@ -219,8 +212,7 @@ class _LoginScreenState extends State<LoginScreen>
                       onTap: () => Navigator.push(
                         context,
                         PageRouteBuilder(
-                          transitionDuration:
-                              const Duration(milliseconds: 300),
+                          transitionDuration: const Duration(milliseconds: 300),
                           pageBuilder: (_, _, _) => const SignupScreen(),
                           transitionsBuilder: (_, anim, _, child) =>
                               FadeTransition(opacity: anim, child: child),
@@ -344,13 +336,13 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   Widget _fieldLabel(String text) => Text(
-        text,
-        style: GoogleFonts.poppins(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
-        ),
-      );
+    text,
+    style: GoogleFonts.poppins(
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      color: AppColors.textPrimary,
+    ),
+  );
 
   Widget _loginButton() {
     return GestureDetector(

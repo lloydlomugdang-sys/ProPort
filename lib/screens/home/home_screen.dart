@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../constants/category_icons.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../constants/app_theme.dart';
@@ -9,6 +10,7 @@ import '../../services/auth_scope.dart';
 import '../../services/document_models.dart';
 import '../../services/document_scope.dart';
 import '../../services/college_report_scope.dart';
+import '../../widgets/app_skeleton.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/tracker_row.dart';
 import '../../widgets/stat_card.dart';
@@ -147,13 +149,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           if (!documents.hasLoadedDocuments)
                             FadeSlideIn(
                               delay: const Duration(milliseconds: 200),
-                              child: _DocumentMetricsState(
-                                isLoading: documents.isLoading,
-                                message: documents.errorMessage,
-                                onRetry: () => documents
-                                    .load(force: true)
-                                    .catchError((_) {}),
-                              ),
+                              child: documents.isLoading
+                                  ? const DashboardFilesSkeleton(
+                                      key: Key('dashboard-files-skeleton'),
+                                    )
+                                  : _DocumentMetricsState(
+                                      message: documents.errorMessage,
+                                      onRetry: () => documents
+                                          .load(force: true)
+                                          .catchError((_) {}),
+                                    ),
                             )
                           else ...[
                             FadeSlideIn(
@@ -555,7 +560,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final report = CollegeReportScope.maybeOf(context);
     final trackerItems = [
       _TrackerItem(
-        icon: Icons.badge_outlined,
+        icon: categoryIcon('curriculum-vitae'),
         'Curriculum Vitae',
         _trackerStatus(summary.categoryCount('curriculum-vitae')),
         summary.folderCount('curriculum-vitae', 'curriculum-vitae') == 0
@@ -563,7 +568,7 @@ class _HomeScreenState extends State<HomeScreen> {
             : 'Evidence recorded; review it before export.',
       ),
       _TrackerItem(
-        icon: Icons.menu_book_outlined,
+        icon: categoryIcon('scholastic-record'),
         'Scholastic Record',
         _trackerStatus(summary.categoryCount('scholastic-record')),
         [
@@ -580,7 +585,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ].join('\n'),
       ),
       _TrackerItem(
-        icon: Icons.assignment_outlined,
+        icon: categoryIcon('college-report'),
         'College Report',
         TrackerStatus.none,
         report?.dirty == true
@@ -631,22 +636,22 @@ class _HomeScreenState extends State<HomeScreen> {
       _FileCountItem(
         'Creative Titles',
         summary.creativeTitleCount,
-        Icons.title_rounded,
+        categoryIcon('creative-title'),
       ),
       _FileCountItem(
         'Certificates',
         summary.categoryCount('certificates'),
-        Icons.workspace_premium_outlined,
+        categoryIcon('certificates'),
       ),
       _FileCountItem(
         'Accomplishments',
         summary.categoryCount('accomplishments'),
-        Icons.emoji_events_outlined,
+        categoryIcon('accomplishments'),
       ),
       _FileCountItem(
         'Other Achievements',
         summary.categoryCount('other-achievements'),
-        Icons.star_outline_rounded,
+        categoryIcon('other-achievements'),
       ),
     ];
     Widget tile(_FileCountItem item) => Expanded(
@@ -821,13 +826,8 @@ class _HeroChip extends StatelessWidget {
 }
 
 class _DocumentMetricsState extends StatelessWidget {
-  const _DocumentMetricsState({
-    required this.isLoading,
-    required this.message,
-    required this.onRetry,
-  });
+  const _DocumentMetricsState({required this.message, required this.onRetry});
 
-  final bool isLoading;
   final String? message;
   final VoidCallback onRetry;
 
@@ -839,24 +839,18 @@ class _DocumentMetricsState extends StatelessWidget {
       decoration: AppTheme.card(),
       child: Column(
         children: [
-          if (isLoading)
-            const CircularProgressIndicator(color: AppColors.primary)
-          else
-            const Icon(
-              Icons.cloud_off_outlined,
-              color: AppColors.textMuted,
-              size: 30,
-            ),
+          const Icon(
+            Icons.cloud_off_outlined,
+            color: AppColors.textMuted,
+            size: 30,
+          ),
           const SizedBox(height: 10),
           Text(
-            isLoading
-                ? 'Loading your documents...'
-                : message ?? 'Document totals are unavailable.',
+            message ?? 'Document totals are unavailable.',
             textAlign: TextAlign.center,
             style: AppTextStyles.bodySmall,
           ),
-          if (!isLoading)
-            TextButton(onPressed: onRetry, child: const Text('Try Again')),
+          TextButton(onPressed: onRetry, child: const Text('Try Again')),
         ],
       ),
     );

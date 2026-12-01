@@ -52,6 +52,10 @@ class AppColors {
   static const Color warning = Color(0xFFF39C12);
   static const Color danger  = Color(0xFFB42318); // 6.6:1 on white
 
+  // ─── Loading skeletons ────────────────────────────────────────────────────
+  static const Color skeletonBase      = Color(0xFFE5EEF3);
+  static const Color skeletonHighlight = Color(0xFFF7FAFC);
+
   // ─── Camera scanner (drawn over the dark camera preview) ──────────────────
   // Bright on purpose so they read on black; don't use them on white.
   static const Color scanGuideReady = Color(0xFF4ADE80); // page found, steady

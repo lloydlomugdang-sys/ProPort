@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_theme.dart';
 import '../../widgets/motion.dart';
+import 'widgets/password_rules_checklist.dart';
 import 'widgets/auth_hero.dart';
 import 'widgets/auth_form_feedback.dart';
 import '../../services/form_validation.dart';
@@ -14,6 +15,7 @@ import '../../services/auth_scope.dart';
 import 'login_screen.dart';
 import 'verification_code_screen.dart';
 import 'widgets/auth_text_field.dart';
+import '../../widgets/app_toast.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -30,8 +32,6 @@ class _SignupScreenState extends State<SignupScreen>
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   bool _isLoading = false;
-
-
 
   late final AnimationController _fadeCtrl;
   late final Animation<double> _fadeAnim;
@@ -206,15 +206,9 @@ class _SignupScreenState extends State<SignupScreen>
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
-        SnackBar(
-          content: Text(
-            msg,
-            style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),
-          ),
-          backgroundColor: AppColors.danger,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        AppToast.build(
+          message: msg,
+          kind: AppToastKind.error,
           duration: const Duration(seconds: 3),
         ),
       );
@@ -395,6 +389,7 @@ class _SignupScreenState extends State<SignupScreen>
               color: AppColors.primary,
             ),
           ),
+          PasswordRulesChecklist(controller: _passwordCtrl),
 
           const SizedBox(height: 14),
 
@@ -427,13 +422,13 @@ class _SignupScreenState extends State<SignupScreen>
   }
 
   Widget _fieldLabel(String text) => Text(
-        text,
-        style: GoogleFonts.poppins(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
-        ),
-      );
+    text,
+    style: GoogleFonts.poppins(
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      color: AppColors.textPrimary,
+    ),
+  );
 
   Widget _signUpButton() {
     return GestureDetector(

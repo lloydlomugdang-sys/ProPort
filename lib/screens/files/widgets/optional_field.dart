@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../constants/app_colors.dart';
+import '../../../utils/haptics.dart';
 
 /// Optional expandable text area matching the wireframe.
 /// Shows a label and a switch. When on, animates in a multiline text field.
@@ -29,7 +30,10 @@ class OptionalField extends StatelessWidget {
       children: [
         // Label + switch row
         GestureDetector(
-          onTap: onToggle,
+          onTap: () {
+            AppHaptics.selection();
+            onToggle();
+          },
           behavior: HitTestBehavior.opaque,
           child: Row(
             children: [
@@ -48,7 +52,10 @@ class OptionalField extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: Switch(
                   value: isEnabled,
-                  onChanged: (_) => onToggle(),
+                  onChanged: (_) {
+                    AppHaptics.selection();
+                    onToggle();
+                  },
                   activeTrackColor: AppColors.primary,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),

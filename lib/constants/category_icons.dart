@@ -19,7 +19,7 @@ IconData categoryIcon(String key) {
       return Icons.assignment_outlined;
     case 'creative-title':
     case 'creative-titles':
-      return Icons.title_rounded;
+      return Icons.bookmarks_outlined;
     default:
       return Icons.folder_outlined;
   }

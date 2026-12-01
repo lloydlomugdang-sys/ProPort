@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../constants/app_colors.dart';
 import '../../../services/api_client.dart';
+import '../../../services/form_validation.dart';
+import '../../../utils/haptics.dart';
 import '../../../services/portfolio_scope.dart';
 import '../../../services/portfolio_template.dart';
 import '../models/portfolio_models.dart';
@@ -30,8 +33,21 @@ class _PortfolioCreativeTitlesDialogState
   };
   bool _saving = false;
   String? _error;
+  String? _fieldError(String key) {
+    final rule = widget.template.enabledSections.firstWhere(
+      (s) => s.key == key,
+    );
+    return displayTextError(_controllers[key]!.text, '${rule.label} title');
+  }
+
   Future<void> _save() async {
     if (_saving) return;
+    final problem = _controllers.keys.map(_fieldError).nonNulls.firstOrNull;
+    if (problem != null) {
+      AppHaptics.error();
+      setState(() => _error = problem);
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -88,14 +104,21 @@ class _PortfolioCreativeTitlesDialogState
                 controller: _controllers[rule.key],
                 maxLength: 200,
                 enabled: !_saving,
+                onChanged: (_) => setState(() => _error = null),
                 decoration: InputDecoration(
                   labelText: rule.label,
                   alignLabelWithHint: true,
+                  errorText: _fieldError(rule.key),
+                  errorMaxLines: 2,
                 ),
                 maxLines: 2,
               ),
             if (_error != null)
-              Text(_error!, key: const Key('creative-titles-error')),
+              Text(
+                _error!,
+                key: const Key('creative-titles-error'),
+                style: const TextStyle(color: AppColors.danger),
+              ),
           ],
         ),
       ),

@@ -5,6 +5,7 @@ import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../constants/app_theme.dart';
 import '../../utils/display_format.dart';
+import '../../widgets/app_skeleton.dart';
 import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/motion.dart';
 import '../../services/api_client.dart';
@@ -16,6 +17,8 @@ import '../../widgets/primary_button.dart';
 import 'models/portfolio_models.dart';
 import 'portfolio_info_screen.dart';
 import 'portfolio_preview_screen.dart';
+import '../../widgets/app_toast.dart';
+import '../../utils/haptics.dart';
 
 class PortfolioListScreen extends StatefulWidget {
   const PortfolioListScreen({super.key});
@@ -156,6 +159,7 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    AppHaptics.destructive();
 
     setState(() => _deletingId = portfolio.id);
     try {
@@ -179,9 +183,9 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: isError ? AppColors.danger : AppColors.success,
+        AppToast.build(
+          message: message,
+          kind: isError ? AppToastKind.error : AppToastKind.success,
         ),
       );
   }
@@ -215,10 +219,7 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
     List<PortfolioRecord> portfolios,
   ) {
     if (service.isLoading && !service.hasLoaded) {
-      return const Center(
-        key: Key('portfolio-loading'),
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
+      return const PortfolioListSkeleton(key: Key('portfolio-loading'));
     }
 
     if (_errorMessage != null && portfolios.isEmpty) {

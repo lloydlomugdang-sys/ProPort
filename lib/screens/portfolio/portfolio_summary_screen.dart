@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../constants/category_icons.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_theme.dart';
 import '../../services/portfolio_template.dart';
@@ -197,7 +198,7 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: _ToolTile(
-                                        icon: Icons.title_rounded,
+                                        icon: categoryIcon('creative-title'),
                                         label: 'Edit Section Creative Titles',
                                         onTap: () =>
                                             _openCreativeTitles(template),

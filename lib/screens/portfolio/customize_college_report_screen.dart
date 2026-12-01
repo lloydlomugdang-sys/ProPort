@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
+import '../../services/form_validation.dart';
 import '../../services/college_report_models.dart';
 import '../../services/portfolio_template.dart';
 import '../../widgets/grad_app_bar.dart';
@@ -258,6 +259,8 @@ class _RewordDialog extends StatefulWidget {
 class _RewordDialogState extends State<_RewordDialog> {
   late final _controller = TextEditingController(text: widget.initial);
 
+  String? get _error => displayTextError(_controller.text, 'The wording');
+
   @override
   void dispose() {
     _controller.dispose();
@@ -275,7 +278,12 @@ class _RewordDialogState extends State<_RewordDialog> {
         maxLength: 500,
         minLines: 2,
         maxLines: 6,
-        decoration: const InputDecoration(border: OutlineInputBorder()),
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          border: const OutlineInputBorder(),
+          errorText: _error,
+          errorMaxLines: 2,
+        ),
       ),
       actions: [
         TextButton(
@@ -288,7 +296,9 @@ class _RewordDialogState extends State<_RewordDialog> {
         ),
         TextButton(
           key: const Key('reword-save-btn'),
-          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          onPressed: _error != null
+              ? null
+              : () => Navigator.pop(context, _controller.text.trim()),
           child: const Text('Save'),
         ),
       ],

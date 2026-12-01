@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_theme.dart';
+import '../../services/form_validation.dart';
 import '../../services/api_client.dart';
 import '../../services/document_models.dart';
 import '../../services/document_picker.dart';
@@ -25,6 +26,8 @@ import 'widgets/custom_dropdown.dart';
 import 'widgets/date_picker_field.dart';
 import 'widgets/optional_field.dart';
 import 'widgets/upload_card.dart';
+import '../../widgets/app_toast.dart';
+import '../../utils/haptics.dart';
 
 enum _OcrField { content, folder, title, date, description }
 
@@ -721,16 +724,15 @@ class _AddFileScreenState extends State<AddFileScreen>
         _FormField.folder: 'Please select a folder.'
       else if (category != null && folder == null)
         _FormField.folder: 'This folder is unavailable.',
-      if (title.isEmpty)
-        _FormField.title: 'Title is required.'
-      else if (title.length > 200)
-        _FormField.title: 'Title cannot exceed 200 characters.',
+      if (documentTitleError(title) case final String error)
+        _FormField.title: error,
       if (_selectedDate == null) _FormField.date: 'Date is required.',
       if (isTor && !_scholastic.reflectionSatisfied(_reflectionCtrl.text))
         _FormField.reflection:
             'Enter a TOR reflection or confirm that it is already included in the uploaded document.',
     };
     setState(() => _fieldErrors = errors);
+    if (errors.isNotEmpty) AppHaptics.error();
     if (errors.isNotEmpty || category == null || folder == null) {
       final first = _FormField.values.firstWhere(errors.containsKey);
       final fieldContext = _fieldKeys[first]!.currentContext;
@@ -773,17 +775,9 @@ class _AddFileScreenState extends State<AddFileScreen>
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'File uploaded successfully.',
-            style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-          ),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        AppToast.build(
+          message: 'File uploaded successfully.',
+          kind: AppToastKind.success,
           duration: const Duration(seconds: 3),
         ),
       );
@@ -1174,15 +1168,9 @@ class _AddFileScreenState extends State<AddFileScreen>
   void _showSnack(String msg) {
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          msg,
-          style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-        ),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      AppToast.build(
+        message: msg,
+        kind: AppToastKind.error,
         duration: const Duration(seconds: 3),
       ),
     );

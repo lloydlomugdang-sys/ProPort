@@ -15,6 +15,8 @@ import 'files/files_screen.dart';
 import 'home/home_screen.dart';
 import 'profile/profile_screen.dart';
 import 'settings/settings_screen.dart' show SettingsScreen;
+import '../widgets/app_toast.dart';
+import '../utils/haptics.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key, this.filePicker});
@@ -37,8 +39,7 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => MainScreenState();
 }
 
-class MainScreenState extends State<MainScreen>
-    with TickerProviderStateMixin {
+class MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   static MainScreenState? _activeInstance;
 
   /// Fades the newly selected tab in. Pages stay in the IndexedStack, so
@@ -122,12 +123,14 @@ class MainScreenState extends State<MainScreen>
   }
 
   void _onTabChanged(int index) {
+    if (_currentIndex != index) AppHaptics.selection();
     if (_isAddExpanded) _closeAddMenu();
     if (_currentIndex != index) _fadeInTab();
     setState(() => _currentIndex = index);
   }
 
   void _toggleAddMenu() {
+    AppHaptics.tap();
     if (_isAddExpanded) {
       _closeAddMenu();
     } else {
@@ -158,10 +161,7 @@ class MainScreenState extends State<MainScreen>
         PageRouteBuilder(
           pageBuilder: (_, _, _) => DocumentScope(
             documentService: service,
-            child: AddFileScreen(
-              initialFiles: pages,
-              filePicker: _filePicker,
-            ),
+            child: AddFileScreen(initialFiles: pages, filePicker: _filePicker),
           ),
           transitionDuration: const Duration(milliseconds: 300),
           transitionsBuilder: (_, anim, _, child) => FadeTransition(
@@ -173,17 +173,9 @@ class MainScreenState extends State<MainScreen>
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Unable to scan document. Please try again.',
-            style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        AppToast.build(
+          message: 'Unable to scan document. Please try again.',
+          kind: AppToastKind.error,
         ),
       );
     }
@@ -197,17 +189,10 @@ class MainScreenState extends State<MainScreen>
 
       if (selected.length > 20) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'You can select up to 20 documents. Selected: ${selected.length}.',
-              style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-            ),
-            backgroundColor: AppColors.primary,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          AppToast.build(
+            message:
+                'You can select up to 20 documents. Selected: ${selected.length}.',
+            kind: AppToastKind.error,
           ),
         );
         return;
@@ -221,17 +206,9 @@ class MainScreenState extends State<MainScreen>
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Unable to read the selected file. Please try another file.',
-            style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        AppToast.build(
+          message: 'Unable to read the selected file. Please try another file.',
+          kind: AppToastKind.error,
         ),
       );
     }
@@ -332,7 +309,9 @@ class MainScreenState extends State<MainScreen>
                         child: FadeTransition(
                           opacity: _fadeAnim,
                           child: Container(
-                            color: AppColors.primaryDark.withValues(alpha: 0.38),
+                            color: AppColors.primaryDark.withValues(
+                              alpha: 0.38,
+                            ),
                           ),
                         ),
                       ),

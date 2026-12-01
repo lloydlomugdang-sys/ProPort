@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
@@ -8,6 +7,7 @@ import '../../services/college_report_scope.dart';
 import '../../services/college_report_service.dart';
 import '../../services/document_models.dart';
 import '../../services/document_scope.dart';
+import '../../widgets/app_skeleton.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/file_list_item.dart';
 import '../../widgets/filter_chip_bar.dart';
@@ -20,6 +20,8 @@ import 'document_ocr_screen.dart';
 import 'document_pdf_screen.dart';
 import 'college_report_screen.dart';
 import 'widgets/move_to_folder_sheet.dart';
+import '../../widgets/app_toast.dart';
+import '../../utils/haptics.dart';
 
 class ViewFilesScreen extends StatefulWidget {
   const ViewFilesScreen({
@@ -123,6 +125,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    AppHaptics.destructive();
 
     setState(() => _deleting.add(document.id));
     try {
@@ -193,15 +196,9 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
 
   void _showSnack(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
-        ),
-        backgroundColor: isError ? AppColors.danger : AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      AppToast.build(
+        message: message,
+        kind: isError ? AppToastKind.error : AppToastKind.success,
       ),
     );
   }
@@ -388,11 +385,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
                 searchAndFilters,
                 Expanded(
                   child: service.isLoading && !service.hasLoadedDocuments
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.primary,
-                          ),
-                        )
+                      ? const FileListSkeleton()
                       : visible.isEmpty
                       ? EmptyState(
                           message: 'No files found.',

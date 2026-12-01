@@ -15,6 +15,7 @@ import 'models/portfolio_models.dart';
 import 'portfolio_preview_screen.dart';
 import 'widgets/export_option_card.dart';
 import 'widgets/step_indicator.dart';
+import '../../widgets/app_toast.dart';
 
 /// Screen 3 of 3 — Export Portfolio.
 /// Lets the user choose PDF or DOCX, then opens the Portfolio Preview screen.
@@ -155,9 +156,9 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
       final saved = await PortfolioScope.exporterOf(context).saveToDevice(file);
       if (saved && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Portfolio saved successfully.'),
-            backgroundColor: AppColors.primary,
+          AppToast.build(
+            message: 'Portfolio saved successfully.',
+            kind: AppToastKind.success,
             duration: Duration(seconds: 3),
           ),
         );

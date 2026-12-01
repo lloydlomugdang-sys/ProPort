@@ -25,6 +25,7 @@ import 'portfolio_list_screen.dart';
 import 'portfolio_export_screen.dart';
 import 'widgets/portfolio_documents_builder.dart';
 import '../../widgets/app_empty_state.dart';
+import '../../widgets/app_toast.dart';
 
 /// Read-only preview of saved portfolio information.
 /// Styled to resemble the first page of an academic PDF document rather
@@ -74,9 +75,9 @@ class _PortfolioPreviewScreenState extends State<PortfolioPreviewScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? AppColors.danger : AppColors.primary,
+      AppToast.build(
+        message: message,
+        kind: isError ? AppToastKind.error : AppToastKind.success,
         duration: Duration(seconds: isError ? 4 : 3),
       ),
     );

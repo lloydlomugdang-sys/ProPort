@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:proport_app/widgets/app_skeleton.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:proport_app/constants/app_colors.dart';
@@ -92,7 +93,7 @@ void main() {
     await tester.pumpWidget(_testApp(auth));
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(ProfileDetailsSkeleton), findsOneWidget);
 
     pending.complete(
       _user(

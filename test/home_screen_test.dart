@@ -486,7 +486,7 @@ void main() {
     await tester.pumpWidget(_testApp(auth, documents));
     await tester.pump();
 
-    expect(find.text('Loading your documents...'), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-files-skeleton')), findsOneWidget);
     expect(find.text('43'), findsNothing);
     expect(find.text('11'), findsNothing);
     expect(find.text('30'), findsNothing);
