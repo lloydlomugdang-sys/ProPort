@@ -196,7 +196,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Generate Portfolio'));
+      // Center the button: the Dashboard's compact header is pinned at the
+      // top once the page scrolls, so a top-aligned target sits under it.
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Generate Portfolio')),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Generate Portfolio'));
       await tester.pumpAndSettle();
       expect(find.text('Title Page'), findsOneWidget);
@@ -204,7 +210,13 @@ void main() {
       expect(find.byType(PortfolioListScreen), findsNothing);
       await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('My Portfolios'));
+      // Center the button: the Dashboard's compact header is pinned at the
+      // top once the page scrolls, so a top-aligned target sits under it.
+      await Scrollable.ensureVisible(
+        tester.element(find.text('My Portfolios')),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('My Portfolios'));
       await tester.pumpAndSettle();
       expect(find.byType(PortfolioListScreen), findsOneWidget);

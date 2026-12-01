@@ -30,6 +30,22 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _documentLoadRequested = false;
 
+  /// Drives the iOS-style header: the large header moves and fades as the
+  /// page scrolls, and a compact navy bar takes over at the top.
+  final ScrollController _scroll = ScrollController();
+
+  /// Scroll distance over which the compact bar fades in.
+  static const double _collapseStart = 96;
+  static const double _collapseEnd = 150;
+
+  double get _offset => _scroll.hasClients ? _scroll.offset : 0;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -85,84 +101,99 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: AppColors.background,
         // Entrance animations sit inside the scroll view so it always fills
         // the body height and can scroll freely on small screens.
-        body: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 110),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FadeSlideIn(
-                offset: const Offset(0, -12),
-                child: _buildHero(currentUser, auth.avatarBytes),
+        body: Stack(
+          children: [
+            _buildOverscrollFill(),
+            SingleChildScrollView(
+              controller: _scroll,
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
               ),
-              Transform.translate(
-                offset: const Offset(0, -40),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: FadeSlideIn(
-                    delay: const Duration(milliseconds: 120),
-                    offset: const Offset(0, 24),
-                    child: _buildActionsCard(),
+              padding: const EdgeInsets.only(bottom: 110),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FadeSlideIn(
+                    offset: const Offset(0, -12),
+                    child: AnimatedBuilder(
+                      animation: _scroll,
+                      builder: (context, _) =>
+                          _buildHero(currentUser, auth.avatarBytes, _offset),
+                    ),
                   ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!documents.hasLoadedDocuments)
-                      FadeSlideIn(
-                        delay: const Duration(milliseconds: 200),
-                        child: _DocumentMetricsState(
-                          isLoading: documents.isLoading,
-                          message: documents.errorMessage,
-                          onRetry: () =>
-                              documents.load(force: true).catchError((_) {}),
-                        ),
-                      )
-                    else ...[
-                      FadeSlideIn(
-                        delay: const Duration(milliseconds: 200),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SectionHeader(title: 'Your Files'),
-                            const SizedBox(height: 10),
-                            PressableScale(
-                              child: StatCard(
-                                label: 'Total Files',
-                                value: documents.summary.totalCount.toString(),
-                                icon: Icons.folder_copy_rounded,
-                                onTap: () => _openCategory('All Files'),
-                              ),
+                  Transform.translate(
+                    offset: const Offset(0, -40),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: FadeSlideIn(
+                        delay: const Duration(milliseconds: 120),
+                        offset: const Offset(0, 24),
+                        child: _buildActionsCard(),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (!documents.hasLoadedDocuments)
+                          FadeSlideIn(
+                            delay: const Duration(milliseconds: 200),
+                            child: _DocumentMetricsState(
+                              isLoading: documents.isLoading,
+                              message: documents.errorMessage,
+                              onRetry: () => documents
+                                  .load(force: true)
+                                  .catchError((_) {}),
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      FadeSlideIn(
-                        delay: const Duration(milliseconds: 260),
-                        child: _buildUploadedFiles(documents.summary),
-                      ),
-                      const SizedBox(height: 24),
-                      FadeSlideIn(
-                        delay: const Duration(milliseconds: 340),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SectionHeader(title: 'Portfolio Tracker'),
-                            const SizedBox(height: 10),
-                            _buildPortfolioTracker(documents.summary),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                          )
+                        else ...[
+                          FadeSlideIn(
+                            delay: const Duration(milliseconds: 200),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SectionHeader(title: 'Your Files'),
+                                const SizedBox(height: 10),
+                                PressableScale(
+                                  child: StatCard(
+                                    label: 'Total Files',
+                                    value: documents.summary.totalCount
+                                        .toString(),
+                                    icon: Icons.folder_copy_rounded,
+                                    onTap: () => _openCategory('All Files'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          FadeSlideIn(
+                            delay: const Duration(milliseconds: 260),
+                            child: _buildUploadedFiles(documents.summary),
+                          ),
+                          const SizedBox(height: 24),
+                          FadeSlideIn(
+                            delay: const Duration(milliseconds: 340),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SectionHeader(title: 'Portfolio Tracker'),
+                                const SizedBox(height: 10),
+                                _buildPortfolioTracker(documents.summary),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            _buildCompactBar(currentUser, auth.avatarBytes),
+          ],
         ),
       ),
     );
@@ -175,10 +206,117 @@ class _HomeScreenState extends State<HomeScreen> {
     return 'Good evening,';
   }
 
-  Widget _buildHero(AuthUser? user, Uint8List? avatarBytes) {
+  /// Navy area behind the header that grows when the page is pulled down,
+  /// so the bounce shows navy instead of a gap above the header.
+  Widget _buildOverscrollFill() {
+    return AnimatedBuilder(
+      animation: _scroll,
+      builder: (context, _) {
+        final pull = (-_offset).clamp(0.0, double.infinity);
+        return Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: pull + 120,
+          child: const ColoredBox(color: AppColors.primaryDark),
+        );
+      },
+    );
+  }
+
+  /// Compact bar pinned at the top once the large header scrolls away.
+  /// Tapping it scrolls back to the top, like an iOS navigation bar.
+  Widget _buildCompactBar(AuthUser? user, Uint8List? avatarBytes) {
     final top = MediaQuery.paddingOf(context).top;
+    return AnimatedBuilder(
+      animation: _scroll,
+      builder: (context, _) {
+        final t = ((_offset - _collapseStart) / (_collapseEnd - _collapseStart))
+            .clamp(0.0, 1.0);
+        final name = user == null
+            ? ''
+            : '${user.firstName} ${user.lastName}'.trim();
+        return Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: Offstage(
+            offstage: t == 0,
+            child: Opacity(
+              opacity: t,
+              child: GestureDetector(
+                onTap: () => _scroll.animateTo(
+                  0,
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.easeOutCubic,
+                ),
+                child: Container(
+                  height: top + 56,
+                  padding: EdgeInsets.fromLTRB(16, top, 16, 0),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: AppColors.heroGradient,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryDark.withValues(
+                          alpha: 0.25 * t,
+                        ),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Transform.translate(
+                    offset: Offset(0, 8 * (1 - t)),
+                    child: Row(
+                      children: [
+                        ProfileAvatar(
+                          size: 32,
+                          avatarBytes: avatarBytes,
+                          initials: user?.initials,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            name.isEmpty ? 'Dashboard' : name,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.keyboard_arrow_up_rounded,
+                          color: AppColors.onHeroMuted,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHero(AuthUser? user, Uint8List? avatarBytes, double offset) {
+    final top = MediaQuery.paddingOf(context).top;
+    // Scrolling up: content drifts slower than the page and fades out.
+    // Pulling down: content grows slightly, like an iOS large title.
+    final up = offset.clamp(0.0, 200.0);
+    final pull = (-offset).clamp(0.0, 200.0);
+    final fade = (1 - up / 110).clamp(0.0, 1.0);
+    final scale = 1 + pull / 900;
     return Container(
       padding: EdgeInsets.fromLTRB(20, top + 14, 20, 64),
+      clipBehavior: Clip.antiAlias,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: AppColors.heroGradient,
@@ -187,34 +325,46 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Dashboard',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.4,
-                    color: AppColors.onHeroMuted,
-                  ),
+      child: Opacity(
+        opacity: fade,
+        child: Transform.translate(
+          offset: Offset(0, up * 0.3),
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.topLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Dashboard',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.4,
+                          color: AppColors.onHeroMuted,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          InkWell(
-            key: const Key('dashboard-profile-card'),
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+                const SizedBox(height: 14),
+                InkWell(
+                  key: const Key('dashboard-profile-card'),
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ProfileScreen(),
+                    ),
+                  ),
+                  child: _buildUserCard(user, avatarBytes),
+                ),
+              ],
             ),
-            child: _buildUserCard(user, avatarBytes),
           ),
-        ],
+        ),
       ),
     );
   }
