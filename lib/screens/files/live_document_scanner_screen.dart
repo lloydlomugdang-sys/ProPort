@@ -424,8 +424,8 @@ class _LiveDocumentScannerScreenState extends State<LiveDocumentScannerScreen>
 
   ({IconData icon, Color color, String text}) _hint() {
     const white = AppColors.white;
-    const amber = Color(0xFFFBBF24);
-    const green = Color(0xFF4ADE80);
+    const amber = AppColors.scanGuideHint;
+    const green = AppColors.scanGuideReady;
     if (_capturing) {
       return (
         icon: Icons.hourglass_top_rounded,
@@ -635,7 +635,7 @@ class _LiveDocumentScannerScreenState extends State<LiveDocumentScannerScreen>
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: _auto
-                        ? const Color(0xFF4ADE80)
+                        ? AppColors.scanGuideReady
                         : AppColors.white.withValues(alpha: .5),
                   ),
                 ),
@@ -872,14 +872,13 @@ class _ScanOutline extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = (stable ? Colors.greenAccent : Colors.amberAccent).withValues(
-          alpha: .12,
-        ),
+        ..color = (stable ? AppColors.scanGuideReady : AppColors.scanGuideHint)
+            .withValues(alpha: .12),
     );
     canvas.drawPath(
       path,
       Paint()
-        ..color = stable ? Colors.greenAccent : Colors.amberAccent
+        ..color = stable ? AppColors.scanGuideReady : AppColors.scanGuideHint
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );

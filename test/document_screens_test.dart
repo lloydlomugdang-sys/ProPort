@@ -2230,6 +2230,48 @@ void main() {
     },
   );
 
+  testWidgets(
+    'after Skip, reading again starts at once and the skipped result is ignored',
+    (tester) async {
+      final skipped = Completer<DocumentOcrResult>();
+      final fresh = Completer<DocumentOcrResult>();
+      final service = _ScreenDocumentService()
+        ..previewResponses.addAll([skipped.future, fresh.future]);
+      final picker = _FakePicker(null)..scanPages = [scanPage(1)];
+      await tester.pumpWidget(_app(service, AddFileScreen(filePicker: picker)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scan Camera'));
+      await tester.pump();
+      expect(service.previewCalls, 1);
+
+      await tester.ensureVisible(find.byKey(const Key('skip-reading-button')));
+      await tester.tap(find.byKey(const Key('skip-reading-button')));
+      await tester.pump();
+
+      // The skipped request is still pending, yet reading again starts now.
+      await tester.ensureVisible(find.text('Read the file again'));
+      await tester.tap(find.text('Read the file again'));
+      await tester.pump();
+      expect(service.previewCalls, 2);
+      expect(find.byKey(const Key('reading-card')), findsOneWidget);
+
+      fresh.complete(_suggestedOcr());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('reading-card')), findsNothing);
+      expect(find.byKey(const Key('auto-tag-title')), findsOneWidget);
+
+      // The skipped request finishing late changes nothing.
+      skipped.complete(
+        const DocumentOcrResult(status: DocumentOcrStatus.failed),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('auto-tag-title')), findsOneWidget);
+      expect(find.byKey(const Key('reading-card')), findsNothing);
+      expect(service.previewCalls, 2);
+      service.disposeWithAuth();
+    },
+  );
+
   testWidgets('auto-filled fields are tagged and the tag clears the field', (
     tester,
   ) async {

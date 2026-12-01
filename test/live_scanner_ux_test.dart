@@ -172,7 +172,12 @@ void main() {
     temp = await Directory.systemTemp.createTemp('gradport_scan_ux_');
   });
   tearDown(() async {
-    await temp.delete(recursive: true);
+    try {
+      await temp.delete(recursive: true);
+    } on FileSystemException {
+      // Windows refuses to delete a file that is still open (a captured page
+      // can be held by the image cache). It is only a temp folder.
+    }
   });
 
   testWidgets('hint pill explains each state', (tester) async {

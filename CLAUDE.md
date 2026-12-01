@@ -23,3 +23,4 @@ Not wanted for now: sharing or importing templates between students, a server-si
 - Keep the Academic Navy look: a navy collapsing header on top-level pages (`NavyHeaderPage` in `lib/widgets/navy_header_page.dart`), cards built with `AppTheme.card()`, and primary actions pinned at the bottom (`BottomActionBar` in `lib/widgets/bottom_action_bar.dart`).
 - Don't show stats, progress or features the app doesn't actually have.
 - Text must pass WCAG AA contrast, at least 4.5:1 for normal text.
+- No ML Kit and no new machine learning anywhere in the project. The camera scanner (`lib/services/scanner/`) and its frame hints stay classical computer vision: plain pixel math in Dart, no models. The existing Tesseract.js OCR and the optional Gemini metadata suggestions on the backend stay as they are; don't change them without asking.
