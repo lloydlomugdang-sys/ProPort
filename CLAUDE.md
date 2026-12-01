@@ -16,3 +16,10 @@ With nothing customized, the output is the same as before. The details are in `b
 Flutter side: models are in `lib/services/portfolio_template.dart`. The screens are `lib/screens/portfolio/customize_portfolio_format_screen.dart` and `customize_college_report_screen.dart`. Tests are `test/portfolio_format_options_test.dart` and `backend/tests/portfolios/portfolio-format-options.test.ts`.
 
 Not wanted for now: sharing or importing templates between students, a server-side default template, and editable margins.
+
+## Conventions
+
+- New or changed screens must use `AppTheme` (`lib/constants/app_theme.dart`) and the `AppColors` tokens (`lib/constants/app_colors.dart`). Don't hard-code colors or text styles.
+- Keep the Academic Navy look: a navy collapsing header on top-level pages (`NavyHeaderPage` in `lib/widgets/navy_header_page.dart`), cards built with `AppTheme.card()`, and primary actions pinned at the bottom (`BottomActionBar` in `lib/widgets/bottom_action_bar.dart`).
+- Don't show stats, progress or features the app doesn't actually have.
+- Text must pass WCAG AA contrast, at least 4.5:1 for normal text.
