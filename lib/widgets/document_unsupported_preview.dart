@@ -62,7 +62,7 @@ class DocumentUnsupportedPreview extends StatelessWidget {
           label: 'Text Document',
         );
       default:
-        return const _FileTypeDetails(
+        return _FileTypeDetails(
           icon: Icons.insert_drive_file_rounded,
           color: AppColors.primary,
           label: 'Document',
@@ -169,14 +169,14 @@ class DocumentUnsupportedPreview extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: AppColors.cardBorder),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.visibility_outlined,
                   size: 13,
                   color: AppColors.primary,

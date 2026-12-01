@@ -122,7 +122,7 @@ class PortfolioStepHeader extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     return Container(
       padding: EdgeInsets.fromLTRB(8, top + 4, 20, 18),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: AppColors.heroGradient,
           begin: Alignment.topLeft,

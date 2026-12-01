@@ -737,7 +737,7 @@ class _LiveDocumentScannerScreenState extends State<LiveDocumentScannerScreen>
                     key: const Key('live-scan-done'),
                     onPressed: _capturing ? null : _finish,
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: AppColors.primaryFill,
                       foregroundColor: AppColors.white,
                       minimumSize: const Size(0, 44),
                       shape: RoundedRectangleBorder(

@@ -207,7 +207,7 @@ class _DocumentImagePreviewState extends State<DocumentImagePreview> {
         child: SizedBox(
           width: (size * 0.4).clamp(16.0, 28.0),
           height: (size * 0.4).clamp(16.0, 28.0),
-          child: const CircularProgressIndicator(
+          child: CircularProgressIndicator(
             strokeWidth: 2,
             color: AppColors.primary,
           ),

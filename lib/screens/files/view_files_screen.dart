@@ -116,10 +116,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: AppColors.danger),
-            ),
+            child: Text('Delete', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -217,7 +214,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
               : 'Unable to check saved responses.'
         : 'Not started';
     return Card(
-      color: Colors.white,
+      color: AppColors.surface,
       margin: const EdgeInsets.all(16),
       child: Padding(
         padding: const EdgeInsets.all(16),

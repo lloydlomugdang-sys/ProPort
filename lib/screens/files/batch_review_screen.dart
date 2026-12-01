@@ -150,7 +150,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
               ElevatedButton(
                 onPressed: () => Navigator.pop(dialogCtx, true),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.danger,
+                  backgroundColor: AppColors.dangerFill,
                   foregroundColor: Colors.white,
                 ),
                 child: const Text('Leave'),
@@ -257,8 +257,8 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
         border: Border(
           bottom: BorderSide(color: AppColors.divider, width: 1.2),
         ),
@@ -295,9 +295,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                   ? 1.0
                   : (progress > 0 ? progress : null),
               backgroundColor: AppColors.divider,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.primary,
-              ),
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               minHeight: 7,
             ),
           ),
@@ -312,7 +310,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(alpha: 0.06),
@@ -363,7 +361,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                 icon: const Icon(Icons.done_all_rounded, size: 18),
                 label: const Text('Finish Review'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.success,
+                  backgroundColor: AppColors.successFill,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -389,7 +387,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                       : 'Upload All Valid',
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: AppColors.primaryFill,
                   foregroundColor: Colors.white,
                   disabledBackgroundColor: AppColors.cardBorder,
                   padding: const EdgeInsets.symmetric(
@@ -535,7 +533,7 @@ class _BatchItemCardState extends State<_BatchItemCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: item.isCompleted
@@ -591,7 +589,7 @@ class _BatchItemCardState extends State<_BatchItemCard> {
                 _buildStatusChip(item),
                 if (!item.isUploaded && !item.isProcessing)
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close_rounded,
                       size: 18,
                       color: AppColors.textMuted,
@@ -658,7 +656,7 @@ class _BatchItemCardState extends State<_BatchItemCard> {
                     label: const Text('Retry'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primary,
-                      side: const BorderSide(color: AppColors.primary),
+                      side: BorderSide(color: AppColors.primary),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -837,19 +835,19 @@ class _BatchItemCardState extends State<_BatchItemCard> {
                     ),
                     filled: true,
                     fillColor: isFieldEditable
-                        ? Colors.white
+                        ? AppColors.inputFill
                         : AppColors.cardBorder.withValues(alpha: 0.2),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.cardBorder),
+                      borderSide: BorderSide(color: AppColors.cardBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.cardBorder),
+                      borderSide: BorderSide(color: AppColors.cardBorder),
                     ),
                     disabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.cardBorder),
+                      borderSide: BorderSide(color: AppColors.cardBorder),
                     ),
                   ),
                   style: GoogleFonts.poppins(
@@ -942,25 +940,19 @@ class _BatchItemCardState extends State<_BatchItemCard> {
                       contentPadding: const EdgeInsets.all(10),
                       filled: true,
                       fillColor: isFieldEditable
-                          ? Colors.white
+                          ? AppColors.inputFill
                           : AppColors.cardBorder.withValues(alpha: 0.2),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
-                        ),
+                        borderSide: BorderSide(color: AppColors.cardBorder),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
-                        ),
+                        borderSide: BorderSide(color: AppColors.cardBorder),
                       ),
                       disabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
-                        ),
+                        borderSide: BorderSide(color: AppColors.cardBorder),
                       ),
                     ),
                     style: GoogleFonts.poppins(
@@ -1000,25 +992,19 @@ class _BatchItemCardState extends State<_BatchItemCard> {
                       contentPadding: const EdgeInsets.all(10),
                       filled: true,
                       fillColor: isFieldEditable
-                          ? Colors.white
+                          ? AppColors.inputFill
                           : AppColors.cardBorder.withValues(alpha: 0.2),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
-                        ),
+                        borderSide: BorderSide(color: AppColors.cardBorder),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
-                        ),
+                        borderSide: BorderSide(color: AppColors.cardBorder),
                       ),
                       disabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
-                        ),
+                        borderSide: BorderSide(color: AppColors.cardBorder),
                       ),
                     ),
                     style: GoogleFonts.poppins(
@@ -1040,7 +1026,7 @@ class _BatchItemCardState extends State<_BatchItemCard> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.check_circle_rounded,
                         size: 16,
                         color: AppColors.success,
@@ -1099,7 +1085,7 @@ class _BatchItemCardState extends State<_BatchItemCard> {
                         item.isProcessing ? 'Processing...' : 'Save Document',
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: AppColors.primaryFill,
                         foregroundColor: Colors.white,
                         disabledBackgroundColor: AppColors.cardBorder,
                         shape: RoundedRectangleBorder(
@@ -1273,7 +1259,7 @@ class _BatchItemCardState extends State<_BatchItemCard> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.auto_awesome, size: 12, color: AppColors.primary),
+          Icon(Icons.auto_awesome, size: 12, color: AppColors.primary),
           const SizedBox(width: 4),
           Text(
             'Auto-categorized',

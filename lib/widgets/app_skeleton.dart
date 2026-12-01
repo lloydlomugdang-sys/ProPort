@@ -8,14 +8,18 @@ class AppShimmer extends StatefulWidget {
   const AppShimmer({
     super.key,
     required this.child,
-    this.baseColor = AppColors.skeletonBase,
-    this.highlightColor = AppColors.skeletonHighlight,
+    Color? baseColor,
+    Color? highlightColor,
     this.duration = const Duration(milliseconds: 1400),
-  });
+  }) : _baseColor = baseColor,
+       _highlightColor = highlightColor;
 
   final Widget child;
-  final Color baseColor;
-  final Color highlightColor;
+
+  final Color? _baseColor;
+  final Color? _highlightColor;
+  Color get baseColor => _baseColor ?? AppColors.skeletonBase;
+  Color get highlightColor => _highlightColor ?? AppColors.skeletonHighlight;
   final Duration duration;
 
   @override
@@ -198,7 +202,7 @@ class AppSkeletonCard extends StatelessWidget {
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: borderRadius,
         border: Border.all(color: AppColors.cardBorder, width: 1.2),
         boxShadow: [
@@ -291,7 +295,7 @@ class CategoryGroupSkeleton extends StatelessWidget {
                   children: [
                     const FolderRowSkeleton(),
                     if (!isLast)
-                      const Divider(
+                      Divider(
                         height: 1,
                         thickness: 1,
                         indent: 16,
@@ -353,7 +357,7 @@ class OcrTextSkeleton extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.cardBorder),
         ),
@@ -415,7 +419,7 @@ class PortfolioPreviewSkeleton extends StatelessWidget {
             const SizedBox(height: 14),
             const Center(child: AppSkeletonText(width: 140, height: 16)),
             const SizedBox(height: 24),
-            const Divider(height: 1, color: AppColors.divider),
+            Divider(height: 1, color: AppColors.divider),
             const SizedBox(height: 20),
 
             // Student info lines
@@ -457,7 +461,7 @@ class PortfolioPreviewSkeleton extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (i < 2) const Divider(height: 1, color: AppColors.divider),
+                    if (i < 2) Divider(height: 1, color: AppColors.divider),
                   ],
                 ],
               ),

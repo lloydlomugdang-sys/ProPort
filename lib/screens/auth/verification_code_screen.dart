@@ -276,7 +276,7 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
                   ? null
                   : _handleContinue,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: AppColors.primaryFill,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -353,14 +353,11 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
           decoration: InputDecoration(
             counterText: '',
             filled: true,
-            fillColor: isFocused ? AppColors.primarySoft : Colors.white,
+            fillColor: isFocused ? AppColors.primarySoft : AppColors.inputFill,
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.inputBorder,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: AppColors.inputBorder, width: 1.5),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -371,7 +368,7 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.primary, width: 2),
+              borderSide: BorderSide(color: AppColors.primary, width: 2),
             ),
           ),
           onChanged: (value) => _onDigitChanged(index, value),

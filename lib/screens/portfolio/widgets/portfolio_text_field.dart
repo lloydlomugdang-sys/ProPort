@@ -108,7 +108,7 @@ class _PortfolioTextFieldState extends State<PortfolioTextField>
           animation: _borderCtrl,
           builder: (_, _) => Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.inputFill,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: _borderColor.value ?? AppColors.cardBorder,
@@ -158,7 +158,7 @@ class _PortfolioTextFieldState extends State<PortfolioTextField>
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               widget.errorText!,
-              style: const TextStyle(color: AppColors.danger, fontSize: 12),
+              style: TextStyle(color: AppColors.danger, fontSize: 12),
             ),
           ),
       ],

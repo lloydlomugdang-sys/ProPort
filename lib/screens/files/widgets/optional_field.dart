@@ -56,7 +56,7 @@ class OptionalField extends StatelessWidget {
                     AppHaptics.selection();
                     onToggle();
                   },
-                  activeTrackColor: AppColors.primary,
+                  activeTrackColor: AppColors.primaryFill,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
@@ -77,7 +77,7 @@ class OptionalField extends StatelessWidget {
             padding: const EdgeInsets.only(top: 8),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.inputFill,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.cardBorder),
                 boxShadow: [

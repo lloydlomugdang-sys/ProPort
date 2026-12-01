@@ -23,7 +23,7 @@ Future<void> showAvatarActionSheet({
 
   final action = await showModalBottomSheet<String>(
     context: context,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -38,7 +38,7 @@ Future<void> showAvatarActionSheet({
               height: 4,
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: Colors.grey.shade300,
+                color: AppColors.inputBorder,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -52,7 +52,7 @@ Future<void> showAvatarActionSheet({
             ),
             const SizedBox(height: 12),
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.camera_alt_outlined,
                 color: AppColors.primary,
               ),
@@ -66,7 +66,7 @@ Future<void> showAvatarActionSheet({
               onTap: () => Navigator.pop(sheetContext, 'camera'),
             ),
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.photo_library_outlined,
                 color: AppColors.primary,
               ),
@@ -96,12 +96,12 @@ Future<void> showAvatarActionSheet({
                 onTap: () => Navigator.pop(sheetContext, 'remove'),
               ),
             ListTile(
-              leading: const Icon(Icons.close_rounded, color: Colors.grey),
+              leading: Icon(Icons.close_rounded, color: AppColors.textMuted),
               title: Text(
                 'Cancel',
                 style: GoogleFonts.poppins(
                   fontSize: 14,
-                  color: Colors.grey.shade700,
+                  color: AppColors.textSecondary,
                 ),
               ),
               onTap: () => Navigator.pop(sheetContext),

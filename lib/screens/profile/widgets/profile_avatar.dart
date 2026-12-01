@@ -43,7 +43,7 @@ class ProfileAvatar extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: AppColors.primary,
+              color: AppColors.primaryFill,
               shape: BoxShape.circle,
               border: Border.all(
                 color: AppColors.primary.withValues(alpha: 0.30),
@@ -79,7 +79,9 @@ class ProfileAvatar extends StatelessWidget {
               width: badgeSize,
               height: badgeSize,
               decoration: BoxDecoration(
-                color: AppColors.secondary,
+                color: AppColors.isDark
+                    ? AppColors.primaryFill
+                    : AppColors.secondary,
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 2),
                 boxShadow: [

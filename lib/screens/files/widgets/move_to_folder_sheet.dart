@@ -47,7 +47,7 @@ Future<FolderChoice?> showMoveToFolderSheet({
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.divider),
+            Divider(height: 1, color: AppColors.divider),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
@@ -122,7 +122,7 @@ class _FolderTile extends StatelessWidget {
           ? Text('One single-page file only', style: AppTextStyles.bodySmall)
           : null,
       trailing: current
-          ? const Icon(Icons.check_rounded, color: AppColors.primary)
+          ? Icon(Icons.check_rounded, color: AppColors.primary)
           : null,
       onTap: current ? null : onTap,
     );

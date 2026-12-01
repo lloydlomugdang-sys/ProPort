@@ -26,7 +26,7 @@ class SearchBarField extends StatelessWidget {
       height: 46,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.inputFill,
         borderRadius: BorderRadius.circular(flat ? 14 : 12),
         border: flat ? null : Border.all(color: AppColors.cardBorder),
         boxShadow: flat
@@ -56,7 +56,7 @@ class SearchBarField extends StatelessWidget {
             fontSize: 13,
             color: AppColors.textMuted,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.search_rounded,
             size: 20,
             color: AppColors.primary,

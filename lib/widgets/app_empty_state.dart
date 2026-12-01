@@ -90,7 +90,7 @@ class AppEmptyState extends StatelessWidget {
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: AppColors.primaryFill,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(
@@ -291,7 +291,7 @@ class _FolderCloudPainter extends CustomPainter {
     );
 
     final docPaint = Paint()
-      ..color = Colors.white
+      ..color = AppColors.surface
       ..style = PaintingStyle.fill;
     canvas.drawRRect(
       RRect.fromRectAndRadius(docRect, const Radius.circular(8)),
@@ -359,7 +359,7 @@ class _FolderCloudPainter extends CustomPainter {
     );
 
     final folderPaint = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [

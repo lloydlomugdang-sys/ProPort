@@ -217,7 +217,7 @@ class _DocumentPdfPreviewState extends State<DocumentPdfPreview> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
+            SizedBox(
               width: 24,
               height: 24,
               child: CircularProgressIndicator(
@@ -258,7 +258,7 @@ class _DocumentPdfPreviewState extends State<DocumentPdfPreview> {
               color: AppColors.filePdf.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.picture_as_pdf_rounded,
               size: 28,
               color: AppColors.filePdf,

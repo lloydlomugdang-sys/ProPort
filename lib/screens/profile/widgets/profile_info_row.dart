@@ -86,7 +86,7 @@ class ProfileInfoRow extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.lock_outline_rounded,
                           size: 13,
                           color: AppColors.neutral,
@@ -108,7 +108,7 @@ class ProfileInfoRow extends StatelessWidget {
           ),
         ),
         if (!isLast)
-          const Divider(
+          Divider(
             height: 1,
             indent: 68,
             endIndent: 16,
@@ -158,7 +158,7 @@ class EditableInfoRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.edit_outlined,
                   size: 18,
                   color: AppColors.textMuted,
@@ -168,7 +168,7 @@ class EditableInfoRow extends StatelessWidget {
           ),
         ),
         if (!isLast)
-          const Divider(height: 1, indent: 16, endIndent: 16,
+          Divider(height: 1, indent: 16, endIndent: 16,
               color: AppColors.divider),
       ],
     );

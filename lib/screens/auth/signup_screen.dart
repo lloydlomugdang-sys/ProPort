@@ -328,7 +328,7 @@ class _SignupScreenState extends State<SignupScreen>
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.givenName],
             hintText: 'Enter your first name',
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.person_outline,
               size: 20,
               color: AppColors.primary,
@@ -346,7 +346,7 @@ class _SignupScreenState extends State<SignupScreen>
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.familyName],
             hintText: 'Enter your last name',
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.person_outline,
               size: 20,
               color: AppColors.primary,
@@ -364,7 +364,7 @@ class _SignupScreenState extends State<SignupScreen>
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.email],
             hintText: 'Enter your email address',
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.email_outlined,
               size: 20,
               color: AppColors.primary,
@@ -383,7 +383,7 @@ class _SignupScreenState extends State<SignupScreen>
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.newPassword],
             hintText: 'Create a password',
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.lock_outline,
               size: 20,
               color: AppColors.primary,
@@ -404,7 +404,7 @@ class _SignupScreenState extends State<SignupScreen>
             onSubmitted: (_) => _createAccount(),
             autofillHints: const [AutofillHints.newPassword],
             hintText: 'Confirm your password',
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.lock_outline,
               size: 20,
               color: AppColors.primary,
@@ -438,7 +438,7 @@ class _SignupScreenState extends State<SignupScreen>
         width: double.infinity,
         height: 52,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             colors: AppColors.primaryGradient,
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,

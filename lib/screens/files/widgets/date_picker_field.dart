@@ -41,10 +41,9 @@ class DatePickerField extends StatelessWidget {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: Theme.of(context).colorScheme.copyWith(
               primary: AppColors.primary,
-              onPrimary: Colors.white,
-              surface: Colors.white,
+              surface: AppColors.surface,
               onSurface: AppColors.textPrimary,
             ),
           ),
@@ -91,7 +90,7 @@ class DatePickerField extends StatelessWidget {
             height: 50,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: enabled ? Colors.white : AppColors.cardBorder.withValues(alpha: 0.25),
+              color: enabled ? AppColors.surface : AppColors.cardBorder.withValues(alpha: 0.25),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.cardBorder),
               boxShadow: enabled

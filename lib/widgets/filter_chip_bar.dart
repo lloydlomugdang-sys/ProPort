@@ -34,11 +34,11 @@ class FilterChipBar extends StatelessWidget {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : Colors.white,
+                  color: isSelected ? AppColors.primaryFill : AppColors.surface,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isSelected
-                        ? AppColors.primary
+                        ? AppColors.primaryFill
                         : AppColors.cardBorder,
                     width: 1.2,
                   ),

@@ -58,7 +58,7 @@ class CustomDropdown extends StatelessWidget {
         // Dropdown
         Container(
           decoration: BoxDecoration(
-            color: enabled ? Colors.white : AppColors.background,
+            color: enabled ? AppColors.surface : AppColors.background,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppColors.cardBorder),
             boxShadow: [
@@ -73,7 +73,7 @@ class CustomDropdown extends StatelessWidget {
             child: DropdownButton<String>(
               value: value,
               isExpanded: true,
-              icon: const Icon(
+              icon: Icon(
                 Icons.keyboard_arrow_down_rounded,
                 color: AppColors.textMuted,
               ),
@@ -93,7 +93,7 @@ class CustomDropdown extends StatelessWidget {
                 fontSize: 14,
                 color: AppColors.textPrimary,
               ),
-              dropdownColor: Colors.white,
+              dropdownColor: AppColors.surface,
               onChanged: enabled ? onChanged : null,
               items: items
                   .map(

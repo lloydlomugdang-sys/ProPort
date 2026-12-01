@@ -63,7 +63,7 @@ class StatCard extends StatelessWidget {
             ),
             const Spacer(),
             if (onTap != null)
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 color: AppColors.textMuted,
               ),

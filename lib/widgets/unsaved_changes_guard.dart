@@ -45,7 +45,7 @@ class UnsavedChangesGuard extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const Key('unsaved-changes-dialog'),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         title: Text(
           title,
           style: GoogleFonts.poppins(

@@ -551,7 +551,7 @@ class _CustomizePortfolioFormatScreenState
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.error_outline,
                                     color: AppColors.danger,
                                     size: 20,
@@ -642,7 +642,7 @@ class _CustomizePortfolioFormatScreenState
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 Icons.info_outline_rounded,
                 color: AppColors.primary,
                 size: 20,
@@ -668,7 +668,7 @@ class _CustomizePortfolioFormatScreenState
               AnimatedRotation(
                 turns: _bannerOpen ? 0.5 : 0,
                 duration: Motion.fast,
-                child: const Icon(
+                child: Icon(
                   Icons.keyboard_arrow_down_rounded,
                   color: AppColors.primary,
                 ),
@@ -733,7 +733,7 @@ class _CustomizePortfolioFormatScreenState
           Switch(
             key: const Key('toc-toggle'),
             value: _includeTableOfContents,
-            activeTrackColor: AppColors.primary,
+            activeTrackColor: AppColors.primaryFill,
             onChanged: _saving
                 ? null
                 : (val) {
@@ -870,7 +870,7 @@ class _CustomizePortfolioFormatScreenState
                 Switch(
                   key: Key('enable-toggle-section-${section.key}'),
                   value: section.enabled,
-                  activeTrackColor: AppColors.primary,
+                  activeTrackColor: AppColors.primaryFill,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   onChanged: _saving
                       ? null
@@ -932,7 +932,7 @@ class _CustomizePortfolioFormatScreenState
                               'creative-title-toggle-section-${section.key}',
                             ),
                             value: section.generateCreativeTitle,
-                            activeTrackColor: AppColors.primary,
+                            activeTrackColor: AppColors.primaryFill,
                             onChanged: (section.enabled && !_saving)
                                 ? (val) {
                                     setState(
@@ -1031,7 +1031,7 @@ class _CustomizePortfolioFormatScreenState
         Switch(
           key: key,
           value: value,
-          activeTrackColor: AppColors.primary,
+          activeTrackColor: AppColors.primaryFill,
           onChanged: _saving
               ? null
               : (v) {
@@ -1179,7 +1179,7 @@ class _CustomizePortfolioFormatScreenState
           Switch(
             key: Key('title-field-toggle-${field.key}'),
             value: field.enabled,
-            activeTrackColor: AppColors.primary,
+            activeTrackColor: AppColors.primaryFill,
             onChanged: _saving
                 ? null
                 : (v) => setState(() => field.enabled = v),

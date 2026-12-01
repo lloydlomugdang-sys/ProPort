@@ -233,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
           left: 0,
           right: 0,
           height: pull + 120,
-          child: const ColoredBox(color: AppColors.primaryDark),
+          child: ColoredBox(color: AppColors.primaryDark),
         );
       },
     );
@@ -269,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   height: top + 56,
                   padding: EdgeInsets.fromLTRB(16, top, 16, 0),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: AppColors.heroGradient,
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -332,7 +332,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       padding: EdgeInsets.fromLTRB(20, top + 14, 20, 64),
       clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: AppColors.heroGradient,
           begin: Alignment.topLeft,
@@ -482,7 +482,7 @@ class _HomeScreenState extends State<HomeScreen> {
           scaleFrom: 0.8,
           child: Container(
             padding: const EdgeInsets.all(2.5),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.gold,
               shape: BoxShape.circle,
             ),
@@ -513,7 +513,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: AppColors.goldSoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.auto_stories_outlined,
                   size: 20,
                   color: AppColors.goldText,
@@ -739,7 +739,7 @@ class _FileTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -839,11 +839,7 @@ class _DocumentMetricsState extends StatelessWidget {
       decoration: AppTheme.card(),
       child: Column(
         children: [
-          const Icon(
-            Icons.cloud_off_outlined,
-            color: AppColors.textMuted,
-            size: 30,
-          ),
+          Icon(Icons.cloud_off_outlined, color: AppColors.textMuted, size: 30),
           const SizedBox(height: 10),
           Text(
             message ?? 'Document totals are unavailable.',

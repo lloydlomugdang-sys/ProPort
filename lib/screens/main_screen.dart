@@ -336,7 +336,7 @@ class MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
                                 12,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppColors.surface,
                                 borderRadius: BorderRadius.circular(22),
                                 boxShadow: [
                                   BoxShadow(

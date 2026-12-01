@@ -67,7 +67,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
       duration: const Duration(milliseconds: 180),
       height: 50,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.inputFill,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: _isFocused ? AppColors.primary : AppColors.cardBorder,

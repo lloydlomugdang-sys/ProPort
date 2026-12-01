@@ -117,7 +117,7 @@ class _PortfolioCreativeTitlesDialogState
               Text(
                 _error!,
                 key: const Key('creative-titles-error'),
-                style: const TextStyle(color: AppColors.danger),
+                style: TextStyle(color: AppColors.danger),
               ),
           ],
         ),

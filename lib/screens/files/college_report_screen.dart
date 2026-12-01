@@ -231,7 +231,7 @@ class _CollegeReportScreenState extends State<CollegeReportScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(
                           service.errorMessage!,
-                          style: const TextStyle(color: AppColors.danger),
+                          style: TextStyle(color: AppColors.danger),
                         ),
                       ),
                     Text(
@@ -269,8 +269,8 @@ class _ReportSection extends StatelessWidget {
       maintainState: true,
       shape: const Border(),
       collapsedShape: const Border(),
-      backgroundColor: Colors.white,
-      collapsedBackgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
+      collapsedBackgroundColor: AppColors.surface,
       tilePadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
       leading: Container(
         width: 30,
@@ -352,7 +352,7 @@ class _ReportSection extends StatelessWidget {
                     ],
                   ),
                 if (service.answers[question.key] == null)
-                  const Text(
+                  Text(
                     'Unanswered',
                     style: TextStyle(color: AppColors.textMuted),
                   ),

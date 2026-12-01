@@ -59,7 +59,7 @@ class _FaqCardState extends State<FaqCard>
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: [
@@ -94,7 +94,7 @@ class _FaqCardState extends State<FaqCard>
                   const SizedBox(width: 8),
                   RotationTransition(
                     turns: _rotate,
-                    child: const Icon(
+                    child: Icon(
                       Icons.keyboard_arrow_down_rounded,
                       color: AppColors.primary,
                       size: 22,
@@ -113,7 +113,7 @@ class _FaqCardState extends State<FaqCard>
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   border: Border(
                     top: BorderSide(color: AppColors.divider),
                   ),

@@ -65,7 +65,7 @@ class UploadCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: _hasPicked
               ? AppColors.statusCompleteBg
-              : Colors.white,
+              : AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: _hasPicked ? AppColors.success : AppColors.cardBorder,
@@ -95,7 +95,7 @@ class UploadCard extends StatelessWidget {
             color: AppColors.primary.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.upload_file_rounded,
             color: AppColors.primary,
             size: 30,
@@ -195,8 +195,8 @@ class UploadCard extends StatelessWidget {
         Container(
           width: 28,
           height: 28,
-          decoration: const BoxDecoration(
-            color: AppColors.success,
+          decoration: BoxDecoration(
+            color: AppColors.successFill,
             shape: BoxShape.circle,
           ),
           child: const Icon(Icons.check, size: 16, color: Colors.white),

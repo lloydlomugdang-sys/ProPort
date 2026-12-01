@@ -194,7 +194,7 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogCtx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
+              backgroundColor: AppColors.dangerFill,
               foregroundColor: Colors.white,
             ),
             child: const Text('Discard'),
@@ -490,8 +490,8 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
   Widget _buildHeaderCard() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
         border: Border(
           bottom: BorderSide(color: AppColors.divider, width: 1.2),
         ),
@@ -505,7 +505,7 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
               color: AppColors.filePdf.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.picture_as_pdf_rounded,
               color: AppColors.filePdf,
               size: 26,
@@ -576,7 +576,7 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.cardBorder, width: 1.2),
         boxShadow: [
@@ -593,7 +593,7 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
           // Card Header
           Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: AppColors.divider)),
             ),
             child: Row(
@@ -601,8 +601,8 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
                 Container(
                   width: 24,
                   height: 24,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryFill,
                     shape: BoxShape.circle,
                   ),
                   child: Center(
@@ -667,17 +667,17 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF8E1),
+                      color: AppColors.statusIncompleteBg,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFFB300)),
+                      border: Border.all(color: AppColors.warning),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.warning_amber_rounded,
                           size: 18,
-                          color: Color(0xFFE65100),
+                          color: AppColors.statusIncompleteText,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -686,7 +686,7 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
                             style: GoogleFonts.poppins(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,
-                              color: const Color(0xFFE65100),
+                              color: AppColors.statusIncompleteText,
                             ),
                           ),
                         ),
@@ -901,14 +901,14 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
                       vertical: 12,
                     ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppColors.inputFill,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.cardBorder),
+                      borderSide: BorderSide(color: AppColors.cardBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.cardBorder),
+                      borderSide: BorderSide(color: AppColors.cardBorder),
                     ),
                   ),
                   style: GoogleFonts.poppins(
@@ -989,12 +989,10 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
                       counterText: '',
                       contentPadding: const EdgeInsets.all(10),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppColors.inputFill,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
-                        ),
+                        borderSide: BorderSide(color: AppColors.cardBorder),
                       ),
                     ),
                     style: GoogleFonts.poppins(fontSize: 12),
@@ -1018,12 +1016,10 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
                       counterText: '',
                       contentPadding: const EdgeInsets.all(10),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppColors.inputFill,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
-                        ),
+                        borderSide: BorderSide(color: AppColors.cardBorder),
                       ),
                     ),
                     style: GoogleFonts.poppins(fontSize: 12),
@@ -1046,7 +1042,7 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
         label: const Text('Add Another Document Section'),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary, width: 1.2),
+          side: BorderSide(color: AppColors.primary, width: 1.2),
           padding: const EdgeInsets.symmetric(vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -1060,7 +1056,7 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.06),
@@ -1077,7 +1073,7 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
               onPressed: _isSubmitting ? null : _handleCancel,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textSecondary,
-                side: const BorderSide(color: AppColors.cardBorder),
+                side: BorderSide(color: AppColors.cardBorder),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -1112,7 +1108,7 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: const [
               BoxShadow(
@@ -1125,7 +1121,7 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(
+              SizedBox(
                 width: 36,
                 height: 36,
                 child: CircularProgressIndicator(

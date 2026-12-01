@@ -112,7 +112,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       builder: (_) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           scrollable: true,
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
@@ -212,13 +212,13 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             fontSize: 13,
             color: AppColors.textSecondary,
           ),
-          border: const UnderlineInputBorder(
+          border: UnderlineInputBorder(
             borderSide: BorderSide(color: AppColors.divider),
           ),
-          enabledBorder: const UnderlineInputBorder(
+          enabledBorder: UnderlineInputBorder(
             borderSide: BorderSide(color: AppColors.divider),
           ),
-          focusedBorder: const UnderlineInputBorder(
+          focusedBorder: UnderlineInputBorder(
             borderSide: BorderSide(color: AppColors.primary, width: 1.5),
           ),
           contentPadding: const EdgeInsets.symmetric(vertical: 4),
@@ -276,6 +276,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         decoration: InputDecoration(
           labelText: label,
           counterText: '',
+          filled: false,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 13,
@@ -375,7 +376,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           title: 'Profile',
           actions: [
             _isSaving
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.only(right: 16),
                     child: SizedBox(
                       width: 20,
@@ -389,7 +390,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                     ),
                   )
                 : IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.edit_outlined,
                       color: AppColors.primary,
                       size: 22,
@@ -426,7 +427,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 const SizedBox(height: 28),
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: AppColors.cardBorder),
                     boxShadow: [
@@ -483,7 +484,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                         ? null
                         : _onSave,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: AppColors.primaryFill,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(

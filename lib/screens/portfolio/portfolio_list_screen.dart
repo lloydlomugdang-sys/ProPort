@@ -133,7 +133,7 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text('Delete Portfolio', style: AppTextStyles.h3),
         content: Text(
@@ -230,7 +230,7 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.cloud_off_outlined,
                 size: 48,
                 color: AppColors.textMuted,
@@ -338,7 +338,7 @@ class _PortfolioCard extends StatelessWidget {
                   color: AppColors.goldSoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.auto_stories_outlined,
                   color: AppColors.goldText,
                   size: 22,
@@ -377,10 +377,7 @@ class _PortfolioCard extends StatelessWidget {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(
-                        Icons.more_vert_rounded,
-                        color: AppColors.textMuted,
-                      ),
+                    : Icon(Icons.more_vert_rounded, color: AppColors.textMuted),
                 onSelected: (value) {
                   if (value == 'edit') onEdit();
                   if (value == 'delete') onDelete();
@@ -397,7 +394,7 @@ class _PortfolioCard extends StatelessWidget {
                   PopupMenuItem(
                     key: Key('delete-${portfolio.id}'),
                     value: 'delete',
-                    child: const _MenuRow(
+                    child: _MenuRow(
                       icon: Icons.delete_outline_rounded,
                       label: 'Delete',
                       color: AppColors.danger,
@@ -480,18 +477,15 @@ class _PortfolioCard extends StatelessWidget {
 }
 
 class _MenuRow extends StatelessWidget {
-  const _MenuRow({
-    required this.icon,
-    required this.label,
-    this.color = AppColors.textPrimary,
-  });
+  const _MenuRow({required this.icon, required this.label, this.color});
 
   final IconData icon;
   final String label;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? AppColors.textPrimary;
     return Row(
       children: [
         Icon(icon, size: 19, color: color),

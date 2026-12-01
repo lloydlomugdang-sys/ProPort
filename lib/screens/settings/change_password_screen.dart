@@ -186,7 +186,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
                                     color: AppColors.primarySoft,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.lock_outline_rounded,
                                     color: AppColors.primary,
                                     size: 22,

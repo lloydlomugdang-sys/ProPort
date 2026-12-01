@@ -76,7 +76,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       canPop: !_deleting,
       child: AlertDialog(
         key: const Key('delete-account-dialog'),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Delete your account?',
@@ -156,7 +156,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             onPressed: _deleting ? null : _delete,
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: _deleting
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(

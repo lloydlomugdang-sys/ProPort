@@ -33,7 +33,7 @@ class GradAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = backgroundColor ?? Colors.white;
+    final bg = backgroundColor ?? AppColors.surface;
     final fg = foregroundColor ?? AppColors.textPrimary;
     return AppBar(
       backgroundColor: bg,
@@ -86,7 +86,7 @@ class GradBackAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = backgroundColor ?? Colors.white;
+    final bg = backgroundColor ?? AppColors.surface;
     final fg = foregroundColor ?? AppColors.textPrimary;
     return AppBar(
       backgroundColor: bg,

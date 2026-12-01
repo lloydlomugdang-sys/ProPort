@@ -130,7 +130,7 @@ class _PortfolioPreviewScreenState extends State<PortfolioPreviewScreen> {
   Future<ExportFormat?> _showFormatPicker(BuildContext context) {
     return showModalBottomSheet<ExportFormat>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -168,7 +168,7 @@ class _PortfolioPreviewScreenState extends State<PortfolioPreviewScreen> {
                 key: const Key('format-picker-pdf'),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: AppColors.cardBorder),
+                  side: BorderSide(color: AppColors.cardBorder),
                 ),
                 leading: Container(
                   padding: const EdgeInsets.all(8),
@@ -176,7 +176,7 @@ class _PortfolioPreviewScreenState extends State<PortfolioPreviewScreen> {
                     color: AppColors.filePdf.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.picture_as_pdf_rounded,
                     color: AppColors.filePdf,
                   ),
@@ -198,7 +198,7 @@ class _PortfolioPreviewScreenState extends State<PortfolioPreviewScreen> {
                 key: const Key('format-picker-docx'),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: AppColors.cardBorder),
+                  side: BorderSide(color: AppColors.cardBorder),
                 ),
                 leading: Container(
                   padding: const EdgeInsets.all(8),
@@ -206,7 +206,7 @@ class _PortfolioPreviewScreenState extends State<PortfolioPreviewScreen> {
                     color: AppColors.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.description_rounded,
                     color: AppColors.primary,
                   ),
@@ -414,7 +414,7 @@ class _PortfolioPreviewScreenState extends State<PortfolioPreviewScreen> {
                       : (_isGenerating ? 'Generating...' : 'Save to Device'),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: AppColors.primaryFill,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -453,7 +453,7 @@ class _PreviewSheet extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: [
@@ -584,13 +584,11 @@ class _PreviewSheet extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: index.isEven
-                      ? Colors.white
+                      ? AppColors.surface
                       : AppColors.background.withValues(alpha: 0.25),
                   border: isLast
                       ? null
-                      : const Border(
-                          bottom: BorderSide(color: AppColors.divider),
-                        ),
+                      : Border(bottom: BorderSide(color: AppColors.divider)),
                 ),
                 child: Row(
                   children: [
@@ -725,7 +723,7 @@ class _PreviewSheet extends StatelessWidget {
       key: ValueKey('preview-document-${document.id}'),
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         border: Border.all(color: AppColors.cardBorder),
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
@@ -779,7 +777,7 @@ class _PreviewSheet extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward_ios_rounded,
                       size: 14,
                       color: AppColors.textMuted,
@@ -881,7 +879,7 @@ class _PreviewSheet extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.calendar_today_outlined,
                       size: 13,
                       color: AppColors.textMuted,
@@ -892,7 +890,7 @@ class _PreviewSheet extends StatelessWidget {
                       style: AppTextStyles.labelMedium,
                     ),
                     const SizedBox(width: 12),
-                    const Icon(
+                    Icon(
                       Icons.attach_file_rounded,
                       size: 13,
                       color: AppColors.textMuted,
@@ -917,7 +915,7 @@ class _PreviewSheet extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.background.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(8),
-                      border: const Border(
+                      border: Border(
                         left: BorderSide(color: AppColors.primary, width: 3),
                       ),
                     ),
@@ -948,7 +946,7 @@ class _PreviewSheet extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.04),
                       borderRadius: BorderRadius.circular(8),
-                      border: const Border(
+                      border: Border(
                         left: BorderSide(color: AppColors.secondary, width: 3),
                       ),
                     ),

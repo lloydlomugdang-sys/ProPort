@@ -139,7 +139,7 @@ class _CustomizeCollegeReportScreenState
       key: Key('college-report-section-${section.id}'),
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder),
       ),
@@ -172,7 +172,7 @@ class _CustomizeCollegeReportScreenState
                 Switch(
                   key: Key('show-section-${section.id}'),
                   value: shown,
-                  activeTrackColor: AppColors.primary,
+                  activeTrackColor: AppColors.primaryFill,
                   onChanged: (value) => setState(() {
                     value
                         ? _hiddenSections.remove(section.id)
@@ -210,7 +210,7 @@ class _CustomizeCollegeReportScreenState
           Checkbox(
             key: Key('show-question-${question.key}'),
             value: shown,
-            activeColor: AppColors.primary,
+            activeColor: AppColors.primaryFill,
             onChanged: (value) => setState(() {
               value == true
                   ? _hiddenQuestions.remove(question.key)

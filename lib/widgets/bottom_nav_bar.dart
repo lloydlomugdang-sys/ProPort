@@ -26,7 +26,7 @@ class GradBottomNavBar extends StatelessWidget {
     return Container(
       height: 70 + MediaQuery.of(context).padding.bottom,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         border: Border(
           top: BorderSide(
             color: AppColors.cardBorder.withValues(alpha: 0.6),
@@ -72,7 +72,7 @@ class GradBottomNavBar extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           colors: AppColors.heroGradient,
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,

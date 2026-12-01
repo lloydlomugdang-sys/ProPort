@@ -114,37 +114,34 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                   color: AppColors.textMuted,
                   fontSize: 13,
                 ),
-                prefixIcon: const Icon(
+                prefixIcon: Icon(
                   Icons.email_outlined,
                   size: 20,
                   color: AppColors.primary,
                 ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppColors.inputFill,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 14,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
+                  borderSide: BorderSide(
                     color: AppColors.inputBorder,
                     width: 1,
                   ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
+                  borderSide: BorderSide(
                     color: AppColors.inputBorder,
                     width: 1,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: AppColors.primary,
-                    width: 1.5,
-                  ),
+                  borderSide: BorderSide(color: AppColors.primary, width: 1.5),
                 ),
               ),
               validator: (v) {
@@ -165,7 +162,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
               child: ElevatedButton(
                 onPressed: _isLoading || isRateLimited ? null : _handleSend,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: AppColors.primaryFill,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(

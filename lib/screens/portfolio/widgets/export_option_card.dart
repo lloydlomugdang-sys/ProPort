@@ -29,7 +29,7 @@ class ExportOptionCard extends StatelessWidget {
         curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected ? AppColors.primary : AppColors.cardBorder,
@@ -89,9 +89,14 @@ class ExportOptionCard extends StatelessWidget {
                 child: Container(
                   width: 22,
                   height: 22,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.primary, AppColors.secondary],
+                      colors: [
+                        AppColors.primaryFill,
+                        AppColors.isDark
+                            ? AppColors.primaryFill
+                            : AppColors.secondary,
+                      ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -121,7 +126,7 @@ class ExportOptionCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.filePdf.withValues(alpha: 0.25)),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.picture_as_pdf_rounded,
             color: AppColors.filePdf,
             size: 28,
@@ -136,7 +141,7 @@ class ExportOptionCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.fileDoc.withValues(alpha: 0.25)),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.article_rounded,
             color: AppColors.fileDoc,
             size: 28,

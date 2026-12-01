@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
+import '../../services/appearance_controller.dart';
 import '../../services/auth_scope.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/navy_header_page.dart';
@@ -11,6 +12,7 @@ import '../auth/login_screen.dart';
 import 'change_password_screen.dart';
 import 'help_center_screen.dart';
 import 'about_screen.dart';
+import 'widgets/appearance_picker.dart';
 import 'widgets/delete_account_dialog.dart';
 import 'widgets/settings_tile.dart';
 import 'widgets/settings_section.dart';
@@ -22,7 +24,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return NavyHeaderPage(
       title: 'Settings',
-      subtitle: 'Account, help and app info',
+      subtitle: 'Account, theme, help and app info',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -49,6 +51,16 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
+          if (AppearanceScope.maybeOf(context) != null) ...[
+            const SizedBox(height: 20),
+            const FadeSlideIn(
+              delay: Duration(milliseconds: 40),
+              child: SettingsSection(
+                title: 'Appearance',
+                children: [AppearancePicker()],
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
           FadeSlideIn(
             delay: const Duration(milliseconds: 80),
@@ -129,7 +141,6 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Log Out',

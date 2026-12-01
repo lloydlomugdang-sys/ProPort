@@ -96,12 +96,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       title: 'Profile',
       actions: [
         IconButton(
-          icon: const Icon(
-            Icons.edit_outlined,
-            color: AppColors.primary,
-            size: 20,
-          ),
-          style: IconButton.styleFrom(backgroundColor: Colors.white),
+          icon: Icon(Icons.edit_outlined, color: AppColors.primary, size: 20),
+          style: IconButton.styleFrom(backgroundColor: AppColors.surface),
           onPressed: profile == null || _isLoading
               ? null
               : () => _onEditTap(profile),
@@ -125,7 +121,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           scaleFrom: 0.85,
           child: Container(
             padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.gold,
               shape: BoxShape.circle,
             ),

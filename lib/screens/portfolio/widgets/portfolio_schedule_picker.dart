@@ -50,10 +50,9 @@ class PortfolioSchedulePicker extends StatelessWidget {
       initialTime: initialTime,
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
+          colorScheme: Theme.of(context).colorScheme.copyWith(
             primary: AppColors.primary,
-            onPrimary: Colors.white,
-            surface: Colors.white,
+            surface: AppColors.surface,
             onSurface: AppColors.textPrimary,
           ),
         ),
@@ -92,13 +91,13 @@ class PortfolioSchedulePicker extends StatelessWidget {
               value: day,
               hint: Text('Select day', style: _valueStyle(false)),
               isExpanded: true,
-              icon: const Icon(
+              icon: Icon(
                 Icons.keyboard_arrow_down_rounded,
                 color: AppColors.textMuted,
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               borderRadius: BorderRadius.circular(12),
-              dropdownColor: Colors.white,
+              dropdownColor: AppColors.surface,
               onChanged: onDayChanged,
               items: portfolioScheduleDays
                   .map(
@@ -164,7 +163,7 @@ class PortfolioSchedulePicker extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.inputBorder),
         boxShadow: [
@@ -234,7 +233,7 @@ class _TimeField extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.schedule_rounded,
                 size: 18,
                 color: AppColors.textMuted,

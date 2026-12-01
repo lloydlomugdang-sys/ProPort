@@ -111,7 +111,7 @@ class _AboutScreenState extends State<AboutScreen>
             width: 88,
             height: 88,
             decoration: BoxDecoration(
-              color: AppColors.primary,
+              color: AppColors.primaryFill,
               borderRadius: BorderRadius.circular(22),
               boxShadow: [
                 BoxShadow(
@@ -187,7 +187,7 @@ class _AboutScreenState extends State<AboutScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: [
@@ -218,17 +218,13 @@ class _AboutScreenState extends State<AboutScreen>
               height: 1.65,
             ),
           ),
-          const Divider(height: 24, color: AppColors.divider),
+          Divider(height: 24, color: AppColors.divider),
 
           // Mission
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.flag_rounded,
-                color: AppColors.primary,
-                size: 20,
-              ),
+              Icon(Icons.flag_rounded, color: AppColors.primary, size: 20),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -262,7 +258,7 @@ class _AboutScreenState extends State<AboutScreen>
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 Icons.visibility_rounded,
                 color: AppColors.secondary,
                 size: 20,
@@ -301,7 +297,7 @@ class _AboutScreenState extends State<AboutScreen>
 
   // ── Key Features ─────────────────────────────────────────────────────────────
   Widget _buildFeatures() {
-    const features = [
+    final features = [
       _Feature(
         icon: Icons.folder_copy_rounded,
         title: 'Document Management',
@@ -373,7 +369,7 @@ class _AboutScreenState extends State<AboutScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: [
@@ -400,7 +396,7 @@ class _AboutScreenState extends State<AboutScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: [
@@ -416,11 +412,7 @@ class _AboutScreenState extends State<AboutScreen>
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.groups_rounded,
-                color: AppColors.primary,
-                size: 22,
-              ),
+              Icon(Icons.groups_rounded, color: AppColors.primary, size: 22),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -461,7 +453,7 @@ class _AboutScreenState extends State<AboutScreen>
   Widget _buildFooter() {
     return Column(
       children: [
-        const Divider(color: AppColors.divider),
+        Divider(color: AppColors.divider),
         const SizedBox(height: 12),
         Text(
           '© 2025–2026 GradPort. All rights reserved.',

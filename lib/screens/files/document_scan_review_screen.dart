@@ -518,7 +518,7 @@ class _DocumentScanReviewScreenState extends State<DocumentScanReviewScreen> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : Colors.white12,
+          color: isSelected ? AppColors.primaryFill : Colors.white12,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected ? Colors.white70 : Colors.transparent,
@@ -593,7 +593,7 @@ class _DocumentScanReviewScreenState extends State<DocumentScanReviewScreen> {
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: AppColors.primaryFill,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(

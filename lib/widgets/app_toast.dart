@@ -38,7 +38,15 @@ abstract final class AppToast {
             width: 22,
             height: 22,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            child: Icon(icon, size: 15, color: Colors.white),
+            // Light mode: white glyph on the colored dot. Dark mode's dots are
+            // lighter, so the glyph takes the bar's dark color instead.
+            child: Icon(
+              icon,
+              size: 15,
+              color: AppColors.isDark
+                  ? AppColors.snackBackground
+                  : Colors.white,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(

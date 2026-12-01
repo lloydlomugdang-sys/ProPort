@@ -166,7 +166,7 @@ class _NavyHeaderPageState extends State<NavyHeaderPage> {
       height: maxHeight - collapse + pull,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           colors: AppColors.heroGradient,
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,

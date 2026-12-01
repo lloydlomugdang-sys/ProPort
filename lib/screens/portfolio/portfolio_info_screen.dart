@@ -463,7 +463,7 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
                               if (_errors['schedule'] != null)
                                 Text(
                                   _errors['schedule']!,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.danger,
                                     fontSize: 12,
                                   ),
@@ -534,21 +534,21 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
                                   floatingLabelBehavior:
                                       FloatingLabelBehavior.never,
                                   filled: true,
-                                  fillColor: Colors.white,
+                                  fillColor: AppColors.inputFill,
                                   contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 14,
                                     vertical: 13,
                                   ),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
+                                    borderSide: BorderSide(
                                       color: AppColors.cardBorder,
                                       width: 1.2,
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
+                                    borderSide: BorderSide(
                                       color: AppColors.primary,
                                       width: 1.8,
                                     ),

@@ -100,7 +100,7 @@ class _SettingsTileState extends State<SettingsTile>
                     ),
                   ),
                   if (widget.showChevron)
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward_ios_rounded,
                       size: 13,
                       color: AppColors.textMuted,
@@ -111,7 +111,7 @@ class _SettingsTileState extends State<SettingsTile>
           ),
         ),
         if (!widget.isLast)
-          const Divider(
+          Divider(
             height: 1,
             indent: 64,
             endIndent: 16,

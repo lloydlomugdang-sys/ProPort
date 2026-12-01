@@ -280,7 +280,7 @@ class _LoginScreenState extends State<LoginScreen>
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.email],
             hintText: 'Enter your email',
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.email_outlined,
               size: 20,
               color: AppColors.primary,
@@ -300,7 +300,7 @@ class _LoginScreenState extends State<LoginScreen>
             onSubmitted: (_) => _loginUser(),
             autofillHints: const [AutofillHints.password],
             hintText: 'Enter your password',
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.lock_outline,
               size: 20,
               color: AppColors.primary,
@@ -353,7 +353,7 @@ class _LoginScreenState extends State<LoginScreen>
         width: double.infinity,
         height: 52,
         decoration: BoxDecoration(
-          color: AppColors.primary,
+          color: AppColors.primaryFill,
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(

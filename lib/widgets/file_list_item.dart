@@ -121,9 +121,9 @@ class FileListItem extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert,
+              icon: Icon(Icons.more_vert,
                   color: AppColors.textMuted, size: 20),
-              color: Colors.white,
+              color: AppColors.surface,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
               itemBuilder: (_) => [
@@ -131,7 +131,7 @@ class FileListItem extends StatelessWidget {
                   PopupMenuItem(
                     value: 'rename',
                     child: Row(children: [
-                      const Icon(Icons.edit_outlined,
+                      Icon(Icons.edit_outlined,
                           size: 18, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Text('Rename',
@@ -143,7 +143,7 @@ class FileListItem extends StatelessWidget {
                   PopupMenuItem(
                     value: 'move',
                     child: Row(children: [
-                      const Icon(Icons.drive_file_move_outline,
+                      Icon(Icons.drive_file_move_outline,
                           size: 18, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Text('Move to folder',
@@ -155,7 +155,7 @@ class FileListItem extends StatelessWidget {
                   PopupMenuItem(
                     value: 'delete',
                     child: Row(children: [
-                      const Icon(Icons.delete_outline,
+                      Icon(Icons.delete_outline,
                           size: 18, color: AppColors.danger),
                       const SizedBox(width: 8),
                       Text('Delete',
@@ -182,7 +182,7 @@ class FileListItem extends StatelessWidget {
       width: 42,
       height: 52,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.cardBorder),
       ),
@@ -207,7 +207,11 @@ class FileListItem extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 8.5,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      // Dark mode's file colors are light, so the label
+                      // turns dark to stay readable.
+                      color: AppColors.isDark
+                          ? AppColors.background
+                          : Colors.white,
                       letterSpacing: 0.3,
                     ),
                   ),

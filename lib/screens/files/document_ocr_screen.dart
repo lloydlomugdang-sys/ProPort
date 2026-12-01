@@ -422,7 +422,7 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
     if (_pages.length > 1) {
       return Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.cardBorder),
           boxShadow: [
@@ -463,7 +463,7 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: AppColors.divider)),
               ),
               child: Row(
@@ -509,7 +509,7 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
     final singlePage = _pages.first;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: [
@@ -537,7 +537,7 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: [
@@ -557,7 +557,7 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
               color: AppColors.filePdf.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.picture_as_pdf_rounded,
               color: AppColors.filePdf,
               size: 36,
@@ -640,7 +640,7 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
               label: const Text('Copy'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.inputBorder),
+                side: BorderSide(color: AppColors.inputBorder),
                 minimumSize: const Size(0, 40),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppTheme.radiusSm),
@@ -664,15 +664,15 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
             alignLabelWithHint: true,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.inputBorder),
+              borderSide: BorderSide(color: AppColors.inputBorder),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.inputBorder),
+              borderSide: BorderSide(color: AppColors.inputBorder),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: AppColors.inputBorderFocus,
                 width: 1.5,
               ),

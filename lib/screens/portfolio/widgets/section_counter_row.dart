@@ -80,7 +80,7 @@ class SectionCounterRow extends StatelessWidget {
           ),
         ),
         if (!isLast)
-          const Divider(
+          Divider(
             height: 1,
             indent: 60,
             endIndent: 16,

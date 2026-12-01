@@ -1052,11 +1052,7 @@ class _AddFileScreenState extends State<AddFileScreen>
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
-                    Icons.close_rounded,
-                    size: 14,
-                    color: AppColors.primary,
-                  ),
+                  Icon(Icons.close_rounded, size: 14, color: AppColors.primary),
                 ],
               ),
             ),
@@ -1269,7 +1265,7 @@ class _AddFileScreenState extends State<AddFileScreen>
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: AppColors.primary.withValues(alpha: 0.3),
@@ -1283,7 +1279,7 @@ class _AddFileScreenState extends State<AddFileScreen>
                               color: AppColors.primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.auto_awesome,
                               size: 20,
                               color: AppColors.primary,
@@ -1319,7 +1315,7 @@ class _AddFileScreenState extends State<AddFileScreen>
                                     _pickedFiles.first,
                                   ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
+                              backgroundColor: AppColors.primaryFill,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -1350,7 +1346,7 @@ class _AddFileScreenState extends State<AddFileScreen>
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.cardBorder),
                       ),
@@ -1480,7 +1476,7 @@ class _AddFileScreenState extends State<AddFileScreen>
                               ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.primary,
-                                side: const BorderSide(
+                                side: BorderSide(
                                   color: AppColors.cardBorder,
                                   width: 1.2,
                                 ),
@@ -1510,7 +1506,7 @@ class _AddFileScreenState extends State<AddFileScreen>
                               ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.primary,
-                                side: const BorderSide(
+                                side: BorderSide(
                                   color: AppColors.cardBorder,
                                   width: 1.2,
                                 ),
@@ -1718,7 +1714,7 @@ class _AddFileScreenState extends State<AddFileScreen>
         children: [
           Row(
             children: [
-              const SizedBox(
+              SizedBox(
                 width: 24,
                 height: 24,
                 child: CircularProgressIndicator(
@@ -1909,7 +1905,7 @@ class _AddFileScreenState extends State<AddFileScreen>
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.error_outline_rounded,
                     size: 15,
                     color: AppColors.danger,
@@ -1967,7 +1963,7 @@ class _AddFileScreenState extends State<AddFileScreen>
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.inputFill,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppColors.cardBorder, width: 1.2),
             boxShadow: [
@@ -2029,7 +2025,7 @@ class _SourceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return PressableScale(
       child: Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: onTap,

@@ -237,7 +237,7 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
             color: AppColors.success.withValues(alpha: 0.15),
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.check_circle_rounded,
             color: AppColors.success,
             size: 26,
@@ -297,7 +297,7 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
                 : const Icon(Icons.download_rounded, size: 18),
             label: Text(_isSaving ? 'Saving...' : 'Save to Device'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: AppColors.primaryFill,
               foregroundColor: Colors.white,
               elevation: 0,
               shape: _roundedBorder(),
@@ -328,7 +328,7 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
               label: Text(_isSharing ? 'Sharing...' : 'Share'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.cardBorder, width: 1.2),
+                side: BorderSide(color: AppColors.cardBorder, width: 1.2),
                 shape: _roundedBorder(),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 textStyle: GoogleFonts.poppins(
@@ -348,7 +348,7 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
             label: const Text('Preview Portfolio'),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.cardBorder, width: 1.2),
+              side: BorderSide(color: AppColors.cardBorder, width: 1.2),
               shape: _roundedBorder(),
               padding: const EdgeInsets.symmetric(vertical: 12),
               textStyle: GoogleFonts.poppins(
@@ -410,7 +410,7 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const SizedBox(
+                                    SizedBox(
                                       width: 16,
                                       height: 16,
                                       child: CircularProgressIndicator(
@@ -452,7 +452,7 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.error_outline_rounded,
                                         size: 18,
                                         color: AppColors.danger,
@@ -511,7 +511,7 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: [

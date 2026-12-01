@@ -246,7 +246,7 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.schedule_rounded,
                         size: 15,
                         color: AppColors.textMuted,
@@ -344,7 +344,7 @@ class _ToolTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return PressableScale(
       child: Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: onTap,

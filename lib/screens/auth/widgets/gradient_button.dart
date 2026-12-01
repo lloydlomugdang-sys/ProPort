@@ -61,7 +61,7 @@ class _GradientButtonState extends State<GradientButton>
           width: double.infinity,
           height: 50,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               colors: AppColors.authButtonGradient,
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,

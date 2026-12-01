@@ -35,7 +35,7 @@ class AuthHero extends StatelessWidget {
           16,
           (compact ? 20 : 32) + overlap,
         ),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: AppColors.heroGradient,
             begin: Alignment.topLeft,

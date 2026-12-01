@@ -45,7 +45,7 @@ class _PasswordFieldState extends State<PasswordField> {
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.inputFill,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppColors.cardBorder, width: 1.2),
           ),

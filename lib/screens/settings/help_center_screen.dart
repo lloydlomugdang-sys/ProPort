@@ -184,12 +184,12 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? AppColors.primary
-                                : Colors.white,
+                                ? AppColors.primaryFill
+                                : AppColors.surface,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
                               color: isSelected
-                                  ? AppColors.primary
+                                  ? AppColors.primaryFill
                                   : AppColors.cardBorder,
                               width: 1.5,
                             ),
@@ -239,7 +239,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     colors: AppColors.primaryGradient,
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,

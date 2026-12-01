@@ -84,11 +84,11 @@ class FolderRowItem extends StatelessWidget {
           if (onDelete != null)
             IconButton(
               tooltip: 'Delete folder',
-              icon: const Icon(Icons.close, size: 18, color: AppColors.textMuted),
+              icon: Icon(Icons.close, size: 18, color: AppColors.textMuted),
               onPressed: onDelete,
             )
           else
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
               size: 20,
               color: AppColors.textMuted,
@@ -110,7 +110,7 @@ class FolderRowItem extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: [

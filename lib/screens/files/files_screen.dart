@@ -253,7 +253,7 @@ class _CategorySection extends StatelessWidget {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
+                          color: AppColors.primaryFill,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
@@ -352,7 +352,7 @@ class _CategorySection extends StatelessWidget {
                                 isGrouped: true,
                               ),
                               if (index < category.folders.length - 1)
-                                const Divider(
+                                Divider(
                                   height: 1,
                                   thickness: 1,
                                   indent: 60,
