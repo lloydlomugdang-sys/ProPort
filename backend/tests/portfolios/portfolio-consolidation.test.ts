@@ -38,8 +38,9 @@ describe('portfolio consolidation and bounded processing', () => {
         expect(text).toContain(`REFLECTION_${i}_END`);
       }
     }
-    expect(pdf[2]!.images).toBe(1); // evidence before description/reflection, not generic cover
-    expect(pdf[3]!.text).toContain('REFLECTION_0_END');
+    expect(pdf[2]!.text).toMatch(/^Certificates\s+Page 3$/); // section header page
+    expect(pdf[3]!.images).toBe(1); // evidence before description/reflection, not generic cover
+    expect(pdf[4]!.text).toContain('REFLECTION_0_END');
     expect([...parts.keys()].filter(k=>k.startsWith('word/media/'))).toHaveLength(6);
     expect(descriptionSource(undefined)).toBe('unknown');
     expect(()=>descriptionSource('guessed')).toThrow();
@@ -57,14 +58,15 @@ describe('portfolio consolidation and bounded processing', () => {
     storage.get=async key=> {active++;peak=Math.max(peak,active);reads.push(key);await Promise.resolve();active--;return originalGet(key);};
     const generator = new PortfolioGeneratorService(undefined,storage,undefined,stage=>stages.push(stage));
     const pdf=await pdfPages(await generator.generateFromDocuments(records,info));
-    expect(pdf).toHaveLength(4); expect(pdf[2]!.text).toContain('ORIGINAL_ONE'); expect(pdf[3]!.text).toContain('ORIGINAL_TWO');
+    expect(pdf).toHaveLength(5); expect(pdf[2]!.text).toContain('Curriculum Vitae');
+    expect(pdf[3]!.text).toContain('ORIGINAL_ONE'); expect(pdf[4]!.text).toContain('ORIGINAL_TWO');
     expect(reads).toEqual(['ONE','TWO']); expect(peak).toBe(1); expect(stages).toContain('pdf-save');
     reads.length=0;
     const parts=docxParts(await generatePortfolioDocx(records,info,null,'',async key=>{reads.push(key);return files.get(key)!;},stage=>stages.push(stage)));
     expect(reads).toEqual(['ONE','TWO']); expect(stages.filter(s=>s==='pdf-raster')).toHaveLength(2);
     const body=parts.get('word/document.xml')!.toString();
     expect(body.indexOf('CV 0, PDF page 1 of 1')).toBeLessThan(body.indexOf('CV 1, PDF page 1 of 1'));
-    expect(body.match(/w:type="page"/g)).toHaveLength(3); // TOC + two evidence pages only
+    expect(body.match(/w:type="page"/g)).toHaveLength(4); // TOC + CV header + two evidence pages only
   });
 
   it('keeps all seven DOCX fields in compact indivisible label/value blocks before the first explicit break', async () => {
@@ -72,7 +74,7 @@ describe('portfolio consolidation and bounded processing', () => {
     const parts=docxParts(await generatePortfolioDocx([],fields,null,'Bachelor of Science in Information Technology',async()=>Buffer.alloc(0)));
     const body=parts.get('word/document.xml')!.toString(); const cover=body.split('w:type="page"')[0]!;
     expect(cover).toContain('Semester &amp; Academic Year'); expect(cover).toContain(fields.semesterAndYear);
-    expect(cover.match(/w:pStyle w:val="TitleField"/g)).toHaveLength(8);
+    expect(cover.match(/w:pStyle w:val="TitleField"/g)).toHaveLength(7); // seven fields, no subtitle
     expect(parts.get('word/styles.xml')!.toString()).toContain('<w:keepLines/><w:spacing w:before="0" w:after="100" w:line="360" w:lineRule="exact"/>');
     await expect(generatePortfolioDocx([],{...fields,fullName:'Long name '.repeat(150)},null,'',async()=>Buffer.alloc(0)))
       .rejects.toMatchObject({code:'PORTFOLIO_TITLE_TOO_LONG'});

@@ -83,6 +83,13 @@ evidence, form-PDF and ownership validation still applies.
   when none is saved. Old single-page Creative Title uploads still serve as the
   cover when there is no saved text. Multiple legacy covers, a multipage cover,
   or both a saved title and legacy cover fail actionably rather than discard any.
+- Section header pages (`includeSectionHeaders`, student-editable, on by
+  default since Dec 2026): every section opens on its own page with the section
+  name in large type, so each content type (CV, Certificates, ...) sits under
+  its own header. A typed Creative Title becomes that page's heading with the
+  section name under it. An uploaded Creative Title file is the section's cover,
+  so no generated header goes in front of it. Turning headers off restores the
+  old layout, where only a typed Creative Title gets a page.
 - `generateCreativeTitle:false` deliberately excludes both the optional text
   cover and legacy creative-title artifact from this export only.
 - PDF TOC numbers are measured from the actual filtered page plan; DOCX uses
@@ -118,7 +125,9 @@ When a dean or adviser prescribes a different format, students change it in the
 app (Summary → Customize Format). It is saved per portfolio in
 `templateOverrides`, next to `sections` and `includeTableOfContents`:
 
-- `titlePage`: `title`, `subtitle` (empty removes the line), `institution`,
+- `includeSectionHeaders`: boolean, see above.
+- `titlePage`: `title`, `subtitle` (empty removes the line; empty by default, and
+  a saved copy of the old `Standard Title Page` placeholder counts as empty), `institution`,
   `showProgram`, `showSeal`, and `fields` (`key` from `fullName`,
   `yearAndSection`, `schedule`, `instructorName`, `course`, `courseCode`,
   `semesterAndYear`; optional `label`, `order`, `enabled`).

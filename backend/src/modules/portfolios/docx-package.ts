@@ -44,6 +44,9 @@ const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 export const paragraph = (text: string, style = 'Normal', properties = ''): string =>
   `<w:p><w:pPr><w:pStyle w:val="${style}"/>${properties}</w:pPr><w:r>${text.split(/\r?\n/).map((line, i) => `${i ? '<w:br/>' : ''}<w:t xml:space="preserve">${xml(line)}</w:t>`).join('')}</w:r></w:p>`;
 export const pageBreak = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+/** An empty fixed-height line. Word and LibreOffice drop "space before" at the
+ * top of a page, but always keep an exact line height. */
+export const sectionHeaderSpacer = '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="3600" w:lineRule="exact"/></w:pPr></w:p>';
 
 /** Explicit fixed column geometry, expanding rows, repeating scale headers. */
 export function questionnaireTable(rows: readonly (readonly string[])[], widths: readonly number[]): string {
@@ -113,6 +116,10 @@ export class DocxPackage {
       ['Question', '<w:keepNext/><w:spacing w:before="160" w:after="80"/>', '<w:b/>'],
       ['Response', '<w:shd w:fill="F2F4F6"/><w:spacing w:after="160"/><w:ind w:left="240"/>', ''],
       ['TableCell', '<w:spacing w:before="0" w:after="0" w:line="320" w:lineRule="exact"/>', ''],
+      // Opens a section: big and centered. A spacer before it (sectionHeaderSpacer)
+      // moves it about a third of the way down the page.
+      ['SectionHeader', '<w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="12" w:color="D4A24C"/></w:pBdr><w:spacing w:before="0" w:after="240" w:line="240" w:lineRule="auto"/><w:ind w:left="1440" w:right="1440"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/>', '<w:b/><w:color w:val="166088"/><w:sz w:val="' + this.typography.size * 4 + '"/>'],
+      ['SectionLabel', '<w:spacing w:before="120" w:after="0"/><w:jc w:val="center"/>', ''],
       ['TitleField', '<w:keepLines/><w:spacing w:before="0" w:after="100" w:line="360" w:lineRule="exact"/><w:jc w:val="center"/>', ''],
     ].map(([id, p, r]) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${id}"/>${id === 'Normal' ? '' : '<w:basedOn w:val="Normal"/>'}<w:pPr>${p}</w:pPr><w:rPr>${r}</w:rPr></w:style>`).join('');
     add('word/styles.xml', `<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${xml(this.typography.fontName)}" w:hAnsi="${xml(this.typography.fontName)}" w:cs="${xml(this.typography.fontName)}"/><w:sz w:val="${this.typography.size * 2}"/></w:rPr></w:rPrDefault></w:docDefaults>${styles}</w:styles>`);

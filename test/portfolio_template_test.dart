@@ -305,6 +305,28 @@ void main() {
     },
   );
 
+  test('section header pages default on and can be turned off', () {
+    final base = PortfolioTemplate.fromJson(portfolioTemplateJson());
+    expect(base.includeSectionHeaders, isTrue);
+    const off = PortfolioTemplateOverride(includeSectionHeaders: false);
+    expect(base.withOverrides(off).includeSectionHeaders, isFalse);
+    expect(off.isEmpty, isFalse);
+    final roundtrip = PortfolioTemplateOverride.fromJson(off.toJson());
+    expect(roundtrip.includeSectionHeaders, isFalse);
+  });
+
+  test('a saved "Standard Title Page" subtitle is treated as no subtitle', () {
+    expect(TitlePageFormat.defaults.subtitle, '');
+    final saved = PortfolioTemplateOverride.fromJson({
+      'titlePage': {'subtitle': 'Standard Title Page'},
+    });
+    expect(saved.titlePage!.subtitle, '');
+    final custom = PortfolioTemplateOverride.fromJson({
+      'titlePage': {'subtitle': 'BS Information Technology'},
+    });
+    expect(custom.titlePage!.subtitle, 'BS Information Technology');
+  });
+
   test('PortfolioInfo roundtrip and copyWith preserves templateOverrides', () {
     final overrides = PortfolioTemplateOverride(
       includeTableOfContents: false,
@@ -369,8 +391,17 @@ void main() {
       await tester.tap(tocSwitch);
       await tester.pumpAndSettle();
 
+      // Turn off section header pages
+      final headersSwitch = find.byKey(const Key('section-headers-toggle'));
+      expect(headersSwitch, findsOneWidget);
+      await tester.ensureVisible(headersSwitch);
+      await tester.tap(headersSwitch);
+      await tester.pumpAndSettle();
+
       // Move first section down
-      final moveDownCv = find.byKey(const Key('move-down-section-curriculum-vitae'));
+      final moveDownCv = find.byKey(
+        const Key('move-down-section-curriculum-vitae'),
+      );
       expect(moveDownCv, findsOneWidget);
       await tester.tap(moveDownCv);
       await tester.pumpAndSettle();
@@ -382,7 +413,9 @@ void main() {
         find.descendant(of: certificatesRow, matching: find.byType(Text)).first,
       );
       await tester.pumpAndSettle();
-      final labelInput = find.byKey(const Key('label-input-section-certificates'));
+      final labelInput = find.byKey(
+        const Key('label-input-section-certificates'),
+      );
       await tester.ensureVisible(labelInput);
       await tester.enterText(labelInput, 'Official Certs');
       await tester.pumpAndSettle();
@@ -394,8 +427,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(auth.patch, isNotNull);
-      final savedOverrides = auth.patch!['templateOverrides'] as Map<String, dynamic>;
+      final savedOverrides =
+          auth.patch!['templateOverrides'] as Map<String, dynamic>;
       expect(savedOverrides['includeTableOfContents'], isFalse);
+      expect(savedOverrides['includeSectionHeaders'], isFalse);
       final sections = savedOverrides['sections'] as List;
       expect(sections, isNotEmpty);
       expect(tester.takeException(), isNull);
@@ -446,7 +481,9 @@ void main() {
       // Confirmation dialog is displayed
       expect(find.byKey(const Key('confirm-reset-dialog')), findsOneWidget);
       expect(
-        find.textContaining('Your uploaded documents and responses will NOT be deleted'),
+        find.textContaining(
+          'Your uploaded documents and responses will NOT be deleted',
+        ),
         findsOneWidget,
       );
 
@@ -499,7 +536,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Customize Portfolio Format button is visible
-      final customizeBtn = find.byKey(const Key('customize-portfolio-format-button'));
+      final customizeBtn = find.byKey(
+        const Key('customize-portfolio-format-button'),
+      );
       await tester.ensureVisible(customizeBtn);
       expect(customizeBtn, findsOneWidget);
 

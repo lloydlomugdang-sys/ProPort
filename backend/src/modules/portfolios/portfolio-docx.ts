@@ -1,3 +1,6 @@
+import { createRequire } from 'node:module';
+import { dirname, join, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { PDFDocument } from 'pdf-lib';
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
@@ -5,7 +8,7 @@ import { AppError } from '../../common/errors/app-error.js';
 import type { DocumentRecord } from '../../database/repositories/document.repository.js';
 import type { OfficialReportView } from '../college-report/college-report.service.js';
 import { OFFICIAL_COLLEGE_REPORT } from '../college-report/college-report.template.js';
-import { DocxPackage, paragraph as p, pageBreak, xml, questionnaireTable } from './docx-package.js';
+import { DocxPackage, paragraph as p, pageBreak, sectionHeaderSpacer, xml, questionnaireTable } from './docx-package.js';
 import { exportDescription } from '../documents/description-source.js';
 import {
   EFFECTIVE_PORTFOLIO_TEMPLATE, formatCollegeReportSections, resolveEffectiveTemplate,
@@ -18,13 +21,26 @@ import { flattenExportForm } from './flatten-export-form.js';
 import { officialNeuSealPng, titlePageContent } from './portfolio-title-page.js';
 import {
   MAX_PORTFOLIO_DOCUMENTS, MAX_PORTFOLIO_TOTAL_PAGES, MAX_PORTFOLIO_TOTAL_SOURCE_BYTES,
-  creativeTitlePagesMessage, planPortfolioSections, type PortfolioExportInfo,
+  creativeTitlePagesMessage, planPortfolioSections, sectionHeaderText, type PortfolioExportInfo,
 } from './portfolio-generator.service.js';
+
+// pdf.js data it needs to draw PDFs that use non-embedded standard fonts, CJK
+// character maps, or JPEG 2000 / JBIG2 scans. Same files the OCR path loads.
+const pdfPackageRoot = dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'));
+const pdfResource = (folder: string) => pathToFileURL(`${join(pdfPackageRoot, folder)}${sep}`).href;
+const PDFJS_RESOURCES = {
+  cMapUrl: pdfResource('cmaps'), cMapPacked: true,
+  standardFontDataUrl: pdfResource('standard_fonts'), wasmUrl: pdfResource('wasm'),
+} as const;
+/** Phone cameras save 50 and 108 megapixel photos. sharp shrinks a JPEG while
+ * decoding it, so this stays within memory; it only stops absurd images. */
+const MAX_IMAGE_INPUT_PIXELS = 120_000_000;
 
 const tooLarge = () => new AppError(413, 'PORTFOLIO_TOO_LARGE',
   'This editable portfolio is too large. Reduce the number or size of the source files and retry.');
-const corrupt = () => new AppError(422, 'PORTFOLIO_ARTIFACT_CORRUPT',
-  'An uploaded file could not be included in DOCX. Review the original file and upload a readable image or PDF copy. No evidence was omitted.');
+/** Names the file so the student knows which one to replace. */
+const corrupt = (title: string) => new AppError(422, 'PORTFOLIO_ARTIFACT_CORRUPT',
+  `"${title}" could not be included in DOCX. Open the original file to check it, then upload a readable image or PDF copy. No evidence was omitted.`);
 
 /** Uses the same owner-scoped snapshot and ordering as PDF. Word text remains
  * editable; original evidence is embedded as images, not misrepresented as
@@ -88,7 +104,9 @@ export async function generatePortfolioDocx(
     body.push(`<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/>${center}</w:pPr>${pkg.drawing(id, width * scale, height * scale, description)}</w:p>`);
   };
   const addImage = async (bytes: Buffer, description: string) => {
-    const { data, info: size } = await sharp(bytes, { limitInputPixels: 25_000_000 })
+    // failOn 'error' still rejects broken files but accepts the minor warnings
+    // many phone cameras write, which PDF export (and every viewer) accepts.
+    const { data, info: size } = await sharp(bytes, { limitInputPixels: MAX_IMAGE_INPUT_PIXELS, failOn: 'error' })
       .rotate().resize({ width: 1440, height: 1800, fit: 'inside', withoutEnlargement: true }).png().toBuffer({ resolveWithObject: true });
     addMedia(data, size.width, size.height, description);
   };
@@ -102,7 +120,7 @@ export async function generatePortfolioDocx(
       creativeTitlePagesMessage(name, creativeSection, source.getPageCount()));
     if (!source.getPageCount() || evidencePages + source.getPageCount() > MAX_PORTFOLIO_TOTAL_PAGES) throw tooLarge();
     const task = getDocument({ data: flattened ? await source.save() : new Uint8Array(bytes), useSystemFonts: true, verbosity: VerbosityLevel.ERRORS,
-      stopAtErrors: true });
+      stopAtErrors: true, ...PDFJS_RESOURCES });
     const timer = setTimeout(() => { void task.destroy().catch(() => undefined); }, 45_000);
     try {
       const pdf = await task.promise;
@@ -131,7 +149,14 @@ export async function generatePortfolioDocx(
       body.push(pageBreak);
       if (first) { body.push(`<w:bookmarkStart w:id="${index}" w:name="section${index}"/>`); first = false; }
     };
-    if (section.creativeTitle) { nextPage(); body.push(p(section.creativeTitle, 'Title', center)); }
+    // Each section opens on its own header page, unless an uploaded Creative
+    // Title file is its cover (same rule as PDF).
+    const header = sectionHeaderText(section, effectiveTemplate.includeSectionHeaders);
+    if (header) {
+      nextPage();
+      body.push(sectionHeaderSpacer, p(header.heading, 'SectionHeader'));
+      if (header.label) body.push(p(header.label, 'SectionLabel'));
+    }
     for (const sub of section.subsections) {
       for (const item of sub.items) {
         const doc = item.document;
@@ -148,7 +173,10 @@ export async function generatePortfolioDocx(
               throw new AppError(422, 'PORTFOLIO_ARTIFACT_UNSUPPORTED',
                 'DOCX evidence must be an image or PDF. Convert the unsupported source file and upload it again. No evidence was omitted.');
             }
-          } catch (error) { if (error instanceof AppError) throw error; throw corrupt(); }
+          } catch (error) {
+            if (error instanceof AppError) throw error;
+            throw corrupt(doc.title);
+          }
         }
         const description = exportDescription(doc);
         if (description || doc.reflection?.trim()) body.push(pageBreak);

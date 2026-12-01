@@ -9,6 +9,7 @@ class PortfolioTemplate {
     required this.version,
     required this.includeTableOfContents,
     required this.sections,
+    this.includeSectionHeaders = true,
     this.titlePage = TitlePageFormat.defaults,
     this.typography = TypographyFormat.defaults,
   });
@@ -18,6 +19,8 @@ class PortfolioTemplate {
       name = json['name'] as String,
       version = json['version'] as int,
       includeTableOfContents = json['includeTableOfContents'] as bool,
+      // Older servers do not send it; header pages are on by default.
+      includeSectionHeaders = json['includeSectionHeaders'] as bool? ?? true,
       sections = List.unmodifiable(
         (json['sections'] as List)
             .map(
@@ -49,6 +52,9 @@ class PortfolioTemplate {
   final String name;
   final int version;
   final bool includeTableOfContents;
+
+  /// A header page opens each section (CV, Certificates, ...).
+  final bool includeSectionHeaders;
   final List<PortfolioTemplateSection> sections;
   final TitlePageFormat titlePage;
   final TypographyFormat typography;
@@ -88,6 +94,8 @@ class PortfolioTemplate {
       version: version,
       includeTableOfContents:
           overrides.includeTableOfContents ?? includeTableOfContents,
+      includeSectionHeaders:
+          overrides.includeSectionHeaders ?? includeSectionHeaders,
       sections: List.unmodifiable(mergedSections),
       titlePage: titlePage.withOverride(overrides.titlePage),
       typography: typography.withOverride(overrides.typography),
@@ -172,6 +180,7 @@ class PortfolioSectionOverride {
 class PortfolioTemplateOverride {
   const PortfolioTemplateOverride({
     this.includeTableOfContents,
+    this.includeSectionHeaders,
     this.sections = const [],
     this.titlePage,
     this.typography,
@@ -179,6 +188,7 @@ class PortfolioTemplateOverride {
   });
 
   final bool? includeTableOfContents;
+  final bool? includeSectionHeaders;
   final List<PortfolioSectionOverride> sections;
   final TitlePageFormat? titlePage;
   final TypographyFormat? typography;
@@ -193,6 +203,7 @@ class PortfolioTemplateOverride {
     final collegeReport = _map(json['collegeReport']);
     return PortfolioTemplateOverride(
       includeTableOfContents: json['includeTableOfContents'] as bool?,
+      includeSectionHeaders: json['includeSectionHeaders'] as bool?,
       sections: (json['sections'] as List? ?? const [])
           .map(
             (s) => PortfolioSectionOverride.fromJson(
@@ -218,6 +229,8 @@ class PortfolioTemplateOverride {
   Map<String, dynamic> toJson() => {
     if (includeTableOfContents != null)
       'includeTableOfContents': includeTableOfContents,
+    if (includeSectionHeaders != null)
+      'includeSectionHeaders': includeSectionHeaders,
     if (sections.isNotEmpty)
       'sections': sections.map((s) => s.toJson()).toList(),
     if (titlePage != null) 'titlePage': titlePage!.toJson(),
@@ -228,6 +241,7 @@ class PortfolioTemplateOverride {
 
   bool get isEmpty =>
       includeTableOfContents == null &&
+      includeSectionHeaders == null &&
       sections.isEmpty &&
       titlePage == null &&
       typography == null &&
@@ -289,7 +303,7 @@ class TitlePageFormat {
 
   static const defaults = TitlePageFormat(
     title: 'ACADEMIC PORTFOLIO',
-    subtitle: 'Standard Title Page',
+    subtitle: '',
     institution: 'NEW ERA UNIVERSITY',
     showProgram: true,
     showSeal: true,
@@ -346,13 +360,19 @@ class TitlePageFormat {
         .toList();
     return TitlePageFormat(
       title: json['title'] as String? ?? fallback.title,
-      subtitle: json['subtitle'] as String? ?? fallback.subtitle,
+      subtitle: _subtitle(json['subtitle'] as String? ?? fallback.subtitle),
       institution: json['institution'] as String? ?? fallback.institution,
       showProgram: json['showProgram'] as bool? ?? fallback.showProgram,
       showSeal: json['showSeal'] as bool? ?? fallback.showSeal,
       fields: fields,
     );
   }
+
+  /// The old built-in subtitle was a placeholder, so a saved copy of it means
+  /// no subtitle (same rule as the backend).
+  static const legacyDefaultSubtitle = 'Standard Title Page';
+  static String _subtitle(String value) =>
+      value == legacyDefaultSubtitle ? '' : value;
 
   /// Fields named in [override] replace the matching default field.
   TitlePageFormat withOverride(TitlePageFormat? override) {

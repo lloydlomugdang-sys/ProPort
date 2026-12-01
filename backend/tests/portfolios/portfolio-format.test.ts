@@ -173,7 +173,7 @@ describe('official Phase B portfolio formatting', () => {
     expect(sections.find((s) => s.key === 'accomplishments')!.subsections.map((s) => s.key))
       .toEqual(['thesis-capstone', 'case-studies', 'projects', 'assessments']);
     const pages = await inspect(await generate(documents));
-    expect(pages[0]!.text).toContain('Standard Title');
+    expect(pages[0]!.text).not.toContain('Standard Title'); // the old placeholder subtitle is gone
     expect(pages[0]!.text).toContain('NEW ERA UNIVERSITY');
     expect(pages[0]!.text).not.toMatch(/verified via|College of Informatics|Architecture/);
     expect(pages[1]!.text).toContain('TABLE OF CONTENTS');
@@ -182,8 +182,17 @@ describe('official Phase B portfolio formatting', () => {
     expect(pages.find((p) => p.text.includes('My actual PO'))!.text).toContain('Student Reflection');
     for (const section of sections) {
       const target = tocTarget(pages, section.name);
-      expect(pages[target - 1]!.images).toBe(1);
+      if (section.key === 'certificates') {
+        expect(pages[target - 1]!.images).toBe(1); // the uploaded Creative Title is the section's cover
+      } else {
+        // Every other section opens on a header page with its name, then its own evidence.
+        expect(pages[target - 1]!.images).toBe(0);
+        expect(pages[target - 1]!.text).toContain(section.name.split(' ')[0]!);
+        expect(pages[target]!.images).toBe(1);
+      }
     }
+    expect(pages.filter(p => p.images === 0 && /Page \d+$/.test(p.text) && !p.text.includes('TABLE OF CONTENTS')).length)
+      .toBeGreaterThanOrEqual(5);
     for (const folder of ['seminars', 'other-seminars', 'trainings', 'thesis-capstone', 'case-studies', 'projects', 'assessments']) {
       const target = tocTarget(pages, `Evidence ${folder}`);
       expect(pages[target - 1]!.images).toBe(1);
@@ -213,7 +222,8 @@ describe('official Phase B portfolio formatting', () => {
     }
     const title = pages[0]!.items.filter((i) => i.str.trim());
     title.splice(0, title.findIndex((item) => item.str === 'ACADEMIC PORTFOLIO'));
-    expect(title[0]!.transform[5] - title[1]!.transform[5]).toBe(24);
+    // No subtitle: a blank 24pt line sits between the title and the first label.
+    expect(title[0]!.transform[5] - title[1]!.transform[5]).toBe(48);
     const fontNames = parsed.context.enumerateIndirectObjects().map(([, object]) => object.toString()).join(' ');
     expect(fontNames).toContain('/Courier');
     expect(fontNames).not.toContain('/Helvetica');
@@ -295,7 +305,7 @@ describe('official Phase B portfolio formatting', () => {
     const task = getDocument({ data: new Uint8Array(bytes), useSystemFonts: true });
     try {
       const pdf = await task.promise;
-      const page = await pdf.getPage(3);
+      const page = await pdf.getPage(4); // title, TOC, Certificates header, evidence
       const operators = await page.getOperatorList();
       const imageIndex = operators.fnArray.indexOf(OPS.paintImageXObject);
       expect(imageIndex).toBeGreaterThan(0);
@@ -327,10 +337,11 @@ describe('official Phase B portfolio formatting', () => {
       reflection: Array.from({ length: 60 }, (_, n) => `Reflection line ${n}`).join('\n'),
     })], info);
     const pages = await inspect(bytes);
-    expect(pages).toHaveLength(6);
-    expect(pages[2]!.text).toContain('VISIBLE SOURCE CONTENT');
+    expect(pages).toHaveLength(7);
+    expect(pages[2]!.text).toContain('Certificates');
+    expect(pages[3]!.text).toContain('VISIBLE SOURCE CONTENT');
     expect(pages.at(-1)!.text).toContain('Reflection line 59');
-    const sourceText = pages[2]!.items.find((i) => i.str.includes('VISIBLE SOURCE'))!;
+    const sourceText = pages[3]!.items.find((i) => i.str.includes('VISIBLE SOURCE'))!;
     expect(sourceText.transform[4]).toBeCloseTo(108 + 10 * 0.72);
     expect(sourceText.height).toBeCloseTo(12 * 0.72);
   });

@@ -83,11 +83,13 @@ class _CustomizePortfolioFormatScreenState
   bool _saving = false;
   String? _error;
   bool _includeTableOfContents = true;
+  bool _includeSectionHeaders = true;
   String? _initialSnapshot;
 
   /// A compact fingerprint of every editable value, used to detect edits.
   String _snapshot() => [
     _includeTableOfContents,
+    _includeSectionHeaders,
     for (final s in _sections)
       '${s.key}|${s.enabled}|${s.generateCreativeTitle}|'
           '${s.labelController.text}|${s.creativeTitleController.text}',
@@ -174,6 +176,8 @@ class _CustomizePortfolioFormatScreenState
     final overrides = widget.portfolio.info.templateOverrides;
     _includeTableOfContents =
         overrides?.includeTableOfContents ?? base.includeTableOfContents;
+    _includeSectionHeaders =
+        overrides?.includeSectionHeaders ?? base.includeSectionHeaders;
 
     final effective = base.withOverrides(overrides);
     final creativeTitles = widget.portfolio.info.creativeTitles;
@@ -391,6 +395,7 @@ class _CustomizePortfolioFormatScreenState
 
       final overrides = PortfolioTemplateOverride(
         includeTableOfContents: _includeTableOfContents,
+        includeSectionHeaders: _includeSectionHeaders,
         sections: sectionOverrides,
         titlePage: _editedTitlePage(),
         typography: TypographyFormat(
@@ -692,6 +697,8 @@ class _CustomizePortfolioFormatScreenState
           children: [
             _buildTocCard(),
             line(),
+            _buildSectionHeadersCard(),
+            line(),
             _buildTitlePageCard(),
             line(),
             _buildTypographyCard(),
@@ -703,7 +710,13 @@ class _CustomizePortfolioFormatScreenState
     );
   }
 
-  Widget _buildTocCard() {
+  Widget _buildToggleRow({
+    required Key key,
+    required String title,
+    required String description,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
       child: Row(
@@ -713,7 +726,7 @@ class _CustomizePortfolioFormatScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Table of Contents',
+                  title,
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -722,7 +735,7 @@ class _CustomizePortfolioFormatScreenState
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Include a Table of Contents page in the compiled document.',
+                  description,
                   style: AppTextStyles.labelSmall.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -731,19 +744,33 @@ class _CustomizePortfolioFormatScreenState
             ),
           ),
           Switch(
-            key: const Key('toc-toggle'),
-            value: _includeTableOfContents,
+            key: key,
+            value: value,
             activeTrackColor: AppColors.primary,
-            onChanged: _saving
-                ? null
-                : (val) {
-                    setState(() => _includeTableOfContents = val);
-                  },
+            onChanged: _saving ? null : (val) => setState(() => onChanged(val)),
           ),
         ],
       ),
     );
   }
+
+  Widget _buildTocCard() => _buildToggleRow(
+    key: const Key('toc-toggle'),
+    title: 'Table of Contents',
+    description: 'Include a Table of Contents page in the compiled document.',
+    value: _includeTableOfContents,
+    onChanged: (val) => _includeTableOfContents = val,
+  );
+
+  Widget _buildSectionHeadersCard() => _buildToggleRow(
+    key: const Key('section-headers-toggle'),
+    title: 'Section Header Pages',
+    description:
+        'Start each section (CV, Certificates, ...) on its own header page. '
+        'An uploaded Creative Title file is used as that page instead.',
+    value: _includeSectionHeaders,
+    onChanged: (val) => _includeSectionHeaders = val,
+  );
 
   Widget _buildSectionsHeader() {
     return Wrap(
@@ -1074,7 +1101,7 @@ class _CustomizePortfolioFormatScreenState
           onChanged: (_) => setState(() {}),
           decoration: _input(
             'Subtitle',
-            hint: defaults.subtitle,
+            hint: 'Optional',
             helper: 'Leave blank to remove the subtitle.',
             error: displayTextError(_subtitleController.text, 'Subtitle'),
           ),

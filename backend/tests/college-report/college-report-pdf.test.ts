@@ -31,7 +31,8 @@ describe('saved College Report PDF rendering', () => {
           expect(item.transform[4] + item.width, item.str).toBeLessThanOrEqual(540.01);
           expect(item.transform[5]).toBeGreaterThanOrEqual(72);
           expect(item.transform[5] + item.height).toBeLessThanOrEqual(720.01);
-          expect(item.height).toBeCloseTo(12);
+          // The section header page's heading is the only text at twice the body size.
+          expect(item.height).toBeCloseTo(item.str === 'College Report' && item.height > 12 ? 24 : 12);
         }
         pages.push({ text: items.map((i) => i.str).join(' ').replace(/\s+/g, ' '), items });
       }

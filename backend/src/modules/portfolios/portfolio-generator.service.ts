@@ -34,6 +34,10 @@ export const MAX_PORTFOLIO_TOTAL_PAGES = 150;
 export const MAX_PORTFOLIO_DOCUMENTS = 500;
 const MAX_ARTIFACT_FILE_BYTES = 15 * 1024 * 1024;
 const PRIMARY = rgb(0.086, 0.376, 0.533);
+/** Gold from the app's Academic Navy palette (0xFFD4A24C). */
+const ACCENT = rgb(0.831, 0.635, 0.298);
+/** Section header text is twice the body size. */
+const HEADER_SCALE = 2;
 
 export interface PortfolioExportInfo {
   readonly fullName: string;
@@ -55,10 +59,23 @@ type PlannedPage =
   | StandardTitlePagePlan
   | { readonly kind: 'questionnaire'; readonly plan: QuestionnairePage }
   | { readonly kind: 'text'; readonly lines: readonly TextLine[]; readonly centered?: boolean }
+  | { readonly kind: 'section-header'; readonly heading: readonly string[]; readonly label: readonly string[] }
   | { readonly kind: 'image'; readonly image: PDFImage; readonly lines: readonly TextLine[] }
   | { readonly kind: 'pdf'; readonly page: PDFEmbeddedPage; readonly rotation: number };
 interface TocEntry { readonly title: string; readonly pageIndex: number; readonly level: number }
 interface TocLine extends TextLine { readonly target?: number }
+
+/** Heading text for the page that opens a section, or null when the section
+ * opens with something else. An uploaded Creative Title file is already the
+ * section's cover, so no generated page goes in front of it. A typed Creative
+ * Title always gets its own page; with section headers on, the section name
+ * sits under it so every content type is clearly labelled. */
+export function sectionHeaderText(section: Pick<Section, 'name' | 'creativeTitle' | 'subsections'>, includeSectionHeaders: boolean):
+  { readonly heading: string; readonly label: string } | null {
+  if (section.creativeTitle) return { heading: section.creativeTitle, label: includeSectionHeaders ? section.name : '' };
+  if (!includeSectionHeaders || section.subsections.some(s => s.key === 'creative-title')) return null;
+  return { heading: section.name, label: '' };
+}
 
 /** Names the file so the student knows which Creative Title to fix. */
 export function creativeTitlePagesMessage(title: string, sectionName: string, pages: number): string {
@@ -212,10 +229,14 @@ export class PortfolioGeneratorService {
 
     const planSection = async (section: Section) => {
       entries.push({ title: section.name, pageIndex: pages.length, level: 0 });
-      if (section.creativeTitle) addTextPages(lines(section.creativeTitle, true), true);
-      // Creative Title is the supplied document itself, not an invented cover.
-      // The saved creative-title artifact (if present) is the section's cover.
-      // No invented heading-only page and no generated metadata before evidence.
+      // Each section opens on its own header page (lloyd, Dec 2026), unless the
+      // student uploaded a Creative Title file, which is then the cover.
+      const header = sectionHeaderText(section, effectiveTemplate.includeSectionHeaders);
+      if (header) {
+        addPage({ kind: 'section-header',
+          heading: wrapPortfolioText(header.heading, fonts.bold, CONTENT_WIDTH, fonts.size * HEADER_SCALE),
+          label: header.label ? wrapPortfolioText(header.label, fonts.regular, CONTENT_WIDTH, fonts.size) : [] });
+      }
       for (const sub of section.subsections) {
         if (sub.key !== 'creative-title' &&
             (section.key === 'certificates' || section.key === 'accomplishments' || section.subsections.length > 1)) {
@@ -347,6 +368,25 @@ export class PortfolioGeneratorService {
       });
       });
     };
+    // Big centered heading with a short rule under it, centered on the page.
+    const drawSectionHeader = (page: ReturnType<PDFDocument['addPage']>, heading: readonly string[], label: readonly string[]) => {
+      const headingSize = fonts.size * HEADER_SCALE, headingLine = headingSize * 1.3;
+      const ruleGap = fonts.lineHeight;
+      const height = heading.length * headingLine + ruleGap + label.length * fonts.lineHeight;
+      const centerX = L.left + CONTENT_WIDTH / 2;
+      let y = (L.height + L.bottom - L.top) / 2 + height / 2;
+      for (const text of heading) {
+        y -= headingLine;
+        page.drawText(text, { x: centerX - fonts.bold.widthOfTextAtSize(text, headingSize) / 2, y, size: headingSize, font: fonts.bold, color: PRIMARY });
+      }
+      y -= ruleGap / 2;
+      page.drawLine({ start: { x: centerX - 36, y }, end: { x: centerX + 36, y }, thickness: 2, color: ACCENT });
+      y -= ruleGap / 2;
+      for (const text of label) {
+        y -= fonts.lineHeight;
+        page.drawText(text, { x: centerX - fonts.regular.widthOfTextAtSize(text, fonts.size) / 2, y, size: fonts.size, font: fonts.regular });
+      }
+    };
     const footer = (page: ReturnType<PDFDocument['addPage']>) => page.drawText(`Page ${pdf.getPageCount()}`, {
       x: L.left, y: L.bottom + fonts.size, size: fonts.size, font: fonts.regular,
     });
@@ -385,6 +425,7 @@ export class PortfolioGeneratorService {
       } else {
         const page = pdf.addPage([L.width, L.height]);
         if (planned.kind === 'title') drawStandardTitlePage(page, planned, fonts);
+        else if (planned.kind === 'section-header') drawSectionHeader(page, planned.heading, planned.label);
         else if (planned.kind === 'questionnaire') drawCollegeReportPage(page, planned.plan, fonts);
         else drawLines(page, planned.lines, planned.kind === 'text' && planned.centered);
         if (planned.kind === 'image') {

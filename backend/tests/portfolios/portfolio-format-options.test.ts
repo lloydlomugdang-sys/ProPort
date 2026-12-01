@@ -115,7 +115,8 @@ describe('student-editable title page, typography and College Report format', ()
     const title = first!.items.filter(i => i.str.trim());
     title.splice(0, title.findIndex(i => i.str === 'ACADEMIC PORTFOLIO'));
     expect(title[0]!.height).toBeCloseTo(11);
-    expect(title[0]!.transform[5] - title[1]!.transform[5]).toBeCloseTo(16.5);
+    // No subtitle by default: one blank 16.5pt line sits between the title and the first label.
+    expect(title[0]!.transform[5] - title[1]!.transform[5]).toBeCloseTo(33);
   });
 
   it('embeds the chosen font family in PDF and DOCX', async () => {
