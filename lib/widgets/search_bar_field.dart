@@ -10,27 +10,34 @@ class SearchBarField extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     this.hintText = 'Search...',
+    this.flat = false,
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final String hintText;
 
+  /// Plain white field with no border or shadow, for the navy header.
+  final bool flat;
+
   @override
   Widget build(BuildContext context) {
     return Container(
       height: 46,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(flat ? 14 : 12),
+        border: flat ? null : Border.all(color: AppColors.cardBorder),
+        boxShadow: flat
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: TextField(
         controller: controller,
@@ -58,11 +65,7 @@ class SearchBarField extends StatelessWidget {
             minWidth: 44,
             minHeight: 46,
           ),
-          contentPadding: const EdgeInsets.only(
-            top: 10,
-            bottom: 10,
-            right: 14,
-          ),
+          contentPadding: const EdgeInsets.only(top: 10, bottom: 10, right: 14),
         ),
       ),
     );

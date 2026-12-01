@@ -20,6 +20,7 @@ class NavyHeaderPage extends StatefulWidget {
     this.expandedHeight,
     this.pinned,
     this.pinnedHeight = 46,
+    this.collapsePinned = false,
     this.child,
     this.fullBody,
     this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 110),
@@ -42,6 +43,10 @@ class NavyHeaderPage extends StatefulWidget {
   /// Widget that stays in the header when it collapses, such as search.
   final Widget? pinned;
   final double pinnedHeight;
+
+  /// When true, [pinned] scrolls away with the large title instead of
+  /// staying in the compact bar.
+  final bool collapsePinned;
 
   /// Scrolling page content.
   final Widget? child;
@@ -99,7 +104,9 @@ class _NavyHeaderPageState extends State<NavyHeaderPage> {
           parent: BouncingScrollPhysics(),
         ),
         padding: widget.padding.copyWith(top: maxHeight + widget.padding.top),
-        child: widget.child,
+        // Keeps scrolling a cheap layer move: the cards are not repainted
+        // every frame while the header animates.
+        child: RepaintBoundary(child: widget.child),
       );
       if (widget.onRefresh != null) {
         body = RefreshIndicator(
@@ -122,10 +129,12 @@ class _NavyHeaderPageState extends State<NavyHeaderPage> {
               top: 0,
               left: 0,
               right: 0,
-              child: AnimatedBuilder(
-                animation: _scroll,
-                builder: (context, _) =>
-                    _buildHeader(context, top, large, pinned, maxHeight),
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _scroll,
+                  builder: (context, _) =>
+                      _buildHeader(context, top, large, pinned, maxHeight),
+                ),
               ),
             ),
           ],
@@ -142,9 +151,13 @@ class _NavyHeaderPageState extends State<NavyHeaderPage> {
     double maxHeight,
   ) {
     final offset = _offset;
-    final collapse = offset.clamp(0.0, large);
+    final range = widget.collapsePinned ? large + pinned : large;
+    final collapse = offset.clamp(0.0, range);
     final pull = (-offset).clamp(0.0, 240.0);
-    final t = large == 0 ? 1.0 : collapse / large;
+    final t = range == 0 ? 1.0 : collapse / range;
+    final pinnedOpacity = widget.collapsePinned
+        ? (1 - collapse / (range * 0.75)).clamp(0.0, 1.0)
+        : 1.0;
     final largeOpacity = (1 - collapse / (large * 0.6)).clamp(0.0, 1.0);
     final compactOpacity = ((t - 0.55) / 0.45).clamp(0.0, 1.0);
     final radius = 24 * (1 - t);
@@ -233,7 +246,10 @@ class _NavyHeaderPageState extends State<NavyHeaderPage> {
               right: 20,
               bottom: 16 + 8,
               height: widget.pinnedHeight,
-              child: widget.pinned!,
+              child: IgnorePointer(
+                ignoring: pinnedOpacity < 0.5,
+                child: Opacity(opacity: pinnedOpacity, child: widget.pinned!),
+              ),
             ),
         ],
       ),
