@@ -3,7 +3,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
-import 'widgets/auth_form_scroll_view.dart';
+import '../../constants/app_theme.dart';
+import 'widgets/auth_hero.dart';
 import 'widgets/auth_form_feedback.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/api_client.dart';
@@ -175,93 +176,65 @@ class _LoginScreenState extends State<LoginScreen>
   Widget build(BuildContext context) {
     final canPop = Navigator.canPop(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       resizeToAvoidBottomInset: true,
-      body: SafeArea(
-        child: FadeTransition(
-          opacity: _fadeAnim,
-          child: AuthFormScrollView(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (canPop) ...[
-                    IconButton(
-                      tooltip: 'Back',
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-                      color: AppColors.textPrimary,
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    const SizedBox(height: 24),
-                  ] else
-                    const SizedBox(height: 16),
-
-                  // ── Title matching mockup ──────────────────────
-                  Center(
-                    child: Text(
-                      'Log In',
-                      textAlign: TextAlign.center,
+      body: FadeTransition(
+        opacity: _fadeAnim,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: ClampingScrollPhysics(),
+          ),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AuthHero(onBack: canPop ? () => Navigator.pop(context) : null),
+              Transform.translate(
+                offset: const Offset(0, -44),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildFormCard(),
+                ),
+              ),
+              // ── Don't have an account? Sign Up ─────────────
+              Center(
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      "Don't have an account? ",
                       style: GoogleFonts.poppins(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                        height: 1.25,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textSecondary,
                       ),
                     ),
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  // ── Form Surface Card ──────────────────────────
-                  _buildFormCard(),
-
-                  const SizedBox(height: 24),
-
-                  // ── Don't have an account? Sign Up ─────────────
-                  Center(
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          "Don't have an account? ",
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w400,
-                            color: AppColors.textSecondary,
-                          ),
+                    GestureDetector(
+                      onTap: () => Navigator.push(
+                        context,
+                        PageRouteBuilder(
+                          transitionDuration:
+                              const Duration(milliseconds: 300),
+                          pageBuilder: (_, _, _) => const SignupScreen(),
+                          transitionsBuilder: (_, anim, _, child) =>
+                              FadeTransition(opacity: anim, child: child),
                         ),
-                        GestureDetector(
-                          onTap: () => Navigator.push(
-                            context,
-                            PageRouteBuilder(
-                              transitionDuration:
-                                  const Duration(milliseconds: 300),
-                              pageBuilder: (_, _, _) => const SignupScreen(),
-                              transitionsBuilder: (_, anim, _, child) =>
-                                  FadeTransition(opacity: anim, child: child),
-                            ),
-                          ),
-                          child: Text(
-                            'Sign Up',
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
-                            ),
-                          ),
+                      ),
+                      child: Text(
+                        'Sign Up',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                  ],
+                ),
               ),
-            ),
+              SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom),
+            ],
           ),
         ),
       ),
@@ -271,23 +244,36 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _buildFormCard() {
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(20),
+      decoration: AppTheme.card(radius: 24),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          Center(
+            child: Text(
+              'Log In',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+                height: 1.25,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Center(
+            child: Text(
+              'Use the email you registered with',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
           // ── Email ──────────────────────────────────────────
           _fieldLabel('Email'),
           const SizedBox(height: 6),
@@ -370,17 +356,13 @@ class _LoginScreenState extends State<LoginScreen>
         width: double.infinity,
         height: 52,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: AppColors.primaryGradient,
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ),
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.28),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              color: AppColors.primary.withValues(alpha: 0.22),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
             ),
           ],
         ),

@@ -190,7 +190,7 @@ class AppEmptyState extends StatelessWidget {
         width: 100,
         height: 100,
         decoration: BoxDecoration(
-          color: const Color(0xFFEBF3F8),
+          color: AppColors.primarySoft,
           shape: BoxShape.circle,
         ),
         child: Center(
@@ -236,7 +236,7 @@ class _FolderCloudPainter extends CustomPainter {
 
     // 1. Soft cloud background shape (pastel blue)
     final cloudPaint = Paint()
-      ..color = const Color(0xFFEBF4FA)
+      ..color = AppColors.primarySoft
       ..style = PaintingStyle.fill;
 
     // Draw clustered circles to form a soft friendly cloud
@@ -246,7 +246,7 @@ class _FolderCloudPainter extends CustomPainter {
 
     // 2. Playful sparkle / dash accents
     final accentPaint = Paint()
-      ..color = const Color(0xFF4A90E2).withValues(alpha: 0.6)
+      ..color = AppColors.gold
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.4
       ..strokeCap = StrokeCap.round;
@@ -299,7 +299,7 @@ class _FolderCloudPainter extends CustomPainter {
     );
 
     final docBorderPaint = Paint()
-      ..color = const Color(0xFFD6E3EC)
+      ..color = AppColors.cardBorder
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     canvas.drawRRect(
@@ -309,7 +309,7 @@ class _FolderCloudPainter extends CustomPainter {
 
     // Document text line placeholders
     final docLinePaint = Paint()
-      ..color = const Color(0xFFC7D7E2)
+      ..color = const Color(0xFFCBD5E1)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.round;
@@ -340,7 +340,7 @@ class _FolderCloudPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       folderBackTab,
-      Paint()..color = const Color(0xFF3B82F6),
+      Paint()..color = AppColors.primaryDark,
     );
 
     // 5. Main Folder Front Body (rich vibrant blue with soft gradient look)
@@ -351,7 +351,7 @@ class _FolderCloudPainter extends CustomPainter {
     );
 
     final folderShadow = Paint()
-      ..color = const Color(0xFF1E3A8A).withValues(alpha: 0.12)
+      ..color = AppColors.primaryDark.withValues(alpha: 0.16)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
     canvas.drawRRect(
       RRect.fromRectAndRadius(folderRect.shift(const Offset(0, 4)), const Radius.circular(14)),
@@ -363,8 +363,8 @@ class _FolderCloudPainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          Color(0xFF5B9BF3),
-          Color(0xFF3B82F6),
+          Color(0xFF1A6385),
+          AppColors.primary,
         ],
       ).createShader(folderRect)
       ..style = PaintingStyle.fill;

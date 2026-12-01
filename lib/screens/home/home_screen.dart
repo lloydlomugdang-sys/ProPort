@@ -1,17 +1,16 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
+import '../../constants/app_theme.dart';
 import '../../services/auth_models.dart';
 import '../../services/auth_scope.dart';
 import '../../services/document_models.dart';
 import '../../services/document_scope.dart';
 import '../../services/college_report_scope.dart';
-import '../../widgets/grad_app_bar.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/tracker_row.dart';
-import '../../widgets/file_count_row.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/primary_button.dart';
 import '../portfolio/portfolio_list_screen.dart';
@@ -75,112 +74,6 @@ class _HomeScreenState extends State<HomeScreen>
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final auth = AuthScope.of(context);
-    final currentUser = auth.user;
-    final documents = DocumentScope.of(context);
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const GradAppBar(title: 'Dashboard'),
-      // FIX: FadeTransition and SlideTransition were wrapping the
-      // SingleChildScrollView, which caused the scroll view to inherit a
-      // bounded height from the transition widget. On small screens this
-      // meant the scroll view's internal content (663px+) could not scroll
-      // freely, producing a 17px RenderFlex overflow.
-      // Solution: move both transitions INSIDE the scroll view so the
-      // scroll view itself always fills the full body height unconstrained.
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(22, 22, 22, 110),
-        child: FadeTransition(
-          opacity: _fadeAnim,
-          child: SlideTransition(
-            position: _slideAnim,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                InkWell(
-                  key: const Key('dashboard-profile-card'),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ProfileScreen(),
-                    ),
-                  ),
-                  child: _buildUserCard(currentUser, auth.avatarBytes),
-                ),
-                const SizedBox(height: 20),
-                if (!documents.hasLoadedDocuments)
-                  _DocumentMetricsState(
-                    isLoading: documents.isLoading,
-                    message: documents.errorMessage,
-                    onRetry: () =>
-                        documents.load(force: true).catchError((_) {}),
-                  )
-                else ...[
-                  StatCard(
-                    label: 'Total Files',
-                    value: documents.summary.totalCount.toString(),
-                    icon: Icons.folder_copy_rounded,
-                    onTap: () => _openCategory('All Files'),
-                  ),
-                  const SizedBox(height: 22),
-                  const SectionHeader(title: 'Portfolio Tracker'),
-                  const SizedBox(height: 10),
-                  _buildPortfolioTracker(documents.summary),
-                  const SizedBox(height: 22),
-                  const SectionHeader(title: 'Uploaded Files'),
-                  const SizedBox(height: 10),
-                  _buildUploadedFiles(documents.summary),
-                ],
-                const SizedBox(height: 28),
-                // ── Generate Portfolio → navigates to PortfolioInfoScreen ──
-                PrimaryButton(
-                  label: 'Generate Portfolio',
-                  icon: Icons.auto_awesome_rounded,
-                  onPressed: _onGeneratePortfolio,
-                  height: 54,
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _onGeneratePortfolio(showHistory: true),
-                    icon: const Icon(
-                      Icons.history_edu_outlined,
-                      size: 20,
-                      color: AppColors.primary,
-                    ),
-                    label: Text(
-                      'My Portfolios',
-                      style: GoogleFonts.poppins(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(
-                        color: AppColors.primary,
-                        width: 1.5,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   // ── Navigate to the Generate Portfolio workflow ───────────────────────────
   void _onGeneratePortfolio({bool showHistory = false}) {
     Navigator.push(
@@ -212,6 +105,127 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  @override
+  Widget build(BuildContext context) {
+    final auth = AuthScope.of(context);
+    final currentUser = auth.user;
+    final documents = DocumentScope.of(context);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        // The transitions sit inside the scroll view so it always fills the
+        // body height and can scroll freely on small screens.
+        body: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 110),
+          child: FadeTransition(
+            opacity: _fadeAnim,
+            child: SlideTransition(
+              position: _slideAnim,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildHero(currentUser, auth.avatarBytes),
+                  Transform.translate(
+                    offset: const Offset(0, -40),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: _buildActionsCard(),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (!documents.hasLoadedDocuments)
+                          _DocumentMetricsState(
+                            isLoading: documents.isLoading,
+                            message: documents.errorMessage,
+                            onRetry: () =>
+                                documents.load(force: true).catchError((_) {}),
+                          )
+                        else ...[
+                          const SectionHeader(title: 'Your Files'),
+                          const SizedBox(height: 10),
+                          StatCard(
+                            label: 'Total Files',
+                            value: documents.summary.totalCount.toString(),
+                            icon: Icons.folder_copy_rounded,
+                            onTap: () => _openCategory('All Files'),
+                          ),
+                          const SizedBox(height: 10),
+                          _buildUploadedFiles(documents.summary),
+                          const SizedBox(height: 24),
+                          const SectionHeader(title: 'Portfolio Tracker'),
+                          const SizedBox(height: 10),
+                          _buildPortfolioTracker(documents.summary),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String get _greeting {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning,';
+    if (hour < 18) return 'Good afternoon,';
+    return 'Good evening,';
+  }
+
+  Widget _buildHero(AuthUser? user, Uint8List? avatarBytes) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, top + 14, 20, 64),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: AppColors.heroGradient,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Dashboard',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.4,
+                    color: AppColors.onHeroMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          InkWell(
+            key: const Key('dashboard-profile-card'),
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+            ),
+            child: _buildUserCard(user, avatarBytes),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildUserCard(AuthUser? user, [Uint8List? avatarBytes]) {
     final fullName = user == null
         ? null
@@ -219,128 +233,160 @@ class _HomeScreenState extends State<HomeScreen>
     final program = user?.program.trim();
     final yearLevel = user?.yearLevel.trim();
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: user == null
+              ? Row(
+                  children: [
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Loading profile...',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.onHeroMuted,
+                      ),
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _greeting,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        color: AppColors.onHeroMuted,
+                      ),
+                    ),
+                    Text(
+                      fullName!.isEmpty ? 'Name not provided' : fullName,
+                      style: GoogleFonts.poppins(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        height: 1.25,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      program!.isEmpty ? 'Program not set' : program,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        color: Colors.white.withValues(alpha: 0.92),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _HeroChip(
+                          label: yearLevel!.isEmpty
+                              ? 'Year level not set'
+                              : yearLevel,
+                          gold: yearLevel.isNotEmpty,
+                        ),
+                        _HeroChip(
+                          icon: Icons.school_outlined,
+                          label: user.school.trim().isEmpty
+                              ? 'School not set'
+                              : user.school.trim(),
+                          trailing: user.school.trim().isEmpty
+                              ? null
+                              : const Tooltip(
+                                  message: 'School is fixed for this account',
+                                  child: Icon(
+                                    Icons.lock_outline_rounded,
+                                    size: 12,
+                                    color: AppColors.onHeroMuted,
+                                  ),
+                                ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+        ),
+        const SizedBox(width: 14),
+        Container(
+          padding: const EdgeInsets.all(2.5),
+          decoration: const BoxDecoration(
+            color: AppColors.gold,
+            shape: BoxShape.circle,
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          ProfileAvatar(
-            size: 56,
+          child: ProfileAvatar(
+            size: 60,
             avatarBytes: avatarBytes,
             initials: user?.initials,
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: user == null
-                ? Row(
-                    children: [
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Loading profile...',
-                        style: AppTextStyles.bodySmall,
-                      ),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        fullName!.isEmpty ? 'Name not provided' : fullName,
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        program!.isEmpty ? 'Program not set' : program,
-                        style: GoogleFonts.poppins(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w400,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              yearLevel!.isEmpty
-                                  ? 'Year level not set'
-                                  : yearLevel,
-                              style: GoogleFonts.poppins(
-                                color: AppColors.primary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.school_outlined,
-                            size: 14,
-                            color: AppColors.textMuted,
-                          ),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              user.school.trim().isEmpty
-                                  ? 'School not set'
-                                  : user.school.trim(),
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                color: AppColors.textMuted,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (user.school.trim().isNotEmpty) ...[
-                            const SizedBox(width: 4),
-                            const Tooltip(
-                              message: 'School is fixed for this account',
-                              child: Icon(
-                                Icons.lock_outline_rounded,
-                                size: 13,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionsCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: AppTheme.card(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.goldSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.auto_stories_outlined,
+                  size: 20,
+                  color: AppColors.goldText,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Your portfolio', style: AppTextStyles.h4),
+                    Text(
+                      'Create a PDF or Word portfolio from your files.',
+                      style: AppTextStyles.labelMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          PrimaryButton(
+            label: 'Generate Portfolio',
+            icon: Icons.auto_awesome_rounded,
+            onPressed: _onGeneratePortfolio,
+            height: 50,
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton.icon(
+              onPressed: () => _onGeneratePortfolio(showHistory: true),
+              icon: const Icon(Icons.history_edu_outlined, size: 20),
+              label: const Text('My Portfolios'),
+            ),
           ),
         ],
       ),
@@ -351,6 +397,7 @@ class _HomeScreenState extends State<HomeScreen>
     final report = CollegeReportScope.maybeOf(context);
     final trackerItems = [
       _TrackerItem(
+        icon: Icons.badge_outlined,
         'Curriculum Vitae',
         _trackerStatus(summary.categoryCount('curriculum-vitae')),
         summary.folderCount('curriculum-vitae', 'curriculum-vitae') == 0
@@ -358,6 +405,7 @@ class _HomeScreenState extends State<HomeScreen>
             : 'Evidence recorded; review it before export.',
       ),
       _TrackerItem(
+        icon: Icons.menu_book_outlined,
         'Scholastic Record',
         _trackerStatus(summary.categoryCount('scholastic-record')),
         [
@@ -374,6 +422,7 @@ class _HomeScreenState extends State<HomeScreen>
         ].join('\n'),
       ),
       _TrackerItem(
+        icon: Icons.assignment_outlined,
         'College Report',
         TrackerStatus.none,
         report?.dirty == true
@@ -391,19 +440,8 @@ class _HomeScreenState extends State<HomeScreen>
       ),
     ];
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: AppTheme.card(),
       child: Column(
         children: trackerItems.asMap().entries.map((entry) {
           final idx = entry.key;
@@ -415,10 +453,11 @@ class _HomeScreenState extends State<HomeScreen>
                 status: item.status,
                 reason: item.reason,
                 statusText: item.statusText,
+                icon: item.icon,
                 onTap: () => _openCategory(item.label),
               ),
               if (idx < trackerItems.length - 1)
-                const Divider(height: 1, color: AppColors.divider),
+                const Divider(height: 1, indent: 50),
             ],
           );
         }).toList(),
@@ -430,49 +469,47 @@ class _HomeScreenState extends State<HomeScreen>
       count == 0 ? TrackerStatus.none : TrackerStatus.incomplete;
 
   Widget _buildUploadedFiles(DocumentSummary summary) {
-    final uploadedFiles = [
-      _FileCountItem('Creative Titles', summary.creativeTitleCount),
-      _FileCountItem('Certificates', summary.categoryCount('certificates')),
+    final items = [
+      _FileCountItem(
+        'Creative Titles',
+        summary.creativeTitleCount,
+        Icons.title_rounded,
+      ),
+      _FileCountItem(
+        'Certificates',
+        summary.categoryCount('certificates'),
+        Icons.workspace_premium_outlined,
+      ),
       _FileCountItem(
         'Accomplishments',
         summary.categoryCount('accomplishments'),
+        Icons.emoji_events_outlined,
       ),
       _FileCountItem(
         'Other Achievements',
         summary.categoryCount('other-achievements'),
+        Icons.star_outline_rounded,
       ),
     ];
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+    Widget tile(_FileCountItem item) => Expanded(
+      child: _FileTile(item: item, onTap: () => _openCategory(item.label)),
+    );
+    return Column(
+      children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [tile(items[0]), const SizedBox(width: 10), tile(items[1])],
           ),
-        ],
-      ),
-      child: Column(
-        children: uploadedFiles.asMap().entries.map((entry) {
-          final idx = entry.key;
-          final item = entry.value;
-          return Column(
-            children: [
-              FileCountRow(
-                label: item.label,
-                count: item.count,
-                onTap: () => _openCategory(item.label),
-              ),
-              if (idx < uploadedFiles.length - 1)
-                const Divider(height: 1, color: AppColors.divider),
-            ],
-          );
-        }).toList(),
-      ),
+        ),
+        const SizedBox(height: 10),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [tile(items[2]), const SizedBox(width: 10), tile(items[3])],
+          ),
+        ),
+      ],
     );
   }
 
@@ -499,7 +536,14 @@ class _HomeScreenState extends State<HomeScreen>
 }
 
 class _TrackerItem {
-  const _TrackerItem(this.label, this.status, this.reason, {this.statusText});
+  const _TrackerItem(
+    this.label,
+    this.status,
+    this.reason, {
+    this.statusText,
+    required this.icon,
+  });
+  final IconData icon;
   final String label;
   final TrackerStatus status;
   final String reason;
@@ -507,9 +551,105 @@ class _TrackerItem {
 }
 
 class _FileCountItem {
-  const _FileCountItem(this.label, this.count);
+  const _FileCountItem(this.label, this.count, this.icon);
   final String label;
   final int count;
+  final IconData icon;
+}
+
+class _FileTile extends StatelessWidget {
+  const _FileTile({required this.item, required this.onTap});
+
+  final _FileCountItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Ink(
+          padding: const EdgeInsets.all(14),
+          decoration: AppTheme.card(radius: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(item.icon, size: 19, color: AppColors.primary),
+                  ),
+                  const Spacer(),
+                  Text(
+                    item.count.toString(),
+                    style: AppTextStyles.h2.copyWith(color: AppColors.primary),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(item.label, style: AppTextStyles.labelLarge),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroChip extends StatelessWidget {
+  const _HeroChip({
+    required this.label,
+    this.icon,
+    this.trailing,
+    this.gold = false,
+  });
+
+  final String label;
+  final IconData? icon;
+  final Widget? trailing;
+  final bool gold;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = gold ? AppColors.textPrimary : Colors.white;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: gold ? AppColors.gold : Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: fg),
+            const SizedBox(width: 5),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: fg,
+              ),
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 4), trailing!],
+        ],
+      ),
+    );
+  }
 }
 
 class _DocumentMetricsState extends StatelessWidget {
@@ -528,11 +668,7 @@ class _DocumentMetricsState extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+      decoration: AppTheme.card(),
       child: Column(
         children: [
           if (isLoading)

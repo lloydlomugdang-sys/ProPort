@@ -61,7 +61,7 @@ class ProfileInfoRow extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surface.withValues(alpha: 0.35),
+                      color: AppColors.primarySoft,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(

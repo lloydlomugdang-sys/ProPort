@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import '../constants/app_theme.dart';
 
 /// "Total Files: 43" stat card shown on the Dashboard.
 class StatCard extends StatelessWidget {
@@ -32,18 +33,7 @@ class StatCard extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.cardBackground,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.cardBorder),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
+        decoration: AppTheme.card(radius: 16),
         child: Row(
           children: [
             Container(
@@ -71,6 +61,12 @@ class StatCard extends StatelessWidget {
                 Text(value, style: AppTextStyles.statNumber),
               ],
             ),
+            const Spacer(),
+            if (onTap != null)
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textMuted,
+              ),
           ],
         ),
       ),

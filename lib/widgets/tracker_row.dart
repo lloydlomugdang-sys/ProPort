@@ -14,13 +14,17 @@ class TrackerRow extends StatelessWidget {
     this.onTap,
     this.reason,
     this.statusText,
+    this.icon,
   });
+
+  /// Optional leading icon shown in a tinted square.
 
   final String label;
   final TrackerStatus status;
   final VoidCallback? onTap;
   final String? reason;
   final String? statusText;
+  final IconData? icon;
 
   String get _statusText => switch (status) {
     TrackerStatus.none => 'None',
@@ -46,9 +50,22 @@ class TrackerRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (icon != null) ...[
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 19, color: AppColors.primary),
+              ),
+              const SizedBox(width: 12),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,18 +74,23 @@ class TrackerRow extends StatelessWidget {
                     label,
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   if (reason != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4, right: 8),
-                      child: Text(reason!, style: AppTextStyles.bodySmall),
+                      child: Text(
+                        reason!,
+                        style: AppTextStyles.bodySmall.copyWith(fontSize: 12),
+                      ),
                     ),
                 ],
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              margin: const EdgeInsets.only(top: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: _chipBg,
                 borderRadius: BorderRadius.circular(20),

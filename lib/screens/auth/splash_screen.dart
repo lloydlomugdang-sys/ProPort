@@ -110,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFDBE9EE),
+      backgroundColor: Colors.white,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -168,7 +168,7 @@ class _SplashScreenState extends State<SplashScreen>
                 width: 80,
                 height: 2.5,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: AppColors.gold,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

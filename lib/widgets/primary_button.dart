@@ -72,9 +72,9 @@ class _PrimaryButtonState extends State<PrimaryButton>
             borderRadius: BorderRadius.circular(14),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.30),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
+                color: AppColors.primary.withValues(alpha: 0.20),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -96,7 +96,13 @@ class _PrimaryButtonState extends State<PrimaryButton>
                         Icon(widget.icon, color: Colors.white, size: 18),
                         const SizedBox(width: 8),
                       ],
-                      Text(widget.label, style: AppTextStyles.buttonText),
+                      Flexible(
+                        child: Text(
+                          widget.label,
+                          style: AppTextStyles.buttonText,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
           ),

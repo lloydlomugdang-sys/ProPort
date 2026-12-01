@@ -73,7 +73,7 @@ class GradBottomNavBar extends StatelessWidget {
                       height: 48,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: AppColors.primaryGradient,
+                          colors: AppColors.heroGradient,
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -156,13 +156,23 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AnimatedSwitcher(
+            AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              child: Icon(
-                isActive ? activeIcon : icon,
-                key: ValueKey(isActive),
-                color: color,
-                size: 24,
+              curve: Curves.easeOutCubic,
+              width: 52,
+              height: 28,
+              decoration: BoxDecoration(
+                color: isActive ? AppColors.primarySoft : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: Icon(
+                  isActive ? activeIcon : icon,
+                  key: ValueKey(isActive),
+                  color: color,
+                  size: 22,
+                ),
               ),
             ),
             const SizedBox(height: 3),

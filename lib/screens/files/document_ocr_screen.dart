@@ -739,7 +739,7 @@ class _MessageCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: isError
             ? AppColors.danger.withValues(alpha: 0.08)
-            : AppColors.surface.withValues(alpha: 0.45),
+            : AppColors.primarySoft,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isError
