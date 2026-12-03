@@ -16,6 +16,7 @@ import 'widgets/appearance_picker.dart';
 import 'widgets/delete_account_dialog.dart';
 import 'widgets/settings_tile.dart';
 import 'widgets/settings_section.dart';
+import '../../constants/app_version.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -106,7 +107,7 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 14),
           Center(
             child: Text(
-              'GradPort v2.0.0',
+              'GradPort v$appVersion',
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 color: AppColors.textMuted,

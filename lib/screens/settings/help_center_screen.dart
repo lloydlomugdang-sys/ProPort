@@ -7,6 +7,7 @@ import '../../widgets/grad_app_bar.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/search_bar_field.dart';
 import 'widgets/faq_card.dart';
+import '../../constants/app_version.dart';
 
 class HelpCenterScreen extends StatefulWidget {
   const HelpCenterScreen({super.key});
@@ -319,7 +320,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               // ── App version ───────────────────────────────────────
               Center(
                 child: Text(
-                  'GradPort v2.0.0 • Build 2025',
+                  'GradPort v$appVersion',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     color: AppColors.textMuted,
