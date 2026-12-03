@@ -5,8 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 import '../widgets/motion.dart';
 
-/// GradPort v2 — 5-tab bottom navigation.
-/// Home | Files | Add (+) | Profile | Settings
+/// Floating bottom navigation: Home | Files | + | Profile | Settings.
 class GradBottomNavBar extends StatelessWidget {
   const GradBottomNavBar({
     super.key,
@@ -24,28 +23,39 @@ class GradBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    // A floating pill on the page background, with the + raised in the
+    // middle as the main action.
     return Container(
-      height: 70 + MediaQuery.of(context).padding.bottom,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border(
-          top: BorderSide(
-            color: AppColors.cardBorder.withValues(alpha: 0.6),
+      color: AppColors.background,
+      padding: EdgeInsets.fromLTRB(16, 4, 16, (bottom > 0 ? bottom : 8) + 6),
+      child: Container(
+        height: 68,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(34),
+          border: Border.all(
+            color: AppColors.cardBorder.withValues(alpha: 0.7),
             width: 0.8,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryDark.withValues(
+                alpha: AppColors.isDark ? 0.40 : 0.12,
+              ),
+              blurRadius: 28,
+              offset: const Offset(0, 10),
+            ),
+            BoxShadow(
+              color: AppColors.primaryDark.withValues(alpha: 0.05),
+              blurRadius: 4,
+              offset: const Offset(0, 1),
+            ),
+          ],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
         child: Row(
           children: [
+            const SizedBox(width: 6),
             _NavItem(
               icon: Icons.home_outlined,
               activeIcon: Icons.home_rounded,
@@ -60,57 +70,7 @@ class GradBottomNavBar extends StatelessWidget {
               isActive: currentIndex == 1,
               onTap: () => onTabChanged(1),
             ),
-            // Centre FAB-style Add button matching mockup
-            Expanded(
-              child: GestureDetector(
-                onTap: onAddTapped,
-                behavior: HitTestBehavior.opaque,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: AppColors.heroGradient,
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.35),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: AnimatedRotation(
-                        turns: isAddExpanded ? 0.125 : 0,
-                        duration: const Duration(milliseconds: 180),
-                        curve: Motion.enter,
-                        child: const Icon(
-                          Icons.add_rounded,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Add',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            _AddButton(isExpanded: isAddExpanded, onTap: onAddTapped),
             _NavItem(
               icon: Icons.person_outline,
               activeIcon: Icons.person_rounded,
@@ -125,7 +85,62 @@ class GradBottomNavBar extends StatelessWidget {
               isActive: currentIndex == 3,
               onTap: () => onTabChanged(3),
             ),
+            const SizedBox(width: 6),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The round + in the middle of the bar. Turns into an × while the add
+/// menu is open.
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.isExpanded, required this.onTap});
+
+  final bool isExpanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Center(
+        child: Semantics(
+          button: true,
+          label: isExpanded ? 'Close add menu' : 'Add',
+          excludeSemantics: true,
+          child: PressableScale(
+            scale: 0.94,
+            child: GestureDetector(
+              onTap: onTap,
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryFill,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primaryFill.withValues(alpha: 0.28),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: AnimatedRotation(
+                  turns: isExpanded ? 0.125 : 0,
+                  duration: Motion.fast,
+                  curve: Motion.enter,
+                  child: const Icon(
+                    Icons.add_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -151,41 +166,38 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = isActive ? AppColors.primary : AppColors.textMuted;
     return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Motion.enter,
-              width: 52,
-              height: 28,
-              decoration: BoxDecoration(
-                color: isActive ? AppColors.primarySoft : Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
+      child: Semantics(
+        selected: isActive,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedSwitcher(
+                duration: Motion.fast,
+                switchInCurve: Motion.enter,
+                switchOutCurve: Curves.easeOut,
                 child: Icon(
                   isActive ? activeIcon : icon,
                   key: ValueKey(isActive),
                   color: color,
-                  size: 22,
+                  size: 24,
                 ),
               ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 10,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-                color: color,
+              const SizedBox(height: 4),
+              AnimatedDefaultTextStyle(
+                duration: Motion.fast,
+                curve: Motion.enter,
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                  color: isActive ? AppColors.textPrimary : AppColors.textMuted,
+                ),
+                child: Text(label, maxLines: 1),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
