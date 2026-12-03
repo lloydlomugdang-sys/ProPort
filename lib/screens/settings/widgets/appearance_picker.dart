@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_text_styles.dart';
 import '../../../services/appearance_controller.dart';
+import '../../../widgets/theme_reveal.dart';
 import '../../../utils/haptics.dart';
 
 /// Settings row for System, Light or Dark colors. The choice applies at once
@@ -80,10 +81,15 @@ class AppearancePicker extends StatelessWidget {
                       icon: _icons[mode]!,
                       label: mode.label,
                       selected: mode == selected,
-                      onTap: () {
+                      onTap: (at) {
                         if (mode == selected) return;
                         AppHaptics.selection();
-                        controller.setMode(mode);
+                        final reveal = ThemeReveal.maybeOf(context);
+                        if (reveal == null) {
+                          controller.setMode(mode);
+                        } else {
+                          reveal.run(at, () => controller.setMode(mode));
+                        }
                       },
                     ),
                   ),
@@ -108,7 +114,9 @@ class _Segment extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// Called with where the finger lifted, so the theme reveal starts there.
+  final ValueChanged<Offset> onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +128,7 @@ class _Segment extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+        onTapUp: (details) => onTap(details.globalPosition),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOut,

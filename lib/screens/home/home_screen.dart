@@ -18,6 +18,8 @@ import '../../widgets/stat_card.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/pull_refresh_indicator.dart';
+import '../../widgets/tab_reselect.dart';
+import '../../widgets/count_up_text.dart';
 import '../portfolio/portfolio_list_screen.dart';
 import '../portfolio/portfolio_info_screen.dart';
 import '../files/files_screen.dart';
@@ -48,7 +50,20 @@ class _HomeScreenState extends State<HomeScreen> {
   double get _offset => _scroll.hasClients ? _scroll.offset : 0;
 
   @override
+  void initState() {
+    super.initState();
+    TabReselect.signal.addListener(_onTabReselected);
+  }
+
+  void _onTabReselected() {
+    if (TabReselect.signal.value.$1 == 0 && mounted) {
+      TabReselect.scrollToTop(context, _scroll);
+    }
+  }
+
+  @override
   void dispose() {
+    TabReselect.signal.removeListener(_onTabReselected);
     _scroll.dispose();
     super.dispose();
   }
@@ -890,8 +905,8 @@ class _FileTile extends StatelessWidget {
                     child: Icon(item.icon, size: 19, color: AppColors.primary),
                   ),
                   const Spacer(),
-                  Text(
-                    item.count.toString(),
+                  CountUpText(
+                    item.count,
                     style: AppTextStyles.h2.copyWith(color: AppColors.primary),
                   ),
                 ],

@@ -18,6 +18,7 @@ class FileListItem extends StatelessWidget {
     this.onDelete,
     this.onRename,
     this.onMove,
+    this.highlight,
   });
 
   final String fileName;
@@ -36,6 +37,52 @@ class FileListItem extends StatelessWidget {
 
   /// Moves the file to another folder. Hidden when null.
   final VoidCallback? onMove;
+
+  /// Search text to mark in the title and file name.
+  final String? highlight;
+
+  /// [text] with every match of [highlight] marked with a soft gold
+  /// background, so search results show why they matched.
+  Widget _marked(
+    String text, {
+    required TextStyle style,
+    required int maxLines,
+  }) {
+    final query = highlight?.trim().toLowerCase() ?? '';
+    if (query.isEmpty) {
+      return Text(
+        text,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+    }
+    final lower = text.toLowerCase();
+    final spans = <TextSpan>[];
+    var start = 0;
+    while (true) {
+      final at = lower.indexOf(query, start);
+      if (at < 0) break;
+      if (at > start) spans.add(TextSpan(text: text.substring(start, at)));
+      spans.add(
+        TextSpan(
+          text: text.substring(at, at + query.length),
+          style: TextStyle(
+            backgroundColor: AppColors.gold.withValues(alpha: 0.35),
+            color: AppColors.textPrimary,
+          ),
+        ),
+      );
+      start = at + query.length;
+    }
+    if (start < text.length) spans.add(TextSpan(text: text.substring(start)));
+    return Text.rich(
+      TextSpan(children: spans),
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+  }
 
   IconData get _icon {
     final l = fileName.toLowerCase();
@@ -82,10 +129,9 @@ class FileListItem extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (showTitle)
-                      Text(
+                      _marked(
                         heading,
                         maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -93,10 +139,9 @@ class FileListItem extends StatelessWidget {
                           height: 1.3,
                         ),
                       ),
-                    Text(
+                    _marked(
                       fileName,
                       maxLines: showTitle ? 1 : 2,
-                      overflow: TextOverflow.ellipsis,
                       style: showTitle
                           ? GoogleFonts.poppins(
                               fontSize: 12,

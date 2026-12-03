@@ -24,6 +24,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NavyHeaderPage(
+      tabIndex: 3,
       title: 'Settings',
       subtitle: 'Account, theme, help and app info',
       child: Column(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'widgets/theme_reveal.dart';
 import 'package:flutter/services.dart';
 import 'constants/app_colors.dart';
 import 'constants/app_theme.dart';
@@ -125,6 +126,7 @@ class _GradPortAppState extends State<GradPortApp> {
                 // Colors switch in one frame; a theme cross-fade would mix
                 // old and new tokens.
                 themeAnimationDuration: Duration.zero,
+                builder: (context, child) => ThemeReveal(child: child!),
                 home: const SplashScreen(),
               ),
             ),

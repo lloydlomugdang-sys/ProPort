@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
@@ -48,6 +49,8 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
   final _entrances = EntranceMemory();
   static const _filterOptions = ['All', 'Images', 'PDFs'];
 
+  /// Per row: whether the current swipe is past the point where it acts.
+  final Map<String, ValueNotifier<bool>> _swipeReached = {};
   final _searchController = TextEditingController();
   String _query = '';
   String _filter = 'All';
@@ -87,6 +90,9 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    for (final n in _swipeReached.values) {
+      n.dispose();
+    }
     // Leaving the screen ends the Undo window: finish those deletes now.
     for (final pending in _pendingDeletes.values) {
       pending.timer.cancel();
@@ -330,8 +336,18 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
   Widget _swipeable(DocumentRecord document) {
     final busy =
         _moving.contains(document.id) || _deleting.contains(document.id);
+    final reached = _swipeReached.putIfAbsent(
+      document.id,
+      () => ValueNotifier(false),
+    );
     return Dismissible(
       key: ValueKey('swipe-${document.id}'),
+      // A light tap and a slightly bigger icon once letting go will act.
+      onUpdate: (details) {
+        if (details.reached == reached.value) return;
+        reached.value = details.reached;
+        if (details.reached) AppHaptics.selection();
+      },
       direction: busy ? DismissDirection.none : DismissDirection.horizontal,
       dismissThresholds: const {
         DismissDirection.startToEnd: 0.3,
@@ -342,12 +358,14 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
         icon: Icons.drive_file_move_outline,
         label: 'Move',
         alignStart: true,
+        reached: reached,
       ),
       secondaryBackground: _swipeBackground(
         color: AppColors.dangerFill,
         icon: Icons.delete_outline_rounded,
         label: 'Delete',
         alignStart: false,
+        reached: reached,
       ),
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
@@ -366,9 +384,19 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
     required IconData icon,
     required String label,
     required bool alignStart,
+    required ValueListenable<bool> reached,
   }) {
     final content = [
-      Icon(icon, color: Colors.white, size: 22),
+      ValueListenableBuilder<bool>(
+        valueListenable: reached,
+        builder: (context, on, child) => AnimatedScale(
+          scale: on ? 1.2 : 1,
+          duration: Motion.fast,
+          curve: Motion.enter,
+          child: child,
+        ),
+        child: Icon(icon, color: Colors.white, size: 22),
+      ),
       const SizedBox(width: 8),
       Text(
         label,
@@ -393,6 +421,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
   }
 
   Widget _fileItem(DocumentRecord document) => FileListItem(
+    highlight: _query,
     fileName: document.originalFileName,
     title: document.title.trim() == document.originalFileName.trim()
         ? null

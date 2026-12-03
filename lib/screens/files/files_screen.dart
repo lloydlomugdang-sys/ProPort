@@ -122,6 +122,7 @@ class _FilesScreenState extends State<FilesScreen> {
     final hasError = service.errorMessage != null && service.categories.isEmpty;
 
     return NavyHeaderPage(
+      tabIndex: 1,
       title: 'Files',
       subtitle: subtitle,
       pinned: service.categories.isEmpty
