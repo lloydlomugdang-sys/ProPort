@@ -178,6 +178,64 @@ void main() {
       expect(find.text('private-other-category.pdf'), findsNothing);
     },
   );
+  testWidgets('Recently added lists the 3 newest real files', (tester) async {
+    final auth = _DashboardAuthService(_user());
+    final documents = _DashboardDocumentService(
+      auth,
+      records: [
+        _document(
+          'oldest.pdf',
+          'certificates',
+          'awards',
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+        _document(
+          'newest.pdf',
+          'certificates',
+          'awards',
+          createdAt: DateTime.utc(2026, 3, 1),
+        ),
+        _document(
+          'middle.pdf',
+          'certificates',
+          'awards',
+          createdAt: DateTime.utc(2026, 2, 1),
+        ),
+        _document(
+          'second.pdf',
+          'certificates',
+          'awards',
+          createdAt: DateTime.utc(2026, 2, 15),
+        ),
+      ],
+    );
+    addTearDown(() {
+      documents.dispose();
+      auth.dispose();
+    });
+    await tester.pumpWidget(_testApp(auth, documents));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recently added'), findsOneWidget);
+    final newest = tester.getTopLeft(find.text('newest.pdf')).dy;
+    final second = tester.getTopLeft(find.text('second.pdf')).dy;
+    final middle = tester.getTopLeft(find.text('middle.pdf')).dy;
+    expect(newest < second && second < middle, isTrue);
+    expect(find.text('oldest.pdf'), findsNothing);
+  });
+  testWidgets('Recently added is hidden when there are no files', (
+    tester,
+  ) async {
+    final auth = _DashboardAuthService(_user());
+    final documents = _DashboardDocumentService(auth);
+    addTearDown(() {
+      documents.dispose();
+      auth.dispose();
+    });
+    await tester.pumpWidget(_testApp(auth, documents));
+    await tester.pumpAndSettle();
+    expect(find.text('Recently added'), findsNothing);
+  });
   testWidgets(
     'Generate starts at Title Page while My Portfolios opens history',
     (tester) async {
@@ -615,18 +673,22 @@ AuthUser _user({
   );
 }
 
-DocumentRecord _document(String name, String category, String folder) =>
-    DocumentRecord(
-      id: name,
-      categoryKey: category,
-      folderKey: folder,
-      title: name,
-      documentDate: DateTime.utc(2026),
-      originalFileName: name,
-      mimeType: 'application/pdf',
-      fileKind: 'pdf',
-      extension: 'pdf',
-      sizeBytes: 10,
-      createdAt: DateTime.utc(2026),
-      updatedAt: DateTime.utc(2026),
-    );
+DocumentRecord _document(
+  String name,
+  String category,
+  String folder, {
+  DateTime? createdAt,
+}) => DocumentRecord(
+  id: name,
+  categoryKey: category,
+  folderKey: folder,
+  title: name,
+  documentDate: DateTime.utc(2026),
+  originalFileName: name,
+  mimeType: 'application/pdf',
+  fileKind: 'pdf',
+  extension: 'pdf',
+  sizeBytes: 10,
+  createdAt: createdAt ?? DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+);

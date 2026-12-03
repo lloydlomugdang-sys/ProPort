@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
@@ -77,15 +79,26 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
     });
   }
 
+  // Files deleted in the last few seconds: hidden right away, removed on
+  // the server when the Undo window closes.
+  final Map<String, ({Timer timer, Future<void> Function() commit})>
+  _pendingDeletes = {};
+
   @override
   void dispose() {
     _searchController.dispose();
+    // Leaving the screen ends the Undo window: finish those deletes now.
+    for (final pending in _pendingDeletes.values) {
+      pending.timer.cancel();
+      unawaited(pending.commit());
+    }
     super.dispose();
   }
 
   List<DocumentRecord> _visibleFiles(List<DocumentRecord> documents) {
     return documents
         .where((document) {
+          if (_pendingDeletes.containsKey(document.id)) return false;
           if ((widget.categoryKey != null &&
                   document.categoryKey != widget.categoryKey) ||
               (widget.folderKey != null &&
@@ -103,45 +116,52 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
         .toList(growable: false);
   }
 
-  Future<void> _confirmDelete(DocumentRecord document) async {
-    final confirmed = await showAppDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete file?'),
-        content: Text(
-          'This will permanently delete “${document.originalFileName}”.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text('Delete', style: TextStyle(color: AppColors.danger)),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+  /// Deletes with an Undo bar instead of a confirmation dialog: the file
+  /// disappears right away and is removed on the server after 5 seconds,
+  /// unless the student taps Undo.
+  void _deleteWithUndo(DocumentRecord document) {
     AppHaptics.destructive();
-
-    setState(() => _deleting.add(document.id));
-    try {
-      await DocumentScope.of(context).delete(document.id);
-      if (mounted) _showSnack('File deleted.');
-    } on ApiException catch (error) {
-      if (mounted) _showSnack(error.message, isError: true);
-    } catch (_) {
-      if (mounted) {
-        _showSnack(
-          'Unable to delete the file. Please try again.',
-          isError: true,
+    final service = DocumentScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    Future<void> commit() async {
+      _pendingDeletes.remove(document.id);
+      try {
+        await service.delete(document.id);
+      } catch (error) {
+        if (mounted) setState(() {});
+        messenger.showSnackBar(
+          AppToast.build(
+            message: error is ApiException
+                ? error.message
+                : 'Unable to delete the file. Please try again.',
+            kind: AppToastKind.error,
+          ),
         );
       }
-    } finally {
-      if (mounted) setState(() => _deleting.remove(document.id));
     }
+
+    setState(() {
+      _pendingDeletes[document.id] = (
+        timer: Timer(const Duration(seconds: 5), commit),
+        commit: commit,
+      );
+    });
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        AppToast.build(
+          message: 'Deleted “${document.originalFileName}”.',
+          duration: const Duration(seconds: 5),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              final pending = _pendingDeletes.remove(document.id);
+              pending?.timer.cancel();
+              if (mounted) setState(() {});
+            },
+          ),
+        ),
+      );
   }
 
   Future<void> _moveFile(DocumentRecord document) async {
@@ -305,6 +325,73 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
     ].where((part) => part.isNotEmpty).join(' · ');
   }
 
+  /// Swipe right to move to another folder, left to delete (with Undo).
+  /// The ⋮ menu keeps both actions for people who don't swipe.
+  Widget _swipeable(DocumentRecord document) {
+    final busy =
+        _moving.contains(document.id) || _deleting.contains(document.id);
+    return Dismissible(
+      key: ValueKey('swipe-${document.id}'),
+      direction: busy ? DismissDirection.none : DismissDirection.horizontal,
+      dismissThresholds: const {
+        DismissDirection.startToEnd: 0.3,
+        DismissDirection.endToStart: 0.4,
+      },
+      background: _swipeBackground(
+        color: AppColors.primaryFill,
+        icon: Icons.drive_file_move_outline,
+        label: 'Move',
+        alignStart: true,
+      ),
+      secondaryBackground: _swipeBackground(
+        color: AppColors.dangerFill,
+        icon: Icons.delete_outline_rounded,
+        label: 'Delete',
+        alignStart: false,
+      ),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          unawaited(_moveFile(document));
+          return false;
+        }
+        return true;
+      },
+      onDismissed: (_) => _deleteWithUndo(document),
+      child: _fileItem(document),
+    );
+  }
+
+  Widget _swipeBackground({
+    required Color color,
+    required IconData icon,
+    required String label,
+    required bool alignStart,
+  }) {
+    final content = [
+      Icon(icon, color: Colors.white, size: 22),
+      const SizedBox(width: 8),
+      Text(
+        label,
+        style: AppTextStyles.bodyMedium.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ];
+    return Container(
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      alignment: alignStart ? Alignment.centerLeft : Alignment.centerRight,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: alignStart ? content : content.reversed.toList(),
+      ),
+    );
+  }
+
   Widget _fileItem(DocumentRecord document) => FileListItem(
     fileName: document.originalFileName,
     title: document.title.trim() == document.originalFileName.trim()
@@ -329,7 +416,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
         : () => _moveFile(document),
     onDelete: _deleting.contains(document.id) || _moving.contains(document.id)
         ? null
-        : () => _confirmDelete(document),
+        : () => _deleteWithUndo(document),
   );
 
   @override
@@ -411,7 +498,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
                                   index < 8 &&
                                   _entrances.firstTime(visible[index].id),
                               delay: Motion.stagger(index, maxItems: 8),
-                              child: _fileItem(visible[index]),
+                              child: _swipeable(visible[index]),
                             ),
                           ),
                         ),

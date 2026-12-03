@@ -9,6 +9,7 @@ import '../../services/auth_models.dart';
 import '../../services/auth_scope.dart';
 import '../../services/document_models.dart';
 import '../../services/document_scope.dart';
+import '../../services/document_service.dart';
 import '../../services/college_report_scope.dart';
 import '../../widgets/app_skeleton.dart';
 import '../../widgets/section_header.dart';
@@ -19,6 +20,9 @@ import '../../widgets/primary_button.dart';
 import '../portfolio/portfolio_list_screen.dart';
 import '../portfolio/portfolio_info_screen.dart';
 import '../files/files_screen.dart';
+import '../files/document_ocr_screen.dart';
+import '../files/document_pdf_screen.dart';
+import '../../utils/display_format.dart';
 import '../profile/widgets/profile_avatar.dart';
 import '../profile/profile_screen.dart';
 
@@ -169,6 +173,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               delay: const Duration(milliseconds: 260),
                               child: _buildUploadedFiles(documents.summary),
                             ),
+                            if (documents.documents.isNotEmpty) ...[
+                              const SizedBox(height: 24),
+                              FadeSlideIn(
+                                delay: const Duration(milliseconds: 300),
+                                child: _buildRecentFiles(documents),
+                              ),
+                            ],
                             const SizedBox(height: 24),
                             FadeSlideIn(
                               delay: const Duration(milliseconds: 340),
@@ -192,6 +203,102 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             _buildCompactBar(currentUser, auth.avatarBytes),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The 3 newest files, newest first, so students can reopen what they
+  /// just added without going through Files.
+  Widget _buildRecentFiles(DocumentService documents) {
+    final recent = [...documents.documents]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final names = {for (final c in documents.categories) c.key: c.name};
+    final rows = recent.take(3).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Recently added'),
+        const SizedBox(height: 10),
+        Container(
+          decoration: AppTheme.card(radius: 16),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0)
+                    Divider(height: 1, indent: 64, color: AppColors.divider),
+                  _recentRow(rows[i], names[rows[i].categoryKey]),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _recentRow(DocumentRecord document, String? categoryName) {
+    final isPdf = document.fileKind == 'pdf';
+    return InkWell(
+      onTap: () => Navigator.push(
+        context,
+        AppRoute.fade(
+          isPdf
+              ? DocumentPdfScreen(document: document)
+              : DocumentOcrScreen(document: document),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    document.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      ?categoryName,
+                      formatShortDate(document.createdAt),
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
           ],
         ),
       ),

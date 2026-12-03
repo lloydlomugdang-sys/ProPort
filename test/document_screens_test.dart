@@ -69,16 +69,87 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete').last);
+
+      // No confirm dialog: the row goes away at once with an Undo bar, and
+      // the file is only deleted on the server once Undo has timed out.
+      expect(find.text('Delete file?'), findsNothing);
+      expect(find.text('certificate.pdf'), findsNothing);
+      expect(find.text('Undo'), findsOneWidget);
+      expect(service.deletedIds, isEmpty);
+
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
 
       expect(service.deletedIds, ['document-1']);
-      expect(find.text('certificate.pdf'), findsNothing);
       expect(find.text('No files found.'), findsOneWidget);
 
       service.disposeWithAuth();
     },
   );
+
+  testWidgets('Undo brings a deleted file back and keeps it on the server', (
+    tester,
+  ) async {
+    final service = _ScreenDocumentService(documents: [_document()]);
+    await tester.pumpWidget(_app(service, _viewFiles()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('certificate.pdf'), findsNothing);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('certificate.pdf'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(service.deletedIds, isEmpty);
+    expect(find.text('certificate.pdf'), findsOneWidget);
+
+    service.disposeWithAuth();
+  });
+
+  testWidgets('swiping a file left deletes it, with Undo', (tester) async {
+    final service = _ScreenDocumentService(documents: [_document()]);
+    await tester.pumpWidget(_app(service, _viewFiles()));
+    await tester.pumpAndSettle();
+
+    await tester.fling(
+      find.text('certificate.pdf'),
+      const Offset(-500, 0),
+      2000,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('certificate.pdf'), findsNothing);
+    expect(find.text('Undo'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(service.deletedIds, ['document-1']);
+
+    service.disposeWithAuth();
+  });
+
+  testWidgets('swiping a file right opens Move to folder', (tester) async {
+    final service = _ScreenDocumentService(documents: [_document()]);
+    await tester.pumpWidget(_app(service, _viewFiles()));
+    await tester.pumpAndSettle();
+
+    await tester.fling(
+      find.text('certificate.pdf'),
+      const Offset(500, 0),
+      2000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Current folder'), findsOneWidget);
+    expect(service.deletedIds, isEmpty);
+
+    service.disposeWithAuth();
+  });
 
   testWidgets('View Files moves a file saved in the wrong folder', (
     tester,
