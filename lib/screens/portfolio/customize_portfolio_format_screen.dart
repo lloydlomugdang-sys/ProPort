@@ -843,9 +843,10 @@ class _CustomizePortfolioFormatScreenState
                   key: Key('move-up-section-${section.key}'),
                   icon: const Icon(Icons.arrow_upward_rounded, size: 18),
                   tooltip: 'Move Up',
+                  // 40x44 keeps the row compact while staying easy to tap.
                   style: IconButton.styleFrom(
-                    minimumSize: const Size(30, 36),
-                    fixedSize: const Size(30, 36),
+                    minimumSize: const Size(40, 44),
+                    fixedSize: const Size(40, 44),
                     padding: EdgeInsets.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
@@ -857,9 +858,10 @@ class _CustomizePortfolioFormatScreenState
                   key: Key('move-down-section-${section.key}'),
                   icon: const Icon(Icons.arrow_downward_rounded, size: 18),
                   tooltip: 'Move Down',
+                  // 40x44 keeps the row compact while staying easy to tap.
                   style: IconButton.styleFrom(
-                    minimumSize: const Size(30, 36),
-                    fixedSize: const Size(30, 36),
+                    minimumSize: const Size(40, 44),
+                    fixedSize: const Size(40, 44),
                     padding: EdgeInsets.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
@@ -1159,7 +1161,7 @@ class _CustomizePortfolioFormatScreenState
             icon: const Icon(Icons.arrow_upward, size: 18),
             tooltip: 'Move Up',
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
             padding: EdgeInsets.zero,
             onPressed: index > 0 && !_saving
                 ? () => _moveField(index, -1)
@@ -1170,7 +1172,7 @@ class _CustomizePortfolioFormatScreenState
             icon: const Icon(Icons.arrow_downward, size: 18),
             tooltip: 'Move Down',
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
             padding: EdgeInsets.zero,
             onPressed: index < _fields.length - 1 && !_saving
                 ? () => _moveField(index, 1)

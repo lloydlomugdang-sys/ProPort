@@ -134,6 +134,8 @@ class AppTextStyles {
         fontWeight: FontWeight.w700,
         color: AppColors.primary,
         height: 1.1,
+        // Same-width digits, so counts don't jiggle when they change.
+        fontFeatures: const [FontFeature.tabularFigures()],
       );
 
   static TextStyle get navLabel => GoogleFonts.poppins(
