@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
+import '../widgets/motion.dart';
 
 /// GradPort v2 — 5-tab bottom navigation.
 /// Home | Files | Add (+) | Profile | Settings
@@ -89,7 +90,7 @@ class GradBottomNavBar extends StatelessWidget {
                       child: AnimatedRotation(
                         turns: isAddExpanded ? 0.125 : 0,
                         duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOutCubic,
+                        curve: Motion.enter,
                         child: const Icon(
                           Icons.add_rounded,
                           color: Colors.white,
@@ -158,7 +159,7 @@ class _NavItem extends StatelessWidget {
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
+              curve: Motion.enter,
               width: 52,
               height: 28,
               decoration: BoxDecoration(

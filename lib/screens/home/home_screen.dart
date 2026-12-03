@@ -64,28 +64,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void _onGeneratePortfolio({bool showHistory = false}) {
     Navigator.push(
       context,
-      PageRouteBuilder(
+      AppRoute.fade(
+        showHistory ? const PortfolioListScreen() : const PortfolioInfoScreen(),
         settings: RouteSettings(
           name: showHistory
               ? PortfolioListScreen.routeName
               : '/generate-portfolio',
-        ),
-        transitionDuration: const Duration(milliseconds: 380),
-        pageBuilder: (_, _, _) => showHistory
-            ? const PortfolioListScreen()
-            : const PortfolioInfoScreen(),
-        transitionsBuilder: (_, anim, _, child) => FadeTransition(
-          opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-          child: SlideTransition(
-            position:
-                Tween<Offset>(
-                  begin: const Offset(0, 0.05),
-                  end: Offset.zero,
-                ).animate(
-                  CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
-                ),
-            child: child,
-          ),
         ),
       ),
     );
@@ -263,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap: () => _scroll.animateTo(
                   0,
                   duration: const Duration(milliseconds: 450),
-                  curve: Curves.easeOutCubic,
+                  curve: Motion.enter,
                 ),
                 child: Container(
                   height: top + 56,

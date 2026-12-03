@@ -50,8 +50,8 @@ class AuthCardPage extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: FadeSlideIn(
-                  delay: const Duration(milliseconds: 140),
-                  offset: const Offset(0, 28),
+                  delay: const Duration(milliseconds: 60),
+                  offset: const Offset(0, 16),
                   child: Container(
                     decoration: AppTheme.card(radius: 24),
                     padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),

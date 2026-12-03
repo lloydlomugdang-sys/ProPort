@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import '../widgets/motion.dart';
 
 /// Full-width gradient primary button. A null [onPressed] shows it disabled.
 class PrimaryButton extends StatefulWidget {
@@ -25,30 +26,7 @@ class PrimaryButton extends StatefulWidget {
   State<PrimaryButton> createState() => _PrimaryButtonState();
 }
 
-class _PrimaryButtonState extends State<PrimaryButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _scale;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 90),
-      reverseDuration: const Duration(milliseconds: 180),
-    );
-    _scale = Tween<double>(begin: 1.0, end: 0.97).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeIn),
-    );
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
+class _PrimaryButtonState extends State<PrimaryButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
@@ -63,15 +41,10 @@ class _PrimaryButtonState extends State<PrimaryButton>
   }
 
   Widget _button(bool enabled) {
-    return GestureDetector(
-      onTapDown: enabled ? (_) => _ctrl.forward() : null,
-      onTapUp: enabled ? (_) => _ctrl.reverse() : null,
-      onTapCancel: enabled ? () => _ctrl.reverse() : null,
-      onTap: widget.isLoading ? null : widget.onPressed,
-      child: AnimatedBuilder(
-        animation: _scale,
-        builder: (_, child) =>
-            Transform.scale(scale: _scale.value, child: child),
+    return PressableScale(
+      enabled: enabled && !widget.isLoading,
+      child: GestureDetector(
+        onTap: widget.isLoading ? null : widget.onPressed,
         child: Container(
           width: double.infinity,
           height: widget.height,
@@ -97,8 +70,7 @@ class _PrimaryButtonState extends State<PrimaryButton>
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(Colors.white),
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
                 : Row(

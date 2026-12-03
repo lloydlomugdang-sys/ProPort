@@ -432,7 +432,7 @@ class _CustomizePortfolioFormatScreenState
   }
 
   Future<void> _confirmReset() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         key: const Key('confirm-reset-dialog'),
@@ -884,7 +884,7 @@ class _CustomizePortfolioFormatScreenState
         ),
         AnimatedSize(
           duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          curve: Motion.enter,
           alignment: Alignment.topCenter,
           child: !open
               ? const SizedBox(width: double.infinity)

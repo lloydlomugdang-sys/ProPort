@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../constants/app_colors.dart';
 import '../../../services/auth_service.dart';
 import '../../auth/widgets/auth_form_feedback.dart';
+import '../../../widgets/motion.dart';
 
 const int maxAvatarBytes = 5 * 1024 * 1024; // 5 MB
 
@@ -22,6 +23,7 @@ Future<void> showAvatarActionSheet({
       authService.user?.hasAvatar == true || authService.avatarBytes != null;
 
   final action = await showModalBottomSheet<String>(
+    sheetAnimationStyle: Motion.sheetStyle,
     context: context,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(

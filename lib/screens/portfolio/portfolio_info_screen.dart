@@ -21,6 +21,7 @@ import 'widgets/portfolio_text_field.dart';
 import 'widgets/step_indicator.dart';
 import '../../widgets/app_toast.dart';
 import '../../utils/haptics.dart';
+import '../../widgets/motion.dart';
 
 /// Collects and persists portfolio title-page information.
 class PortfolioInfoScreen extends StatefulWidget {
@@ -201,7 +202,7 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
     }
     _entranceCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 480),
+      duration: Motion.medium,
     );
     _fadeAnim = CurvedAnimation(
       parent: _entranceCtrl,
@@ -211,7 +212,7 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
         .animate(
           CurvedAnimation(
             parent: _entranceCtrl,
-            curve: const Interval(0.0, 1.0, curve: Curves.easeOutCubic),
+            curve: const Interval(0.0, 1.0, curve: Motion.enter),
           ),
         );
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -324,23 +325,7 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
       if (!mounted) return;
       await Navigator.push<void>(
         context,
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 350),
-          pageBuilder: (_, _, _) => PortfolioSummaryScreen(portfolio: saved),
-          transitionsBuilder: (_, anim, _, child) => FadeTransition(
-            opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-            child: SlideTransition(
-              position:
-                  Tween<Offset>(
-                    begin: const Offset(0.05, 0),
-                    end: Offset.zero,
-                  ).animate(
-                    CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
-                  ),
-              child: child,
-            ),
-          ),
-        ),
+        AppRoute.fade(PortfolioSummaryScreen(portfolio: saved)),
       );
     } on ApiException catch (error) {
       _showError(error.message);

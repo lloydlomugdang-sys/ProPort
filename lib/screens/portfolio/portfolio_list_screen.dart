@@ -49,6 +49,8 @@ class PortfolioListScreen extends StatefulWidget {
 }
 
 class _PortfolioListScreenState extends State<PortfolioListScreen> {
+  // Each portfolio card plays its entrance once.
+  final _entrances = EntranceMemory();
   bool _loadStarted = false;
   String? _errorMessage;
   String? _openingId;
@@ -130,7 +132,7 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
   }
 
   Future<void> _delete(PortfolioRecord portfolio) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
@@ -275,7 +277,8 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
         itemCount: portfolios.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (_, index) => FadeSlideIn(
-          delay: Duration(milliseconds: 50 * index.clamp(0, 6)),
+          animate: index < 6 && _entrances.firstTime(portfolios[index].id),
+          delay: Motion.stagger(index, stepMs: 50),
           child: _PortfolioCard(
             portfolio: portfolios[index],
             isOpening: _openingId == portfolios[index].id,

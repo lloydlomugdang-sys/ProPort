@@ -13,6 +13,7 @@ import '../../services/auth_scope.dart';
 import '../../services/form_validation.dart';
 import 'widgets/password_field.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 /// Change Password screen — matches wireframe exactly.
 /// Dark teal card with 3 password fields + Forgot Password link.
@@ -42,7 +43,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
     super.initState();
     _entranceCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 400),
+      duration: Motion.medium,
     );
     _fadeAnim = CurvedAnimation(
       parent: _entranceCtrl,
@@ -50,7 +51,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
     );
     _slideAnim = Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero)
         .animate(
-          CurvedAnimation(parent: _entranceCtrl, curve: Curves.easeOutCubic),
+          CurvedAnimation(parent: _entranceCtrl, curve: Motion.enter),
         );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _entranceCtrl.forward();

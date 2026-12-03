@@ -15,6 +15,7 @@ import '../../widgets/grad_app_bar.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 class _DocumentPage {
   const _DocumentPage({
@@ -181,7 +182,7 @@ class _DocumentOcrScreenState extends State<DocumentOcrScreen> {
   Future<void> _requestExtraction() async {
     if (_isProcessing || _isSaving) return;
     if (_ocr?.isReady == true) {
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Extract text again?'),

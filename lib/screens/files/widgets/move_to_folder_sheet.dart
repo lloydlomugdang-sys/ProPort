@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_text_styles.dart';
 import '../../../services/document_models.dart';
+import '../../../widgets/motion.dart';
 
 /// A folder the student picked in [showMoveToFolderSheet].
 typedef FolderChoice = ({DocumentCategory category, DocumentFolder folder});
@@ -20,6 +21,7 @@ Future<FolderChoice?> showMoveToFolderSheet({
       .where((c) => c.key != 'college-report' && c.folders.isNotEmpty)
       .toList(growable: false);
   return showModalBottomSheet<FolderChoice>(
+    sheetAnimationStyle: Motion.sheetStyle,
     context: context,
     isScrollControlled: true,
     builder: (sheetContext) => ConstrainedBox(

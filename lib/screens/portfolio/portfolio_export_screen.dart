@@ -16,6 +16,7 @@ import 'portfolio_preview_screen.dart';
 import 'widgets/export_option_card.dart';
 import 'widgets/step_indicator.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 /// Screen 3 of 3 — Export Portfolio.
 /// Lets the user choose PDF or DOCX, then opens the Portfolio Preview screen.
@@ -49,7 +50,7 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
 
     _entranceCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 420),
+      duration: Motion.medium,
     );
 
     _fadeAnim = CurvedAnimation(
@@ -61,7 +62,7 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
         .animate(
           CurvedAnimation(
             parent: _entranceCtrl,
-            curve: const Interval(0.0, 1.0, curve: Curves.easeOutCubic),
+            curve: const Interval(0.0, 1.0, curve: Motion.enter),
           ),
         );
 

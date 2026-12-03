@@ -8,6 +8,7 @@ import '../../services/auth_models.dart';
 import '../../services/auth_scope.dart';
 import 'verification_code_screen.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -37,27 +38,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
       await AuthScope.of(context).requestPasswordReset(email: email);
       if (!mounted) return;
       Navigator.of(context).push(
-        PageRouteBuilder(
-          pageBuilder: (_, animation, _) => VerificationCodeScreen(
+        AppRoute.fade(
+          VerificationCodeScreen(
             email: email,
             purpose: VerificationPurpose.passwordReset,
           ),
-          transitionsBuilder: (_, animation, _, child) {
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position:
-                    Tween<Offset>(
-                      begin: const Offset(1, 0),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(parent: animation, curve: Curves.easeOut),
-                    ),
-                child: child,
-              ),
-            );
-          },
-          transitionDuration: const Duration(milliseconds: 350),
+          move: false,
         ),
       );
     } on ApiException catch (error) {

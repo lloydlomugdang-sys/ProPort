@@ -11,6 +11,7 @@ import '../../services/auth_scope.dart';
 import '../main_screen.dart';
 import 'new_password_screen.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 class VerificationCodeScreen extends StatefulWidget {
   final String email;
@@ -149,12 +150,9 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
           ),
         );
         Navigator.of(context).pushAndRemoveUntil(
-          PageRouteBuilder(
+          AppRoute.fade(
+            const MainScreen(),
             settings: const RouteSettings(name: MainScreen.routeName),
-            pageBuilder: (_, animation, _) => const MainScreen(),
-            transitionsBuilder: (_, animation, _, child) =>
-                FadeTransition(opacity: animation, child: child),
-            transitionDuration: const Duration(milliseconds: 350),
           ),
           (route) => false,
         );
@@ -164,29 +162,7 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen>
         ).verifyPasswordReset(email: widget.email, code: _otpValue);
         if (!mounted) return;
         Navigator.of(context).push(
-          PageRouteBuilder(
-            pageBuilder: (_, animation, _) =>
-                NewPasswordScreen(resetToken: resetToken),
-            transitionsBuilder: (_, animation, _, child) {
-              return FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position:
-                      Tween<Offset>(
-                        begin: const Offset(1, 0),
-                        end: Offset.zero,
-                      ).animate(
-                        CurvedAnimation(
-                          parent: animation,
-                          curve: Curves.easeOut,
-                        ),
-                      ),
-                  child: child,
-                ),
-              );
-            },
-            transitionDuration: const Duration(milliseconds: 350),
-          ),
+          AppRoute.fade(NewPasswordScreen(resetToken: resetToken), move: false),
         );
       }
     } on ApiException catch (error) {

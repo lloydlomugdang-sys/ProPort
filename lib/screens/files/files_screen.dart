@@ -324,7 +324,7 @@ class _CategorySection extends StatelessWidget {
               ),
               AnimatedSize(
                 duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
+                curve: Motion.enter,
                 alignment: Alignment.topCenter,
                 child: !open
                     ? const SizedBox(width: double.infinity)

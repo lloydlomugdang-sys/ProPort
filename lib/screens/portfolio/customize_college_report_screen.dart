@@ -8,6 +8,7 @@ import '../../services/college_report_models.dart';
 import '../../services/portfolio_template.dart';
 import '../../widgets/grad_app_bar.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/motion.dart';
 
 /// Lets a student hide or reword College Report sections and questions for
 /// one portfolio's export. Returns the edited [CollegeReportFormat] on "Done";
@@ -44,7 +45,7 @@ class _CustomizeCollegeReportScreenState
   /// Opens a reword dialog. Returns the new text, '' to restore the original,
   /// or null when cancelled.
   Future<String?> _reword(String title, String original, String? current) =>
-      showDialog<String>(
+      showAppDialog<String>(
         context: context,
         builder: (_) =>
             _RewordDialog(title: title, initial: current ?? original),

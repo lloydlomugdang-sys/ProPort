@@ -14,6 +14,7 @@ import 'widgets/custom_dropdown.dart';
 import 'widgets/date_picker_field.dart';
 import 'widgets/scholastic_fields.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 class _EditableSegment {
   _EditableSegment({
@@ -173,7 +174,7 @@ class _CompiledReviewScreenState extends State<CompiledReviewScreen> {
   Future<void> _handleCancel() async {
     if (_isSubmitting || _cancelOpen) return;
     _cancelOpen = true;
-    final shouldLeave = await showDialog<bool>(
+    final shouldLeave = await showAppDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
         title: Text(

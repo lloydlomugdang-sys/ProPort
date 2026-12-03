@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../constants/app_colors.dart';
+import '../widgets/motion.dart';
 
 /// Page with a navy header that collapses on scroll, like the Dashboard.
 ///
@@ -219,7 +220,7 @@ class _NavyHeaderPageState extends State<NavyHeaderPage> {
                         onTap: () => _scroll.animateTo(
                           0,
                           duration: const Duration(milliseconds: 450),
-                          curve: Curves.easeOutCubic,
+                          curve: Motion.enter,
                         ),
                         child: Text(
                           widget.title,

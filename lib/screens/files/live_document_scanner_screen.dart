@@ -11,6 +11,7 @@ import '../../services/scanner/live_scan_geometry.dart';
 import '../../services/scanner/scanner_camera.dart';
 import 'document_scan_review_screen.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 typedef ScanReviewBuilder =
     Widget Function(String path, DocumentCorners corners);
@@ -368,7 +369,7 @@ class _LiveDocumentScannerScreenState extends State<LiveDocumentScannerScreen>
   Future<bool> _confirmDiscard() async {
     if (_pages.isEmpty) return true;
     final count = _pages.length;
-    final discard = await showDialog<bool>(
+    final discard = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const Key('live-scan-discard-dialog'),

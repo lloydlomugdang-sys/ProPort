@@ -61,23 +61,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _onEditTap(UserProfile profile) async {
     await Navigator.push<void>(
       context,
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 320),
-        pageBuilder: (_, _, _) => EditProfileScreen(profile: profile),
-        transitionsBuilder: (_, anim, _, child) => FadeTransition(
-          opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-          child: SlideTransition(
-            position:
-                Tween<Offset>(
-                  begin: const Offset(0.04, 0),
-                  end: Offset.zero,
-                ).animate(
-                  CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
-                ),
-            child: child,
-          ),
-        ),
-      ),
+      AppRoute.fade(EditProfileScreen(profile: profile)),
     );
   }
 

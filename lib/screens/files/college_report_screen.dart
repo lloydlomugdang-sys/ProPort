@@ -11,6 +11,7 @@ import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/primary_button.dart';
 import '../main_screen.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 class CollegeReportScreen extends StatefulWidget {
   const CollegeReportScreen({super.key});
@@ -83,7 +84,7 @@ class _CollegeReportScreenState extends State<CollegeReportScreen> {
           ),
           AnimatedSize(
             duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            curve: Motion.enter,
             alignment: Alignment.topCenter,
             child: !_introOpen
                 ? const SizedBox(width: double.infinity)

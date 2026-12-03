@@ -7,6 +7,10 @@ import '../../../widgets/motion.dart';
 
 /// Navy brand header for the auth screens: logo, wordmark and school line.
 /// The form card below overlaps its bottom edge by [overlap].
+///
+/// The logo's entrance plays only on the first auth screen. Later screens
+/// (Sign Up, Forgot Password, code, new password) cross-fade in place, so
+/// the header looks like it stays put and only the form changes.
 class AuthHero extends StatelessWidget {
   const AuthHero({
     super.key,
@@ -25,6 +29,8 @@ class AuthHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final badge = compact ? 52.0 : 72.0;
+    // Only the first screen of the auth flow plays the logo entrance.
+    final firstScreen = ModalRoute.of(context)?.isFirst ?? true;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Container(
@@ -60,8 +66,9 @@ class AuthHero extends StatelessWidget {
               ),
             ),
             FadeSlideIn(
+              animate: firstScreen,
               offset: Offset.zero,
-              scaleFrom: 0.8,
+              scaleFrom: 0.9,
               child: Container(
                 width: badge,
                 height: badge,
@@ -85,6 +92,7 @@ class AuthHero extends StatelessWidget {
             ),
             SizedBox(height: compact ? 10 : 14),
             FadeSlideIn(
+              animate: firstScreen,
               delay: const Duration(milliseconds: 80),
               offset: const Offset(0, 8),
               child: Column(

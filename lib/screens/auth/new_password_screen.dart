@@ -8,6 +8,7 @@ import '../../services/api_client.dart';
 import '../../services/auth_scope.dart';
 import 'login_screen.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 class NewPasswordScreen extends StatefulWidget {
   const NewPasswordScreen({super.key, required this.resetToken});
@@ -55,25 +56,7 @@ class _NewPasswordScreenState extends State<NewPasswordScreen>
       await Future<void>.delayed(const Duration(milliseconds: 600));
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        PageRouteBuilder(
-          pageBuilder: (_, animation, _) => const LoginScreen(),
-          transitionsBuilder: (_, animation, _, child) {
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position:
-                    Tween<Offset>(
-                      begin: const Offset(-1, 0),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(parent: animation, curve: Curves.easeOut),
-                    ),
-                child: child,
-              ),
-            );
-          },
-          transitionDuration: const Duration(milliseconds: 400),
-        ),
+        AppRoute.fade(const LoginScreen(), move: false),
         (route) => false,
       );
     } on ApiException catch (error) {

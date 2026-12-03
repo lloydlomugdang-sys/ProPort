@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 import '../constants/app_theme.dart';
+import 'motion.dart';
 
 class FileListItem extends StatelessWidget {
   const FileListItem({
@@ -64,113 +65,144 @@ class FileListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final heading = title?.trim();
     final showTitle = heading != null && heading.isNotEmpty;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 2, 10),
-        decoration: AppTheme.card(radius: 16),
-        child: Row(
-          children: [
-            _buildThumb(),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (showTitle)
+    return PressableScale(
+      scale: 0.98,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 2, 10),
+          decoration: AppTheme.card(radius: 16),
+          child: Row(
+            children: [
+              _buildThumb(),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (showTitle)
+                      Text(
+                        heading,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                          height: 1.3,
+                        ),
+                      ),
                     Text(
-                      heading,
+                      fileName,
+                      maxLines: showTitle ? 1 : 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: showTitle
+                          ? GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            )
+                          : GoogleFonts.poppins(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      meta ?? '$fileType • $year',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                        height: 1.3,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textMuted,
                       ),
                     ),
-                  Text(
-                    fileName,
-                    maxLines: showTitle ? 1 : 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: showTitle
-                        ? GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          )
-                        : GoogleFonts.poppins(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    meta ?? '$fileType • $year',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w400,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            PopupMenuButton<String>(
-              icon: Icon(Icons.more_vert,
-                  color: AppColors.textMuted, size: 20),
-              color: AppColors.surface,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-              itemBuilder: (_) => [
-                if (onRename != null)
-                  PopupMenuItem(
-                    value: 'rename',
-                    child: Row(children: [
-                      Icon(Icons.edit_outlined,
-                          size: 18, color: AppColors.primary),
-                      const SizedBox(width: 8),
-                      Text('Rename',
-                          style: AppTextStyles.bodySmall
-                              .copyWith(color: AppColors.textPrimary)),
-                    ]),
-                  ),
-                if (onMove != null)
-                  PopupMenuItem(
-                    value: 'move',
-                    child: Row(children: [
-                      Icon(Icons.drive_file_move_outline,
-                          size: 18, color: AppColors.primary),
-                      const SizedBox(width: 8),
-                      Text('Move to folder',
-                          style: AppTextStyles.bodySmall
-                              .copyWith(color: AppColors.textPrimary)),
-                    ]),
-                  ),
-                if (onDelete != null)
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Row(children: [
-                      Icon(Icons.delete_outline,
-                          size: 18, color: AppColors.danger),
-                      const SizedBox(width: 8),
-                      Text('Delete',
-                          style: AppTextStyles.bodySmall
-                              .copyWith(color: AppColors.danger)),
-                    ]),
-                  ),
-              ],
-              onSelected: (v) {
-                if (v == 'delete') onDelete?.call();
-                if (v == 'rename') onRename?.call();
-                if (v == 'move') onMove?.call();
-              },
-            ),
-          ],
+              const SizedBox(width: 4),
+              PopupMenuButton<String>(
+                icon: Icon(
+                  Icons.more_vert,
+                  color: AppColors.textMuted,
+                  size: 20,
+                ),
+                color: AppColors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                itemBuilder: (_) => [
+                  if (onRename != null)
+                    PopupMenuItem(
+                      value: 'rename',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Rename',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (onMove != null)
+                    PopupMenuItem(
+                      value: 'move',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.drive_file_move_outline,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Move to folder',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (onDelete != null)
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline,
+                            size: 18,
+                            color: AppColors.danger,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Delete',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.danger,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+                onSelected: (v) {
+                  if (v == 'delete') onDelete?.call();
+                  if (v == 'rename') onRename?.call();
+                  if (v == 'move') onMove?.call();
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

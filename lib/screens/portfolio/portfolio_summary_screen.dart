@@ -43,7 +43,7 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
     _portfolio = widget.portfolio;
     _entranceCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 420),
+      duration: Motion.medium,
     );
     _fadeAnim = CurvedAnimation(
       parent: _entranceCtrl,
@@ -53,7 +53,7 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
         .animate(
           CurvedAnimation(
             parent: _entranceCtrl,
-            curve: const Interval(0.0, 1.0, curve: Curves.easeOutCubic),
+            curve: const Interval(0.0, 1.0, curve: Motion.enter),
           ),
         );
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -76,24 +76,7 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
     try {
       await Navigator.push(
         context,
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 350),
-          pageBuilder: (_, _, _) =>
-              PortfolioExportScreen(portfolioInfo: _portfolio.info),
-          transitionsBuilder: (_, anim, _, child) => FadeTransition(
-            opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-            child: SlideTransition(
-              position:
-                  Tween<Offset>(
-                    begin: const Offset(0.05, 0),
-                    end: Offset.zero,
-                  ).animate(
-                    CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
-                  ),
-              child: child,
-            ),
-          ),
-        ),
+        AppRoute.fade(PortfolioExportScreen(portfolioInfo: _portfolio.info)),
       );
     } finally {
       if (mounted) _isNavigating = false;
@@ -114,7 +97,7 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
   }
 
   Future<void> _openCreativeTitles(PortfolioTemplate template) async {
-    final saved = await showDialog<PortfolioRecord>(
+    final saved = await showAppDialog<PortfolioRecord>(
       context: context,
       builder: (_) => PortfolioCreativeTitlesDialog(
         portfolio: _portfolio,

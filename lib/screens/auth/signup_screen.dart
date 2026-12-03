@@ -39,10 +39,7 @@ class _SignupScreenState extends State<SignupScreen>
   @override
   void initState() {
     super.initState();
-    _fadeCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 380),
-    );
+    _fadeCtrl = AnimationController(vsync: this, duration: Motion.medium);
     _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _fadeCtrl.forward();
@@ -162,16 +159,12 @@ class _SignupScreenState extends State<SignupScreen>
       if (!mounted) return;
       Navigator.push(
         context,
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 320),
-          pageBuilder: (_, _, _) => VerificationCodeScreen(
+        AppRoute.fade(
+          VerificationCodeScreen(
             email: email,
             purpose: VerificationPurpose.emailVerification,
           ),
-          transitionsBuilder: (_, anim, _, child) => FadeTransition(
-            opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-            child: child,
-          ),
+          move: false,
         ),
       );
     } on ApiException catch (error) {
@@ -179,16 +172,12 @@ class _SignupScreenState extends State<SignupScreen>
       if (error.code == 'EMAIL_NOT_VERIFIED') {
         Navigator.pushReplacement(
           context,
-          PageRouteBuilder(
-            transitionDuration: const Duration(milliseconds: 320),
-            pageBuilder: (_, _, _) => VerificationCodeScreen(
+          AppRoute.fade(
+            VerificationCodeScreen(
               email: email,
               purpose: VerificationPurpose.emailVerification,
             ),
-            transitionsBuilder: (_, anim, _, child) => FadeTransition(
-              opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-              child: child,
-            ),
+            move: false,
           ),
         );
       } else {
@@ -239,8 +228,8 @@ class _SignupScreenState extends State<SignupScreen>
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: FadeSlideIn(
-                    delay: const Duration(milliseconds: 140),
-                    offset: const Offset(0, 28),
+                    delay: const Duration(milliseconds: 60),
+                    offset: const Offset(0, 16),
                     child: _buildFormCard(),
                   ),
                 ),

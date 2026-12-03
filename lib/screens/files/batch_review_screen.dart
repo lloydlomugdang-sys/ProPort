@@ -14,6 +14,7 @@ import 'widgets/custom_dropdown.dart';
 import 'widgets/date_picker_field.dart';
 import 'widgets/scholastic_fields.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 class BatchReviewScreen extends StatefulWidget {
   const BatchReviewScreen({super.key, required this.queue, this.picker});
@@ -131,7 +132,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
       canPop: !queue.hasActiveUploads,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
-        final shouldLeave = await showDialog<bool>(
+        final shouldLeave = await showAppDialog<bool>(
           context: context,
           builder: (dialogCtx) => AlertDialog(
             title: Text(

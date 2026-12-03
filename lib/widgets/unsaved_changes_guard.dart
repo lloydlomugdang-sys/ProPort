@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../constants/app_colors.dart';
+import '../widgets/motion.dart';
 
 /// Asks before leaving a screen that still has unsaved edits.
 ///
@@ -41,7 +42,7 @@ class UnsavedChangesGuard extends StatelessWidget {
   }
 
   Future<bool> confirmLeave(BuildContext context) async {
-    final leave = await showDialog<bool>(
+    final leave = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const Key('unsaved-changes-dialog'),

@@ -5,6 +5,7 @@ import '../../../constants/app_colors.dart';
 import '../../../services/auth_scope.dart';
 import '../../../services/college_report_scope.dart';
 import '../../auth/widgets/auth_form_feedback.dart';
+import '../../../widgets/motion.dart';
 
 /// Confirms permanent account deletion with the student's password.
 ///
@@ -14,7 +15,7 @@ class DeleteAccountDialog extends StatefulWidget {
   const DeleteAccountDialog({super.key});
 
   static Future<bool> show(BuildContext context) async =>
-      await showDialog<bool>(
+      await showAppDialog<bool>(
         context: context,
         barrierDismissible: false,
         builder: (_) => const DeleteAccountDialog(),

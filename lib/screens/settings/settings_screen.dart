@@ -120,25 +120,12 @@ class SettingsScreen extends StatelessWidget {
 
   // ─── Navigation helper ────────────────────────────────────────────────────
   PageRoute _slideRoute(Widget screen) {
-    return PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 320),
-      pageBuilder: (_, _, _) => screen,
-      transitionsBuilder: (_, anim, _, child) => FadeTransition(
-        opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0.04, 0),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
-          child: child,
-        ),
-      ),
-    );
+    return AppRoute.fade(screen);
   }
 
   // ─── Logout confirmation ──────────────────────────────────────────────────
   void _confirmLogout(BuildContext context) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -181,12 +168,7 @@ class SettingsScreen extends StatelessWidget {
               if (!context.mounted) return;
               Navigator.pushAndRemoveUntil(
                 context,
-                PageRouteBuilder(
-                  transitionDuration: const Duration(milliseconds: 400),
-                  pageBuilder: (_, _, _) => const LoginScreen(),
-                  transitionsBuilder: (_, anim, _, child) =>
-                      FadeTransition(opacity: anim, child: child),
-                ),
+                AppRoute.fade(const LoginScreen()),
                 (route) => false,
               );
             },

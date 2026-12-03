@@ -17,6 +17,7 @@ import 'profile/profile_screen.dart';
 import 'settings/settings_screen.dart' show SettingsScreen;
 import '../widgets/app_toast.dart';
 import '../utils/haptics.dart';
+import '../widgets/motion.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key, this.filePicker});
@@ -43,10 +44,11 @@ class MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   static MainScreenState? _activeInstance;
 
   /// Fades the newly selected tab in. Pages stay in the IndexedStack, so
-  /// their state survives switching tabs.
+  /// their state survives switching tabs. Kept short because people switch
+  /// tabs many times a day.
   late final AnimationController _tabFadeCtrl = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 220),
+    duration: Motion.fast,
     value: 1,
   );
   late final Animation<double> _tabFade = CurvedAnimation(
@@ -56,7 +58,7 @@ class MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
 
   void _fadeInTab() {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
-    _tabFadeCtrl.forward(from: 0.35);
+    _tabFadeCtrl.forward(from: 0.5);
   }
 
   int _currentIndex = 0;
@@ -81,20 +83,23 @@ class MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     _activeInstance = this;
     _filePicker = widget.filePicker ?? DeviceDocumentPicker();
     unawaited(_filePicker.cleanCache());
+    // The + menu opens in 200ms and closes faster, so dismissing feels
+    // instant.
     _quickActionCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 180),
+      duration: const Duration(milliseconds: 200),
+      reverseDuration: const Duration(milliseconds: 140),
     );
     _fadeAnim = CurvedAnimation(
       parent: _quickActionCtrl,
-      curve: Curves.easeOutCubic,
+      curve: Motion.enter,
     );
     _slideAnim = Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero)
         .animate(
-          CurvedAnimation(parent: _quickActionCtrl, curve: Curves.easeOutCubic),
+          CurvedAnimation(parent: _quickActionCtrl, curve: Motion.enter),
         );
     _scaleAnim = Tween<double>(begin: 0.90, end: 1.0).animate(
-      CurvedAnimation(parent: _quickActionCtrl, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: _quickActionCtrl, curve: Motion.enter),
     );
     _quickActionCtrl.addStatusListener((status) {
       if (status == AnimationStatus.dismissed ||
@@ -158,15 +163,10 @@ class MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
       final service = DocumentScope.of(context);
       await Navigator.push<bool>(
         context,
-        PageRouteBuilder(
-          pageBuilder: (_, _, _) => DocumentScope(
+        AppRoute.fade(
+          DocumentScope(
             documentService: service,
             child: AddFileScreen(initialFiles: pages, filePicker: _filePicker),
-          ),
-          transitionDuration: const Duration(milliseconds: 300),
-          transitionsBuilder: (_, anim, _, child) => FadeTransition(
-            opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-            child: child,
           ),
         ),
       );

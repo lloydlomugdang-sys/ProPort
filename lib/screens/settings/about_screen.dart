@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
 import '../../widgets/grad_app_bar.dart';
 import 'widgets/info_card.dart';
+import '../../widgets/motion.dart';
 
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
@@ -24,7 +25,7 @@ class _AboutScreenState extends State<AboutScreen>
     super.initState();
     _entranceCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 420),
+      duration: Motion.medium,
     );
     _fadeAnim = CurvedAnimation(
       parent: _entranceCtrl,
@@ -32,7 +33,7 @@ class _AboutScreenState extends State<AboutScreen>
     );
     _slideAnim = Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero)
         .animate(
-          CurvedAnimation(parent: _entranceCtrl, curve: Curves.easeOutCubic),
+          CurvedAnimation(parent: _entranceCtrl, curve: Motion.enter),
         );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _entranceCtrl.forward();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_text_styles.dart';
+import '../../../widgets/motion.dart';
 
 /// The password rules the app already enforces, ticked off while the student
 /// types: 8+ characters, an uppercase letter, a lowercase letter, a number.
@@ -53,8 +54,16 @@ class _Rule extends StatelessWidget {
         children: [
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 180),
-            transitionBuilder: (child, animation) =>
-                ScaleTransition(scale: animation, child: child),
+            switchInCurve: Motion.enter,
+            switchOutCurve: Curves.easeOut,
+            // Fade plus a small grow, never from scale 0.
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.6, end: 1).animate(animation),
+                child: child,
+              ),
+            ),
             child: Icon(
               met ? Icons.check_circle_rounded : Icons.circle_outlined,
               key: ValueKey(met),

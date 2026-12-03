@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../constants/app_colors.dart';
+import '../../../widgets/motion.dart';
 
 /// Premium gradient button used for auth CTAs.
 class GradientButton extends StatefulWidget {
@@ -19,44 +20,13 @@ class GradientButton extends StatefulWidget {
   State<GradientButton> createState() => _GradientButtonState();
 }
 
-class _GradientButtonState extends State<GradientButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _scale;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 100),
-      reverseDuration: const Duration(milliseconds: 200),
-    );
-    _scale = Tween<double>(begin: 1.0, end: 0.97).animate(
-      CurvedAnimation(
-          parent: _ctrl,
-          curve: Curves.easeIn,
-          reverseCurve: Curves.easeOutCubic),
-    );
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
+class _GradientButtonState extends State<GradientButton> {
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) { if (!widget.isLoading) _ctrl.forward(); },
-      onTapUp: (_) => _ctrl.reverse(),
-      onTapCancel: () => _ctrl.reverse(),
-      onTap: widget.isLoading ? null : widget.onPressed,
-      child: AnimatedBuilder(
-        animation: _scale,
-        builder: (_, child) =>
-            Transform.scale(scale: _scale.value, child: child),
+    return PressableScale(
+      enabled: !widget.isLoading,
+      child: GestureDetector(
+        onTap: widget.isLoading ? null : widget.onPressed,
         child: Container(
           width: double.infinity,
           height: 50,
@@ -82,8 +52,7 @@ class _GradientButtonState extends State<GradientButton>
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(Colors.white),
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
                 : Text(

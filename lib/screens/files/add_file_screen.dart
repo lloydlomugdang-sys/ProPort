@@ -136,7 +136,7 @@ class _AddFileScreenState extends State<AddFileScreen>
     });
     _entranceCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 420),
+      duration: Motion.medium,
     );
     _fadeAnim = CurvedAnimation(
       parent: _entranceCtrl,
@@ -146,7 +146,7 @@ class _AddFileScreenState extends State<AddFileScreen>
         .animate(
           CurvedAnimation(
             parent: _entranceCtrl,
-            curve: const Interval(0.0, 1.0, curve: Curves.easeOutCubic),
+            curve: const Interval(0.0, 1.0, curve: Motion.enter),
           ),
         );
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -741,7 +741,7 @@ class _AddFileScreenState extends State<AddFileScreen>
           fieldContext,
           alignment: 0.1,
           duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
+          curve: Motion.enter,
         );
       }
       return;

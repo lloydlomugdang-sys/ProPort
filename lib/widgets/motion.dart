@@ -1,12 +1,54 @@
 import 'package:flutter/material.dart';
 
 /// Shared motion values so animations feel the same across the app.
+///
+/// Rules of thumb (keep new animations inside these):
+/// - Things that enter or leave use [enter] (a strong ease-out). Never
+///   ease-in for UI: it starts slow, so the app feels like it lags.
+/// - Things that move on screen use [move].
+/// - UI animations stay at or under 300ms. Exits are faster than entrances.
+/// - Actions people do many times a day (switching tabs, pressing buttons)
+///   get the shortest animations.
+/// - Nothing appears from scale 0; start at 0.95 or more with a fade.
 class Motion {
   Motion._();
 
+  /// Press feedback on buttons and cards.
+  static const Duration press = Duration(milliseconds: 120);
+
+  /// Small state changes: chips, toggles, icons swapping.
   static const Duration fast = Duration(milliseconds: 160);
-  static const Duration medium = Duration(milliseconds: 420);
-  static const Curve enter = Curves.easeOutCubic;
+
+  /// Content entering: cards, sections, list items.
+  static const Duration medium = Duration(milliseconds: 300);
+
+  /// A new page coming in.
+  static const Duration page = Duration(milliseconds: 300);
+
+  /// A page going away, faster than it came in.
+  static const Duration pageExit = Duration(milliseconds: 220);
+
+  /// Strong ease-out: moves right away, then settles. For enter and exit.
+  static const Curve enter = Cubic(0.23, 1, 0.32, 1);
+
+  /// Strong ease-in-out, for things moving from one spot to another.
+  static const Curve move = Cubic(0.77, 0, 0.175, 1);
+
+  /// iOS-like sheet curve, for bottom sheets.
+  static const Curve sheet = Cubic(0.32, 0.72, 0, 1);
+
+  /// Delay for the [index]th item of a staggered group. Capped so long
+  /// lists never make people wait for the items further down.
+  static Duration stagger(int index, {int stepMs = 40, int maxItems = 6}) =>
+      Duration(milliseconds: stepMs * index.clamp(0, maxItems));
+
+  /// Bottom sheets: iOS-like curve in, quicker out.
+  static const AnimationStyle sheetStyle = AnimationStyle(
+    duration: Duration(milliseconds: 320),
+    reverseDuration: Duration(milliseconds: 200),
+    curve: sheet,
+    reverseCurve: Curves.easeOut,
+  );
 
   /// True when the user turned animations off in system settings.
   static bool reduced(BuildContext context) =>
@@ -16,15 +58,16 @@ class Motion {
 /// Fades and slides [child] in once, after [delay]. Use increasing delays on
 /// sibling sections for a staggered entrance. Uses one controller and an
 /// [Interval] instead of timers, and shows the child at rest when the user
-/// has reduced motion.
+/// has reduced motion or [animate] is false.
 class FadeSlideIn extends StatefulWidget {
   const FadeSlideIn({
     super.key,
     required this.child,
     this.delay = Duration.zero,
     this.duration = Motion.medium,
-    this.offset = const Offset(0, 16),
+    this.offset = const Offset(0, 12),
     this.scaleFrom = 1,
+    this.animate = true,
   });
 
   final Widget child;
@@ -36,6 +79,11 @@ class FadeSlideIn extends StatefulWidget {
 
   /// Starting scale; 1 means no scaling.
   final double scaleFrom;
+
+  /// False shows the child at rest right away. Lists pass false for items
+  /// that already played their entrance, so scrolling back up doesn't
+  /// replay it.
+  final bool animate;
 
   @override
   State<FadeSlideIn> createState() => _FadeSlideInState();
@@ -66,7 +114,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (Motion.reduced(context)) {
+    if (!widget.animate || Motion.reduced(context)) {
       _ctrl.value = 1;
     } else {
       _ctrl.forward();
@@ -86,6 +134,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
       child: widget.child,
       builder: (context, child) {
         final v = _t.value;
+        if (v >= 1) return child!;
         final scale = widget.scaleFrom + (1 - widget.scaleFrom) * v;
         return Opacity(
           opacity: v.clamp(0.0, 1.0),
@@ -101,38 +150,179 @@ class _FadeSlideInState extends State<FadeSlideIn>
   }
 }
 
+/// Remembers which list items already played their entrance, so items that
+/// scroll out and back in don't animate again. Keep one per list in the
+/// screen's State and pass `animate: seen.firstTime(id)` to [FadeSlideIn].
+class EntranceMemory {
+  final Set<Object> _seen = <Object>{};
+
+  /// True only the first time [id] is asked about.
+  bool firstTime(Object id) => _seen.add(id);
+}
+
 /// Shrinks [child] slightly while it is pressed, for tactile feedback.
 /// Listens to raw pointer events, so it never steals the tap from the
-/// InkWell or GestureDetector inside it.
+/// InkWell or GestureDetector inside it. Pressing in is quick; letting go
+/// springs back a little slower, so a quick tap still shows the press.
 class PressableScale extends StatefulWidget {
-  const PressableScale({super.key, required this.child, this.scale = 0.97});
+  const PressableScale({
+    super.key,
+    required this.child,
+    this.scale = 0.97,
+    this.enabled = true,
+  });
 
   final Widget child;
   final double scale;
+
+  /// False turns the press effect off, e.g. for a disabled button.
+  final bool enabled;
 
   @override
   State<PressableScale> createState() => _PressableScaleState();
 }
 
-class _PressableScaleState extends State<PressableScale> {
-  bool _down = false;
+class _PressableScaleState extends State<PressableScale>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: Motion.press,
+    reverseDuration: const Duration(milliseconds: 220),
+  );
+  late final Animation<double> _scale =
+      Tween<double>(begin: 1, end: widget.scale).animate(
+        CurvedAnimation(
+          parent: _ctrl,
+          curve: Curves.easeOut,
+          reverseCurve: Motion.enter,
+        ),
+      );
 
-  void _set(bool value) {
-    if (_down != value) setState(() => _down = value);
+  // Where the finger went down, to tell a tap from a scroll.
+  Offset? _downAt;
+
+  void _down(PointerDownEvent e) {
+    if (!widget.enabled || Motion.reduced(context)) return;
+    _downAt = e.position;
+    _ctrl.forward();
+  }
+
+  void _move(PointerMoveEvent e) {
+    final start = _downAt;
+    if (start == null) return;
+    // Scrolling the list, not pressing this item: let go right away.
+    if ((e.position - start).distance > 12) _up();
+  }
+
+  void _up([PointerEvent? _]) {
+    _downAt = null;
+    if (_ctrl.status == AnimationStatus.forward ||
+        _ctrl.status == AnimationStatus.completed) {
+      _ctrl.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Listener(
-      onPointerDown: (_) => _set(true),
-      onPointerUp: (_) => _set(false),
-      onPointerCancel: (_) => _set(false),
-      child: AnimatedScale(
-        scale: _down && !Motion.reduced(context) ? widget.scale : 1,
-        duration: Motion.fast,
-        curve: Curves.easeOut,
-        child: widget.child,
+      onPointerDown: _down,
+      onPointerMove: _move,
+      onPointerUp: _up,
+      onPointerCancel: _up,
+      child: ScaleTransition(scale: _scale, child: widget.child),
+    );
+  }
+}
+
+/// Page routes that move the same way everywhere.
+class AppRoute {
+  AppRoute._();
+
+  /// Fade with a small rise, for moving forward to a new screen or
+  /// swapping one screen for another (e.g. Log In to Home). With
+  /// [move] false it only fades, for screens that share a header (the auth
+  /// screens), so the header stays still while the form changes.
+  static PageRoute<T> fade<T>(
+    Widget page, {
+    RouteSettings? settings,
+    Duration duration = Motion.page,
+    bool move = true,
+  }) {
+    return PageRouteBuilder<T>(
+      settings: settings,
+      transitionDuration: duration,
+      reverseTransitionDuration: Motion.pageExit,
+      pageBuilder: (_, _, _) => page,
+      transitionsBuilder: (context, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Motion.enter,
+          reverseCurve: Curves.easeOut,
+        );
+        if (!move || Motion.reduced(context)) {
+          return FadeTransition(opacity: curved, child: child);
+        }
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.025),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// [showDialog] with a calmer entrance: the dialog fades in while growing
+/// from 96% (dialogs stay centered), and leaves faster than it came.
+Future<T?> showAppDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+  bool useRootNavigator = true,
+}) {
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    useRootNavigator: useRootNavigator,
+    animationStyle: const AnimationStyle(
+      duration: Duration(milliseconds: 220),
+      reverseDuration: Duration(milliseconds: 150),
+      curve: Motion.enter,
+      reverseCurve: Curves.easeOut,
+    ),
+    builder: (dialogContext) => _DialogScale(child: Builder(builder: builder)),
+  );
+}
+
+class _DialogScale extends StatelessWidget {
+  const _DialogScale({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null || Motion.reduced(context)) return child;
+    return ScaleTransition(
+      scale: Tween<double>(begin: 0.96, end: 1).animate(
+        CurvedAnimation(
+          parent: animation,
+          curve: Motion.enter,
+          reverseCurve: Curves.easeOut,
+        ),
       ),
+      child: child,
     );
   }
 }

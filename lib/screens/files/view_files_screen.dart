@@ -42,6 +42,8 @@ class ViewFilesScreen extends StatefulWidget {
 }
 
 class _ViewFilesScreenState extends State<ViewFilesScreen> {
+  // Each file plays its entrance once, so scrolling back doesn't replay it.
+  final _entrances = EntranceMemory();
   static const _filterOptions = ['All', 'Images', 'PDFs'];
 
   final _searchController = TextEditingController();
@@ -102,7 +104,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
   }
 
   Future<void> _confirmDelete(DocumentRecord document) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete file?'),
@@ -403,9 +405,12 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: 10),
                             itemBuilder: (_, index) => FadeSlideIn(
-                              delay: Duration(
-                                milliseconds: 30 * index.clamp(0, 8),
-                              ),
+                              // Only the first screenful animates in; rows
+                              // reached by scrolling just appear.
+                              animate:
+                                  index < 8 &&
+                                  _entrances.firstTime(visible[index].id),
+                              delay: Motion.stagger(index, maxItems: 8),
                               child: _fileItem(visible[index]),
                             ),
                           ),

@@ -9,6 +9,7 @@ import '../../services/auth_service.dart';
 import '../../services/server_prewarm_service.dart';
 import '../main_screen.dart';
 import 'login_screen.dart';
+import '../../widgets/motion.dart';
 
 /// Opening screen: the navy brand header look from Log In, full screen,
 /// shown while the saved session is restored.
@@ -46,18 +47,18 @@ class _SplashScreenState extends State<SplashScreen>
           curve: Interval(begin, end, curve: curve),
         );
 
-    _rings = interval(0.0, 0.70, Curves.easeOutCubic);
+    _rings = interval(0.0, 0.70, Motion.enter);
     _logoScale = Tween<double>(
-      begin: 0.72,
+      begin: 0.86,
       end: 1.0,
-    ).animate(interval(0.0, 0.45, Curves.easeOutBack));
+    ).animate(interval(0.0, 0.45, Motion.enter));
     _logoFade = interval(0.0, 0.35, Curves.easeOut);
     _textFade = interval(0.30, 0.60, Curves.easeOut);
     _textSlide = Tween<Offset>(
       begin: const Offset(0, 0.35),
       end: Offset.zero,
-    ).animate(interval(0.30, 0.65, Curves.easeOutCubic));
-    _line = interval(0.50, 0.85, Curves.easeOutCubic);
+    ).animate(interval(0.30, 0.65, Motion.enter));
+    _line = interval(0.50, 0.85, Motion.enter);
     _footerFade = interval(0.70, 1.0, Curves.easeOut);
   }
 
@@ -91,15 +92,10 @@ class _SplashScreenState extends State<SplashScreen>
           );
     Navigator.pushReplacement(
       context,
-      PageRouteBuilder(
+      AppRoute.fade(
+        destination,
         settings: RouteSettings(
           name: destination is MainScreen ? MainScreen.routeName : null,
-        ),
-        transitionDuration: const Duration(milliseconds: 450),
-        pageBuilder: (_, _, _) => destination,
-        transitionsBuilder: (_, anim, _, child) => FadeTransition(
-          opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-          child: child,
         ),
       ),
     );

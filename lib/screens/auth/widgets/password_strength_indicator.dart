@@ -29,20 +29,20 @@ class PasswordStrengthIndicator extends StatelessWidget {
     if (strength == PasswordStrength.none) return const SizedBox.shrink();
 
     final int filled = switch (strength) {
-      PasswordStrength.none   => 0,
-      PasswordStrength.weak   => 1,
+      PasswordStrength.none => 0,
+      PasswordStrength.weak => 1,
       PasswordStrength.medium => 2,
       PasswordStrength.strong => 3,
     };
     final Color active = switch (strength) {
-      PasswordStrength.none   => Colors.transparent,
-      PasswordStrength.weak   => AppColors.strengthWeak,
+      PasswordStrength.none => Colors.transparent,
+      PasswordStrength.weak => AppColors.strengthWeak,
       PasswordStrength.medium => AppColors.strengthMedium,
       PasswordStrength.strong => AppColors.strengthStrong,
     };
     final String label = switch (strength) {
-      PasswordStrength.none   => '',
-      PasswordStrength.weak   => 'Weak',
+      PasswordStrength.none => '',
+      PasswordStrength.weak => 'Weak',
       PasswordStrength.medium => 'Medium',
       PasswordStrength.strong => 'Strong',
     };

@@ -26,6 +26,7 @@ import 'portfolio_export_screen.dart';
 import 'widgets/portfolio_documents_builder.dart';
 import '../../widgets/app_empty_state.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 /// Read-only preview of saved portfolio information.
 /// Styled to resemble the first page of an academic PDF document rather
@@ -129,6 +130,7 @@ class _PortfolioPreviewScreenState extends State<PortfolioPreviewScreen> {
 
   Future<ExportFormat?> _showFormatPicker(BuildContext context) {
     return showModalBottomSheet<ExportFormat>(
+      sheetAnimationStyle: Motion.sheetStyle,
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
@@ -913,10 +915,10 @@ class _PreviewSheet extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                     decoration: BoxDecoration(
-                      color: AppColors.background.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border(
-                        left: BorderSide(color: AppColors.primary, width: 3),
+                      color: AppColors.primary.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.14),
                       ),
                     ),
                     child: Column(
@@ -944,10 +946,10 @@ class _PreviewSheet extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border(
-                        left: BorderSide(color: AppColors.secondary, width: 3),
+                      color: AppColors.secondary.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.secondary.withValues(alpha: 0.22),
                       ),
                     ),
                     child: Column(

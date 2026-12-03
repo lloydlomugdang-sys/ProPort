@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../constants/app_colors.dart';
+import '../../../widgets/motion.dart';
 
 /// A single tappable row inside a Settings section card.
 class SettingsTile extends StatefulWidget {
@@ -29,33 +30,11 @@ class SettingsTile extends StatefulWidget {
   State<SettingsTile> createState() => _SettingsTileState();
 }
 
-class _SettingsTileState extends State<SettingsTile>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _scale;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 80),
-      reverseDuration: const Duration(milliseconds: 160),
-    );
-    _scale = Tween<double>(begin: 1.0, end: 0.98).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeIn),
-    );
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
+class _SettingsTileState extends State<SettingsTile> {
   @override
   Widget build(BuildContext context) {
-    final isDestructive = widget.iconColor == AppColors.danger ||
+    final isDestructive =
+        widget.iconColor == AppColors.danger ||
         widget.labelColor == AppColors.danger;
     final iconColor = widget.iconColor ?? AppColors.primary;
     final labelColor = widget.labelColor ?? AppColors.textPrimary;
@@ -65,15 +44,10 @@ class _SettingsTileState extends State<SettingsTile>
 
     return Column(
       children: [
-        GestureDetector(
-          onTapDown: (_) => _ctrl.forward(),
-          onTapUp: (_) => _ctrl.reverse(),
-          onTapCancel: () => _ctrl.reverse(),
-          onTap: widget.onTap,
-          child: AnimatedBuilder(
-            animation: _scale,
-            builder: (_, child) =>
-                Transform.scale(scale: _scale.value, child: child),
+        PressableScale(
+          scale: 0.98,
+          child: GestureDetector(
+            onTap: widget.onTap,
             child: Container(
               color: Colors.transparent,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

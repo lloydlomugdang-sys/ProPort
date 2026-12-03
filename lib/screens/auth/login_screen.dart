@@ -42,10 +42,7 @@ class _LoginScreenState extends State<LoginScreen>
   void initState() {
     super.initState();
     ServerPrewarmService.instance.prewarm();
-    _fadeCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 380),
-    );
+    _fadeCtrl = AnimationController(vsync: this, duration: Motion.medium);
     _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -97,12 +94,9 @@ class _LoginScreenState extends State<LoginScreen>
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
-        PageRouteBuilder(
+        AppRoute.fade(
+          const MainScreen(),
           settings: const RouteSettings(name: MainScreen.routeName),
-          transitionDuration: const Duration(milliseconds: 400),
-          pageBuilder: (_, _, _) => const MainScreen(),
-          transitionsBuilder: (_, anim, _, child) =>
-              FadeTransition(opacity: anim, child: child),
         ),
         (route) => false,
       );
@@ -111,16 +105,12 @@ class _LoginScreenState extends State<LoginScreen>
       if (error.code == 'EMAIL_NOT_VERIFIED') {
         Navigator.push(
           context,
-          PageRouteBuilder(
-            transitionDuration: const Duration(milliseconds: 320),
-            pageBuilder: (_, _, _) => VerificationCodeScreen(
+          AppRoute.fade(
+            VerificationCodeScreen(
               email: email,
               purpose: VerificationPurpose.emailVerification,
             ),
-            transitionsBuilder: (_, anim, _, child) => FadeTransition(
-              opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-              child: child,
-            ),
+            move: false,
           ),
         );
       } else {
@@ -155,14 +145,7 @@ class _LoginScreenState extends State<LoginScreen>
   void _onForgotPassword() {
     Navigator.push(
       context,
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 320),
-        pageBuilder: (_, _, _) => const ForgotPasswordScreen(),
-        transitionsBuilder: (_, anim, _, child) => FadeTransition(
-          opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-          child: child,
-        ),
-      ),
+      AppRoute.fade(const ForgotPasswordScreen(), move: false),
     );
   }
 
@@ -188,8 +171,8 @@ class _LoginScreenState extends State<LoginScreen>
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: FadeSlideIn(
-                    delay: const Duration(milliseconds: 140),
-                    offset: const Offset(0, 28),
+                    delay: const Duration(milliseconds: 60),
+                    offset: const Offset(0, 16),
                     child: _buildFormCard(),
                   ),
                 ),
@@ -211,12 +194,7 @@ class _LoginScreenState extends State<LoginScreen>
                     GestureDetector(
                       onTap: () => Navigator.push(
                         context,
-                        PageRouteBuilder(
-                          transitionDuration: const Duration(milliseconds: 300),
-                          pageBuilder: (_, _, _) => const SignupScreen(),
-                          transitionsBuilder: (_, anim, _, child) =>
-                              FadeTransition(opacity: anim, child: child),
-                        ),
+                        AppRoute.fade(const SignupScreen(), move: false),
                       ),
                       child: Text(
                         'Sign Up',

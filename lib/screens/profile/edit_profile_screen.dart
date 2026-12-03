@@ -15,6 +15,7 @@ import 'widgets/avatar_action_sheet.dart';
 import 'widgets/profile_avatar.dart';
 import 'widgets/profile_info_row.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/motion.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key, required this.profile});
@@ -84,7 +85,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
 
     _entranceCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 350),
+      duration: Motion.medium,
     );
     _fadeAnim = CurvedAnimation(
       parent: _entranceCtrl,
@@ -107,7 +108,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     final lastNameController = TextEditingController(text: _lastName);
     String? validationMessage;
 
-    final result = await showDialog<(String, String)>(
+    final result = await showAppDialog<(String, String)>(
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
