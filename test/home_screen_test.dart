@@ -37,7 +37,7 @@ void main() {
         final card = profile
             ? find.byKey(const Key('dashboard-profile-card'))
             : find.text('Total Files');
-        await tester.ensureVisible(card);
+        await _reveal(tester, card);
         await tester.tap(card);
         await tester.pumpAndSettle();
         expect(
@@ -72,7 +72,7 @@ void main() {
     );
     await tester.pumpWidget(_testApp(auth, documents));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Scholastic Record'));
+    await _reveal(tester, find.text('Scholastic Record'));
     expect(find.textContaining('Missing: Creative Title'), findsOneWidget);
     expect(find.textContaining('Missing: TOR reflection (1)'), findsOneWidget);
     expect(
@@ -122,7 +122,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byTooltip('Back'), findsNothing);
-        await tester.ensureVisible(find.text(category.key));
+        await _reveal(tester, find.text(category.key));
         await tester.tap(find.text(category.key));
         await tester.pumpAndSettle();
         expect(
@@ -170,7 +170,7 @@ void main() {
       });
       await tester.pumpWidget(_testApp(auth, documents));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Certificates'));
+      await _reveal(tester, find.text('Certificates'));
       await tester.tap(find.text('Certificates'));
       await tester.pumpAndSettle();
       expect(find.text('certificate-one.pdf'), findsOneWidget);
@@ -692,3 +692,10 @@ DocumentRecord _document(
   createdAt: createdAt ?? DateTime.utc(2026),
   updatedAt: DateTime.utc(2026),
 );
+
+/// Scrolls [finder] to the middle of the Dashboard, clear of the compact bar
+/// that covers the top once the page scrolls, and lays out the new position.
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+  await tester.pump();
+}
