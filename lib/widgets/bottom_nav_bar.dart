@@ -1,5 +1,7 @@
 // LOCATION: lib/widgets/bottom_nav_bar.dart
 
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
@@ -53,40 +55,63 @@ class GradBottomNavBar extends StatelessWidget {
             ),
           ],
         ),
-        child: Row(
-          children: [
-            const SizedBox(width: 6),
-            _NavItem(
-              icon: Icons.home_outlined,
-              activeIcon: Icons.home_rounded,
-              label: 'Home',
-              isActive: currentIndex == 0,
-              onTap: () => onTabChanged(0),
-            ),
-            _NavItem(
-              icon: Icons.folder_outlined,
-              activeIcon: Icons.folder_rounded,
-              label: 'Files',
-              isActive: currentIndex == 1,
-              onTap: () => onTabChanged(1),
-            ),
-            _AddButton(isExpanded: isAddExpanded, onTap: onAddTapped),
-            _NavItem(
-              icon: Icons.person_outline,
-              activeIcon: Icons.person_rounded,
-              label: 'Profile',
-              isActive: currentIndex == 2,
-              onTap: () => onTabChanged(2),
-            ),
-            _NavItem(
-              icon: Icons.settings_outlined,
-              activeIcon: Icons.settings_rounded,
-              label: 'Settings',
-              isActive: currentIndex == 3,
-              onTap: () => onTabChanged(3),
-            ),
-            const SizedBox(width: 6),
-          ],
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // Five equal slots (the + is the middle one) inside 6px edges.
+            final slot = (box.maxWidth - 12) / 5;
+            final slotIndex = currentIndex < 2
+                ? currentIndex
+                : currentIndex + 1;
+            return Stack(
+              children: [
+                // A soft pill behind the active tab. Switching tabs
+                // stretches it toward the new tab, then the back edge
+                // catches up, like a drop of liquid.
+                _LiquidPill(
+                  slot: slotIndex,
+                  slotWidth: slot,
+                  reduced: Motion.reduced(context),
+                ),
+                Positioned.fill(
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 6),
+                      _NavItem(
+                        icon: Icons.home_outlined,
+                        activeIcon: Icons.home_rounded,
+                        label: 'Home',
+                        isActive: currentIndex == 0,
+                        onTap: () => onTabChanged(0),
+                      ),
+                      _NavItem(
+                        icon: Icons.folder_outlined,
+                        activeIcon: Icons.folder_rounded,
+                        label: 'Files',
+                        isActive: currentIndex == 1,
+                        onTap: () => onTabChanged(1),
+                      ),
+                      _AddButton(isExpanded: isAddExpanded, onTap: onAddTapped),
+                      _NavItem(
+                        icon: Icons.person_outline,
+                        activeIcon: Icons.person_rounded,
+                        label: 'Profile',
+                        isActive: currentIndex == 2,
+                        onTap: () => onTabChanged(2),
+                      ),
+                      _NavItem(
+                        icon: Icons.settings_outlined,
+                        activeIcon: Icons.settings_rounded,
+                        label: 'Settings',
+                        isActive: currentIndex == 3,
+                        onTap: () => onTabChanged(3),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -168,36 +193,139 @@ class _NavItem extends StatelessWidget {
     return Expanded(
       child: Semantics(
         selected: isActive,
-        child: GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedSwitcher(
-                duration: Motion.fast,
-                switchInCurve: Motion.enter,
-                switchOutCurve: Curves.easeOut,
-                child: Icon(
-                  isActive ? activeIcon : icon,
-                  key: ValueKey(isActive),
-                  color: color,
-                  size: 24,
+        child: PressableScale(
+          scale: 0.94,
+          child: GestureDetector(
+            onTap: onTap,
+            behavior: HitTestBehavior.opaque,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // The active icon lifts a little.
+                AnimatedSlide(
+                  offset: Offset(0, isActive ? -2 / 24 : 0),
+                  duration: Motion.fast,
+                  curve: Motion.enter,
+                  child: AnimatedSwitcher(
+                    duration: Motion.fast,
+                    switchInCurve: Motion.enter,
+                    switchOutCurve: Curves.easeOut,
+                    child: Icon(
+                      isActive ? activeIcon : icon,
+                      key: ValueKey(isActive),
+                      color: color,
+                      size: 24,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              AnimatedDefaultTextStyle(
-                duration: Motion.fast,
-                curve: Motion.enter,
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                  color: isActive ? AppColors.textPrimary : AppColors.textMuted,
+                const SizedBox(height: 4),
+                AnimatedDefaultTextStyle(
+                  duration: Motion.fast,
+                  curve: Motion.enter,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                    color: isActive
+                        ? AppColors.textPrimary
+                        : AppColors.textMuted,
+                  ),
+                  child: Text(label, maxLines: 1),
                 ),
-                child: Text(label, maxLines: 1),
-              ),
-            ],
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LiquidPill extends StatefulWidget {
+  const _LiquidPill({
+    required this.slot,
+    required this.slotWidth,
+    required this.reduced,
+  });
+
+  final int slot;
+  final double slotWidth;
+  final bool reduced;
+
+  @override
+  State<_LiquidPill> createState() => _LiquidPillState();
+}
+
+class _LiquidPillState extends State<_LiquidPill>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: Motion.medium,
+    value: 1,
+  );
+  late int _from = widget.slot;
+
+  // The edge on the side of the move goes first; the other edge follows.
+  late final Animation<double> _lead = CurvedAnimation(
+    parent: _ctrl,
+    curve: const Interval(0, 0.7, curve: Motion.enter),
+  );
+  late final Animation<double> _trail = CurvedAnimation(
+    parent: _ctrl,
+    curve: const Interval(0.25, 1, curve: Motion.enter),
+  );
+
+  @override
+  void didUpdateWidget(_LiquidPill old) {
+    super.didUpdateWidget(old);
+    if (old.slot != widget.slot) {
+      // Stretch from the old tab to the new one.
+      _from = old.slot;
+      if (widget.reduced) {
+        _ctrl.value = 1;
+      } else {
+        _ctrl.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, child) {
+        final w = widget.slotWidth;
+        double left(int slot) => 6 + w * slot + 5;
+        double right(int slot) => left(slot) + w - 10;
+        final movingRight = widget.slot > _from;
+        final l = lerpDouble(
+          left(_from),
+          left(widget.slot),
+          movingRight ? _trail.value : _lead.value,
+        )!;
+        final r = lerpDouble(
+          right(_from),
+          right(widget.slot),
+          movingRight ? _lead.value : _trail.value,
+        )!;
+        return Positioned(
+          left: l,
+          width: r - l,
+          top: 7,
+          bottom: 7,
+          child: child!,
+        );
+      },
+      child: DecoratedBox(
+        key: const Key('nav-active-pill'),
+        decoration: BoxDecoration(
+          color: AppColors.primarySoft,
+          borderRadius: BorderRadius.circular(27),
         ),
       ),
     );

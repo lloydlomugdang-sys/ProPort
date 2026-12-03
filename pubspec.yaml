@@ -2,7 +2,7 @@ name: proport_app
 description: "GradPort — Career Development & Portfolio Builder for College Students."
 publish_to: 'none'
 
-version: 2.4.0+5
+version: 2.5.0+6
 
 environment:
   sdk: ^3.11.5

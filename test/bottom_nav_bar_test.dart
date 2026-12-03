@@ -38,4 +38,76 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  Future<void> pumpBar(WidgetTester tester, int tab, {bool reduced = false}) {
+    return tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(
+          size: const Size(360, 640),
+          disableAnimations: reduced,
+        ),
+        child: MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: GradBottomNavBar(
+              currentIndex: tab,
+              onTabChanged: (_) {},
+              onAddTapped: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  double pillCenter(WidgetTester tester) =>
+      tester.getCenter(find.byKey(const Key('nav-active-pill'))).dx;
+  double labelCenter(WidgetTester tester, String label) =>
+      tester.getCenter(find.text(label)).dx;
+
+  testWidgets('the active pill slides to the new tab, skipping the +', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.reset);
+
+    await pumpBar(tester, 0);
+    expect(
+      pillCenter(tester),
+      moreOrLessEquals(labelCenter(tester, 'Home'), epsilon: 1),
+    );
+
+    await pumpBar(tester, 2);
+    await tester.pump(const Duration(milliseconds: 60));
+    // Mid-move it is stretched between the two tabs.
+    final midWidth = tester
+        .getSize(find.byKey(const Key('nav-active-pill')))
+        .width;
+    await tester.pumpAndSettle();
+    final restWidth = tester
+        .getSize(find.byKey(const Key('nav-active-pill')))
+        .width;
+    expect(midWidth, greaterThan(restWidth));
+    expect(
+      pillCenter(tester),
+      moreOrLessEquals(labelCenter(tester, 'Profile'), epsilon: 1),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('with reduced motion the pill jumps without sliding', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.reset);
+
+    await pumpBar(tester, 0, reduced: true);
+    await pumpBar(tester, 3, reduced: true);
+    await tester.pump();
+    expect(
+      pillCenter(tester),
+      moreOrLessEquals(labelCenter(tester, 'Settings'), epsilon: 1),
+    );
+  });
 }
