@@ -79,11 +79,17 @@ class _FilesScreenState extends State<FilesScreen> {
         .toList(growable: false);
   }
 
-  void _openFolder(DocumentCategory category, DocumentFolder folder) {
+  void _openFolder(
+    DocumentCategory category,
+    DocumentFolder folder,
+    BuildContext from,
+  ) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => ViewFilesScreen(
+      AppRoute.grow<void>(
+        from: from,
+        radius: 12,
+        ViewFilesScreen(
           categoryKey: category.key,
           categoryName: category.name,
           folderKey: folder.key,
@@ -122,6 +128,7 @@ class _FilesScreenState extends State<FilesScreen> {
     final hasError = service.errorMessage != null && service.categories.isEmpty;
 
     return NavyHeaderPage(
+      tabIndex: 1,
       title: 'Files',
       subtitle: subtitle,
       pinned: service.categories.isEmpty
@@ -201,7 +208,8 @@ class _FilesScreenState extends State<FilesScreen> {
                       }),
                       countForFolder: (folder) =>
                           service.summary.folderCount(category.key, folder.key),
-                      onFolderTap: (folder) => _openFolder(category, folder),
+                      onFolderTap: (folder, from) =>
+                          _openFolder(category, folder, from),
                     ),
                   ),
               ],
@@ -227,7 +235,9 @@ class _CategorySection extends StatelessWidget {
   final bool forceExpanded;
   final VoidCallback onToggle;
   final int Function(DocumentFolder folder) countForFolder;
-  final ValueChanged<DocumentFolder> onFolderTap;
+
+  /// Opens a folder; `from` is the tapped row, which grows into the page.
+  final void Function(DocumentFolder folder, BuildContext from) onFolderTap;
 
   @override
   Widget build(BuildContext context) {
@@ -345,11 +355,13 @@ class _CategorySection extends StatelessWidget {
                           else
                             for (final (index, folder)
                                 in category.folders.indexed) ...[
-                              FolderRowItem(
-                                name: folder.name,
-                                count: countForFolder(folder),
-                                onTap: () => onFolderTap(folder),
-                                isGrouped: true,
+                              Builder(
+                                builder: (rowContext) => FolderRowItem(
+                                  name: folder.name,
+                                  count: countForFolder(folder),
+                                  onTap: () => onFolderTap(folder, rowContext),
+                                  isGrouped: true,
+                                ),
                               ),
                               if (index < category.folders.length - 1)
                                 Divider(

@@ -11,6 +11,7 @@
         android:label="GradPort"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:enableOnBackInvokedCallback="true"
         android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules">
@@ -41,9 +42,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Impeller (Flutter's newer renderer) gives smoother animations.
+             It was off from Sept 20 for device compatibility; set this to
+             false again if a phone shows a blank or glitchy screen. -->
         <meta-data
             android:name="io.flutter.embedding.android.EnableImpeller"
-            android:value="false" />
+            android:value="true" />
         <!-- Required by share_plus to share files via FileProvider on Android 7+ -->
         <provider
             android:name="androidx.core.content.FileProvider"

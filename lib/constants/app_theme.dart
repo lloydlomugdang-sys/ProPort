@@ -84,7 +84,9 @@ class AppTheme {
       splashFactory: InkSparkle.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          // Android 14+ back swipe previews the screen behind (idea 13);
+          // pushes look the same as FadeForwards.
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
         },
       ),
       dividerTheme: DividerThemeData(

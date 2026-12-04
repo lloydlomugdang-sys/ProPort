@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:proport_app/widgets/logo_art.dart';
 import 'package:proport_app/widgets/pull_refresh_indicator.dart';
 
 void main() {

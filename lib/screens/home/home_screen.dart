@@ -18,6 +18,8 @@ import '../../widgets/stat_card.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/pull_refresh_indicator.dart';
+import '../../widgets/tab_reselect.dart';
+import '../../widgets/count_up_text.dart';
 import '../portfolio/portfolio_list_screen.dart';
 import '../portfolio/portfolio_info_screen.dart';
 import '../files/files_screen.dart';
@@ -48,7 +50,20 @@ class _HomeScreenState extends State<HomeScreen> {
   double get _offset => _scroll.hasClients ? _scroll.offset : 0;
 
   @override
+  void initState() {
+    super.initState();
+    TabReselect.signal.addListener(_onTabReselected);
+  }
+
+  void _onTabReselected() {
+    if (TabReselect.signal.value.$1 == 0 && mounted) {
+      TabReselect.scrollToTop(context, _scroll);
+    }
+  }
+
+  @override
   void dispose() {
+    TabReselect.signal.removeListener(_onTabReselected);
     _scroll.dispose();
     super.dispose();
   }
@@ -280,63 +295,66 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _recentRow(DocumentRecord document, String? categoryName) {
     final isPdf = document.fileKind == 'pdf';
-    return InkWell(
-      onTap: () => Navigator.push(
-        context,
-        AppRoute.fade(
-          isPdf
-              ? DocumentPdfScreen(document: document)
-              : DocumentOcrScreen(document: document),
+    return Builder(
+      builder: (rowContext) => InkWell(
+        onTap: () => Navigator.push(
+          context,
+          AppRoute.grow<void>(
+            from: rowContext,
+            isPdf
+                ? DocumentPdfScreen(document: document)
+                : DocumentOcrScreen(document: document),
+          ),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
               ),
-              child: Icon(
-                isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
-                color: AppColors.primary,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    document.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      document.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      ?categoryName,
-                      formatShortDate(document.createdAt),
-                    ].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        ?categoryName,
+                        formatShortDate(document.createdAt),
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-          ],
+              Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+            ],
+          ),
         ),
       ),
     );
@@ -784,7 +802,12 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     Widget tile(_FileCountItem item) => Expanded(
       child: PressableScale(
-        child: _FileTile(item: item, onTap: () => _openCategory(item.label)),
+        child: Builder(
+          builder: (tileContext) => _FileTile(
+            item: item,
+            onTap: () => _openCategory(item.label, tileContext),
+          ),
+        ),
       ),
     );
     return Column(
@@ -814,7 +837,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openCategory(String label) {
+  void _openCategory(String label, [BuildContext? tileContext]) {
     const categories = {
       'Curriculum Vitae': 'curriculum-vitae',
       'Scholastic Record': 'scholastic-record',
@@ -824,13 +847,14 @@ class _HomeScreenState extends State<HomeScreen> {
       'College Report': 'college-report',
     };
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FilesScreen(
+      AppRoute.grow<void>(
+        FilesScreen(
           initialCategoryKey: categories[label],
           initialFolderKey: label == 'Creative Titles'
               ? 'creative-title'
               : null,
         ),
+        from: tileContext ?? context,
       ),
     );
   }
@@ -890,8 +914,8 @@ class _FileTile extends StatelessWidget {
                     child: Icon(item.icon, size: 19, color: AppColors.primary),
                   ),
                   const Spacer(),
-                  Text(
-                    item.count.toString(),
+                  CountUpText(
+                    item.count,
                     style: AppTextStyles.h2.copyWith(color: AppColors.primary),
                   ),
                 ],

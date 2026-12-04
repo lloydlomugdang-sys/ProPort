@@ -41,10 +41,7 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
   void initState() {
     super.initState();
     _portfolio = widget.portfolio;
-    _entranceCtrl = AnimationController(
-      vsync: this,
-      duration: Motion.medium,
-    );
+    _entranceCtrl = AnimationController(vsync: this, duration: Motion.medium);
     _fadeAnim = CurvedAnimation(
       parent: _entranceCtrl,
       curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
@@ -76,7 +73,7 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
     try {
       await Navigator.push(
         context,
-        AppRoute.fade(PortfolioExportScreen(portfolioInfo: _portfolio.info)),
+        AppRoute.step(PortfolioExportScreen(portfolioInfo: _portfolio.info)),
       );
     } finally {
       if (mounted) _isNavigating = false;

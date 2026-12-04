@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
@@ -14,6 +15,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/file_list_item.dart';
 import '../../widgets/filter_chip_bar.dart';
 import '../../widgets/grad_app_bar.dart';
+import '../../widgets/animated_rows.dart';
 import '../../widgets/motion.dart';
 import '../../utils/display_format.dart';
 import '../../widgets/search_bar_field.dart';
@@ -48,8 +50,11 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
   final _entrances = EntranceMemory();
   static const _filterOptions = ['All', 'Images', 'PDFs'];
 
+  /// Per row: whether the current swipe is past the point where it acts.
+  final Map<String, ValueNotifier<bool>> _swipeReached = {};
   final _searchController = TextEditingController();
   String _query = '';
+  final Set<String> _swipedAway = {};
   String _filter = 'All';
   bool _loadRequested = false;
   final Set<String> _deleting = {};
@@ -87,6 +92,9 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    for (final n in _swipeReached.values) {
+      n.dispose();
+    }
     // Leaving the screen ends the Undo window: finish those deletes now.
     for (final pending in _pendingDeletes.values) {
       pending.timer.cancel();
@@ -286,9 +294,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
               ),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const CollegeReportScreen(),
-                ),
+                AppRoute.fade<void>(const CollegeReportScreen()),
               ),
             ),
             if (!report.loaded && report.errorMessage != null)
@@ -330,8 +336,18 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
   Widget _swipeable(DocumentRecord document) {
     final busy =
         _moving.contains(document.id) || _deleting.contains(document.id);
+    final reached = _swipeReached.putIfAbsent(
+      document.id,
+      () => ValueNotifier(false),
+    );
     return Dismissible(
       key: ValueKey('swipe-${document.id}'),
+      // A light tap and a slightly bigger icon once letting go will act.
+      onUpdate: (details) {
+        if (details.reached == reached.value) return;
+        reached.value = details.reached;
+        if (details.reached) AppHaptics.selection();
+      },
       direction: busy ? DismissDirection.none : DismissDirection.horizontal,
       dismissThresholds: const {
         DismissDirection.startToEnd: 0.3,
@@ -342,12 +358,14 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
         icon: Icons.drive_file_move_outline,
         label: 'Move',
         alignStart: true,
+        reached: reached,
       ),
       secondaryBackground: _swipeBackground(
         color: AppColors.dangerFill,
         icon: Icons.delete_outline_rounded,
         label: 'Delete',
         alignStart: false,
+        reached: reached,
       ),
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
@@ -356,7 +374,10 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
         }
         return true;
       },
-      onDismissed: (_) => _deleteWithUndo(document),
+      onDismissed: (_) {
+        _swipedAway.add(document.id);
+        _deleteWithUndo(document);
+      },
       child: _fileItem(document),
     );
   }
@@ -366,9 +387,19 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
     required IconData icon,
     required String label,
     required bool alignStart,
+    required ValueListenable<bool> reached,
   }) {
     final content = [
-      Icon(icon, color: Colors.white, size: 22),
+      ValueListenableBuilder<bool>(
+        valueListenable: reached,
+        builder: (context, on, child) => AnimatedScale(
+          scale: on ? 1.2 : 1,
+          duration: Motion.fast,
+          curve: Motion.enter,
+          child: child,
+        ),
+        child: Icon(icon, color: Colors.white, size: 22),
+      ),
       const SizedBox(width: 8),
       Text(
         label,
@@ -392,32 +423,112 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
     );
   }
 
-  Widget _fileItem(DocumentRecord document) => FileListItem(
-    fileName: document.originalFileName,
-    title: document.title.trim() == document.originalFileName.trim()
-        ? null
-        : document.title,
-    meta: _meta(document),
-    fileType: document.fileTypeLabel,
-    year: document.documentDate.year.toString(),
-    thumbnail: document.fileKind == 'image'
-        ? DocumentThumbnail(documentId: document.id)
-        : null,
-    onTap: () => Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => document.fileKind == 'pdf'
-            ? DocumentPdfScreen(document: document)
-            : DocumentOcrScreen(document: document),
+  Widget _fileItem(DocumentRecord document) => Builder(
+    builder: (rowContext) => FileListItem(
+      fileName: document.originalFileName,
+      title: document.title.trim() == document.originalFileName.trim()
+          ? null
+          : document.title,
+      meta: _meta(document),
+      fileType: document.fileTypeLabel,
+      year: document.documentDate.year.toString(),
+      thumbnail: document.fileKind == 'image'
+          ? DocumentThumbnail(documentId: document.id)
+          : null,
+      // The tapped row grows into the preview (idea 9).
+      onTap: () => Navigator.push(
+        context,
+        AppRoute.grow<void>(
+          from: rowContext,
+          document.fileKind == 'pdf'
+              ? DocumentPdfScreen(document: document)
+              : DocumentOcrScreen(document: document),
+        ),
       ),
+      onMove: _moving.contains(document.id) || _deleting.contains(document.id)
+          ? null
+          : () => _moveFile(document),
+      onDelete: _deleting.contains(document.id) || _moving.contains(document.id)
+          ? null
+          : () => _deleteWithUndo(document),
     ),
-    onMove: _moving.contains(document.id) || _deleting.contains(document.id)
-        ? null
-        : () => _moveFile(document),
-    onDelete: _deleting.contains(document.id) || _moving.contains(document.id)
-        ? null
-        : () => _deleteWithUndo(document),
   );
+
+  static const _months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  /// Files grouped by month (by the document's date), newest first. Each
+  /// month's header stays pinned at the top while you scroll through that
+  /// month, then the next month's header pushes it away (idea 14). Rows move
+  /// into place when the filter, search or a delete changes them (idea 15).
+  Widget _groupedList(List<DocumentRecord> visible) {
+    final sorted = [...visible]
+      ..sort((a, b) => b.documentDate.compareTo(a.documentDate));
+    final groups = <String, List<DocumentRecord>>{};
+    for (final document in sorted) {
+      final date = document.documentDate;
+      groups
+          .putIfAbsent('${_months[date.month - 1]} ${date.year}', () => [])
+          .add(document);
+    }
+    // Only the first screenful animates in; rows reached by scrolling just
+    // appear.
+    final order = {
+      for (final (index, document) in sorted.indexed) document.id: index,
+    };
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      slivers: [
+        const SliverToBoxAdapter(child: SizedBox(height: 4)),
+        for (final entry in groups.entries)
+          SliverMainAxisGroup(
+            key: ValueKey(entry.key),
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _MonthHeader(entry.key, entry.value.length),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+                sliver: SliverAnimatedRows<DocumentRecord>(
+                  items: entry.value,
+                  keyOf: (document) => document.id,
+                  // A swiped row already slid away; a row deleted from the
+                  // menu closes up.
+                  removedBuilder: (_, document) =>
+                      _swipedAway.contains(document.id)
+                      ? const SizedBox.shrink()
+                      : _fileItem(document),
+                  itemBuilder: (_, document, _) {
+                    final index = order[document.id] ?? 99;
+                    return FadeSlideIn(
+                      animate: index < 8 && _entrances.firstTime(document.id),
+                      delay: Motion.stagger(index, maxItems: 8),
+                      child: _swipeable(document),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -483,28 +594,53 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
                       : RefreshIndicator(
                           color: AppColors.primary,
                           onRefresh: () => service.load(force: true),
-                          child: ListView.separated(
-                            physics: const AlwaysScrollableScrollPhysics(
-                              parent: BouncingScrollPhysics(),
-                            ),
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
-                            itemCount: visible.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (_, index) => FadeSlideIn(
-                              // Only the first screenful animates in; rows
-                              // reached by scrolling just appear.
-                              animate:
-                                  index < 8 &&
-                                  _entrances.firstTime(visible[index].id),
-                              delay: Motion.stagger(index, maxItems: 8),
-                              child: _swipeable(visible[index]),
-                            ),
-                          ),
+                          child: _groupedList(visible),
                         ),
                 ),
               ],
             ),
     );
   }
+}
+
+class _MonthHeader extends SliverPersistentHeaderDelegate {
+  _MonthHeader(this.label, this.count);
+
+  final String label;
+  final int count;
+
+  @override
+  double get minExtent => 40;
+
+  @override
+  double get maxExtent => 40;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    return Container(
+      color: AppColors.background,
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+      alignment: Alignment.centerLeft,
+      child: Text.rich(
+        TextSpan(
+          text: label.toUpperCase(),
+          children: [
+            TextSpan(
+              text: '  ·  $count',
+              style: TextStyle(color: AppColors.textMuted),
+            ),
+          ],
+        ),
+        style: AppTextStyles.labelLarge.copyWith(
+          fontSize: 12,
+          letterSpacing: 0.8,
+          color: AppColors.textSecondary,
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_MonthHeader old) =>
+      old.label != label || old.count != count;
 }

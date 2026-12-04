@@ -529,7 +529,8 @@ void main() {
         folderCounts: {'certificates/seminars': 1},
       ),
     );
-    await tester.pump();
+    // Counts slide to the new number (CountUpText), then settle.
+    await tester.pumpAndSettle();
 
     expect(find.text('1'), findsNWidgets(2));
     expect(find.text('43'), findsNothing);

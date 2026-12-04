@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 import '../constants/app_theme.dart';
+import 'count_up_text.dart';
 import 'motion.dart';
 
 /// "Total Files: 43" stat card shown on the Dashboard.
@@ -60,7 +61,10 @@ class StatCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(value, style: AppTextStyles.statNumber),
+                  if (int.tryParse(value) case final number?)
+                    CountUpText(number, style: AppTextStyles.statNumber)
+                  else
+                    Text(value, style: AppTextStyles.statNumber),
                 ],
               ),
               const Spacer(),

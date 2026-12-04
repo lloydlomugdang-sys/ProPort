@@ -13,6 +13,7 @@ import '../../widgets/navy_header_page.dart';
 import 'edit_profile_screen.dart';
 import 'models/user_profile_model.dart';
 import 'widgets/avatar_action_sheet.dart';
+import 'widgets/photo_viewer.dart';
 import 'widgets/profile_avatar.dart';
 import 'widgets/profile_info_row.dart';
 import '../../widgets/app_toast.dart';
@@ -77,6 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ready = !_isLoading && _errorMessage == null && profile != null;
 
     return NavyHeaderPage(
+      tabIndex: 2,
       title: 'Profile',
       actions: [
         IconButton(
@@ -109,13 +111,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: AppColors.gold,
               shape: BoxShape.circle,
             ),
-            child: ProfileAvatar(
-              size: 92,
-              avatarBytes: auth.avatarBytes,
-              initials: profile.initials,
-              showEditBadge: true,
-              isLoading: _isAvatarLoading,
-              onTap: () => _handleAvatarTap(auth),
+            child: Hero(
+              tag: profilePhotoHeroTag,
+              child: ProfileAvatar(
+                size: 92,
+                avatarBytes: auth.avatarBytes,
+                initials: profile.initials,
+                showEditBadge: true,
+                isLoading: _isAvatarLoading,
+                onTap: () => _handleAvatarTap(auth),
+              ),
             ),
           ),
         ),

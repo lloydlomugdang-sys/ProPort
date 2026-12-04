@@ -1,6 +1,7 @@
 // LOCATION: lib/screens/portfolio/portfolio_export_screen.dart
 
 import 'package:flutter/material.dart';
+import '../../widgets/success_mark.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -231,20 +232,8 @@ class _PortfolioExportScreenState extends State<PortfolioExportScreen>
     ),
     child: Column(
       children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: AppColors.success.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.check_circle_rounded,
-            color: AppColors.success,
-            size: 26,
-          ),
-        ),
-        const SizedBox(height: 12),
+        const SuccessMark(),
+        const SizedBox(height: 10),
         Text(
           'Portfolio file created',
           style: GoogleFonts.poppins(

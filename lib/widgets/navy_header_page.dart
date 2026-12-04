@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../constants/app_colors.dart';
 import '../widgets/motion.dart';
+import 'tab_reselect.dart';
 
 /// Page with a navy header that collapses on scroll, like the Dashboard.
 ///
@@ -26,6 +27,7 @@ class NavyHeaderPage extends StatefulWidget {
     this.fullBody,
     this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 110),
     this.onRefresh,
+    this.tabIndex,
   });
 
   /// Page title. Shown large at rest, and in the compact bar when collapsed.
@@ -59,6 +61,10 @@ class NavyHeaderPage extends StatefulWidget {
   final EdgeInsets padding;
   final Future<void> Function()? onRefresh;
 
+  /// The main tab this page is, if any. Tapping that tab again scrolls the
+  /// page back to the top.
+  final int? tabIndex;
+
   @override
   State<NavyHeaderPage> createState() => _NavyHeaderPageState();
 }
@@ -68,7 +74,21 @@ class _NavyHeaderPageState extends State<NavyHeaderPage> {
   final ScrollController _scroll = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    TabReselect.signal.addListener(_onTabReselected);
+  }
+
+  void _onTabReselected() {
+    final tab = widget.tabIndex;
+    if (tab != null && TabReselect.signal.value.$1 == tab && mounted) {
+      TabReselect.scrollToTop(context, _scroll);
+    }
+  }
+
+  @override
   void dispose() {
+    TabReselect.signal.removeListener(_onTabReselected);
     _scroll.dispose();
     super.dispose();
   }

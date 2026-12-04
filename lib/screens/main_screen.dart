@@ -18,6 +18,7 @@ import 'settings/settings_screen.dart' show SettingsScreen;
 import '../widgets/app_toast.dart';
 import '../utils/haptics.dart';
 import '../widgets/motion.dart';
+import '../widgets/tab_reselect.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key, this.filePicker});
@@ -90,17 +91,15 @@ class MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
       duration: const Duration(milliseconds: 200),
       reverseDuration: const Duration(milliseconds: 140),
     );
-    _fadeAnim = CurvedAnimation(
-      parent: _quickActionCtrl,
-      curve: Motion.enter,
-    );
-    _slideAnim = Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero)
-        .animate(
-          CurvedAnimation(parent: _quickActionCtrl, curve: Motion.enter),
-        );
-    _scaleAnim = Tween<double>(begin: 0.90, end: 1.0).animate(
-      CurvedAnimation(parent: _quickActionCtrl, curve: Motion.enter),
-    );
+    _fadeAnim = CurvedAnimation(parent: _quickActionCtrl, curve: Motion.enter);
+    _slideAnim = Tween<Offset>(
+      begin: const Offset(0, 0.15),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _quickActionCtrl, curve: Motion.enter));
+    _scaleAnim = Tween<double>(
+      begin: 0.90,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _quickActionCtrl, curve: Motion.enter));
     _quickActionCtrl.addStatusListener((status) {
       if (status == AnimationStatus.dismissed ||
           status == AnimationStatus.completed) {
@@ -128,6 +127,7 @@ class MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   }
 
   void _onTabChanged(int index) {
+    if (_currentIndex == index && !_isAddExpanded) TabReselect.fire(index);
     if (_currentIndex != index) AppHaptics.selection();
     if (_isAddExpanded) _closeAddMenu();
     if (_currentIndex != index) _fadeInTab();
@@ -290,7 +290,15 @@ class MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
               bottom: false,
               child: FadeTransition(
                 opacity: _tabFade,
-                child: IndexedStack(index: _currentIndex, children: _pages),
+                child: IndexedStack(
+                  index: _currentIndex,
+                  children: [
+                    // Hidden tabs keep their state but stop animating, so
+                    // they don't use frames (or battery) in the background.
+                    for (final (index, page) in _pages.indexed)
+                      TickerMode(enabled: index == _currentIndex, child: page),
+                  ],
+                ),
               ),
             ),
             AnimatedBuilder(

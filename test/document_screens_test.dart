@@ -63,7 +63,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('certificate.pdf'), findsOneWidget);
-      expect(find.textContaining('2026'), findsOneWidget);
+      // The file's date, and its month header.
+      expect(find.textContaining('2026'), findsNWidgets(2));
+      expect(
+        find.text('SEPTEMBER 2026  ·  1', findRichText: true),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byIcon(Icons.more_vert));
       await tester.pumpAndSettle();
@@ -2389,6 +2394,67 @@ void main() {
     );
     service.disposeWithAuth();
   });
+
+  testWidgets('files are grouped under month headers, newest month first', (
+    tester,
+  ) async {
+    final service = _ScreenDocumentService(
+      documents: [
+        _monthDoc('a', 'march.pdf', 'pdf', DateTime(2026, 3, 4)),
+        _monthDoc('b', 'may.jpg', 'image', DateTime(2026, 5, 9)),
+        _monthDoc('c', 'march-2.pdf', 'pdf', DateTime(2026, 3, 20)),
+      ],
+    );
+    await tester.pumpWidget(_app(service, _viewFiles()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('MAY 2026  ·  1', findRichText: true), findsOneWidget);
+    expect(find.text('MARCH 2026  ·  2', findRichText: true), findsOneWidget);
+    final may = tester.getTopLeft(find.text('may.jpg')).dy;
+    final marchHeader = tester
+        .getTopLeft(find.text('MARCH 2026  ·  2', findRichText: true))
+        .dy;
+    final march = tester.getTopLeft(find.text('march-2.pdf')).dy;
+    expect(may, lessThan(marchHeader));
+    expect(marchHeader, lessThan(march));
+
+    service.disposeWithAuth();
+  });
+
+  testWidgets('filtering slides rows away and back instead of jumping', (
+    tester,
+  ) async {
+    final service = _ScreenDocumentService(
+      documents: [
+        _monthDoc('a', 'one.pdf', 'pdf', DateTime(2026, 3, 4)),
+        _monthDoc('b', 'two.jpg', 'image', DateTime(2026, 3, 3)),
+        _monthDoc('c', 'three.pdf', 'pdf', DateTime(2026, 3, 2)),
+      ],
+    );
+    await tester.pumpWidget(_app(service, _viewFiles()));
+    await tester.pumpAndSettle();
+    final threeBefore = tester.getTopLeft(find.text('three.pdf')).dy;
+
+    await tester.tap(find.text('PDFs'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    // Mid-way the image row is still closing and three.pdf is moving up.
+    expect(find.text('two.jpg'), findsOneWidget);
+    final threeMid = tester.getTopLeft(find.text('three.pdf')).dy;
+    expect(threeMid, lessThanOrEqualTo(threeBefore));
+    await tester.pumpAndSettle();
+    expect(find.text('two.jpg'), findsNothing);
+    final threeAfter = tester.getTopLeft(find.text('three.pdf')).dy;
+    expect(threeAfter, lessThan(threeBefore));
+    expect(threeMid, greaterThan(threeAfter));
+
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+    expect(find.text('two.jpg'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('three.pdf')).dy, threeBefore);
+
+    service.disposeWithAuth();
+  });
 }
 
 final _validPngBytes = Uint8List.fromList(const [
@@ -2931,3 +2997,19 @@ DocumentRecord _document({
   createdAt: DateTime(2026, 9, 11),
   updatedAt: DateTime(2026, 9, 11),
 );
+
+DocumentRecord _monthDoc(String id, String name, String kind, DateTime date) =>
+    DocumentRecord(
+      id: id,
+      categoryKey: 'certificates',
+      folderKey: 'seminars',
+      title: name,
+      documentDate: date,
+      originalFileName: name,
+      mimeType: kind == 'pdf' ? 'application/pdf' : 'image/jpeg',
+      fileKind: kind,
+      extension: kind == 'pdf' ? 'pdf' : 'jpg',
+      sizeBytes: 128,
+      createdAt: date,
+      updatedAt: date,
+    );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/grad_loader.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../constants/app_theme.dart';
@@ -161,7 +162,7 @@ class _CollegeReportScreenState extends State<CollegeReportScreen> {
         body: !service.loaded
             ? Center(
                 child: service.errorMessage == null
-                    ? const CircularProgressIndicator()
+                    ? const GradLoader(semanticsLabel: 'Loading College Report')
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [

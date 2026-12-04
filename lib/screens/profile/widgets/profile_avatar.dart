@@ -69,7 +69,7 @@ class ProfileAvatar extends StatelessWidget {
                         ),
                       ),
                     )
-                  : _buildContent(),
+                  : _buildContent(context),
             ),
           ),
 
@@ -103,13 +103,17 @@ class ProfileAvatar extends StatelessWidget {
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent(BuildContext context) {
+    // Decode the photo at the size it's shown, not its full size.
+    final decodeSize = (size * MediaQuery.devicePixelRatioOf(context)).round();
     if (avatarBytes != null && avatarBytes!.isNotEmpty) {
       return Image.memory(
         avatarBytes!,
         fit: BoxFit.cover,
         width: size,
         height: size,
+        cacheWidth: decodeSize,
+        gaplessPlayback: true,
         errorBuilder: (context, error, stackTrace) => _defaultOrInitials(),
       );
     }
@@ -119,6 +123,7 @@ class ProfileAvatar extends StatelessWidget {
         fit: BoxFit.cover,
         width: size,
         height: size,
+        cacheWidth: decodeSize,
         errorBuilder: (context, error, stackTrace) => _defaultOrInitials(),
       );
     }

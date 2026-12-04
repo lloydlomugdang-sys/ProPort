@@ -8,6 +8,7 @@ import '../../../constants/app_colors.dart';
 import '../../../services/auth_service.dart';
 import '../../auth/widgets/auth_form_feedback.dart';
 import '../../../widgets/motion.dart';
+import 'photo_viewer.dart';
 
 const int maxAvatarBytes = 5 * 1024 * 1024; // 5 MB
 
@@ -53,6 +54,21 @@ Future<void> showAvatarActionSheet({
               ),
             ),
             const SizedBox(height: 12),
+            if (authService.avatarBytes != null)
+              ListTile(
+                leading: Icon(
+                  Icons.fullscreen_rounded,
+                  color: AppColors.primary,
+                ),
+                title: Text(
+                  'View Photo',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                onTap: () => Navigator.pop(sheetContext, 'view'),
+              ),
             ListTile(
               leading: Icon(
                 Icons.camera_alt_outlined,
@@ -115,6 +131,12 @@ Future<void> showAvatarActionSheet({
   );
 
   if (action == null || !context.mounted) return;
+
+  if (action == 'view') {
+    final bytes = authService.avatarBytes;
+    if (bytes != null) await showProfilePhoto(context, bytes);
+    return;
+  }
 
   if (action == 'remove') {
     onLoadingChanged(true);
@@ -194,4 +216,3 @@ Future<void> showAvatarActionSheet({
     }
   }
 }
-

@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../constants/app_colors.dart';
 
 /// Shared motion values so animations feel the same across the app.
 ///
@@ -129,23 +133,25 @@ class _FadeSlideInState extends State<FadeSlideIn>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _t,
-      child: widget.child,
-      builder: (context, child) {
-        final v = _t.value;
-        if (v >= 1) return child!;
-        final scale = widget.scaleFrom + (1 - widget.scaleFrom) * v;
-        return Opacity(
-          opacity: v.clamp(0.0, 1.0),
-          child: Transform.translate(
+    // The widget tree keeps the same shape before, during and after the
+    // entrance, so the child is never torn down and rebuilt when it ends.
+    // FadeTransition fades without rebuilding the child each frame.
+    return FadeTransition(
+      opacity: _t,
+      child: AnimatedBuilder(
+        animation: _t,
+        child: widget.child,
+        builder: (context, child) {
+          final v = _t.value;
+          return Transform.translate(
             offset: widget.offset * (1 - v),
-            child: scale == 1
-                ? child
-                : Transform.scale(scale: scale, child: child),
-          ),
-        );
-      },
+            child: Transform.scale(
+              scale: widget.scaleFrom + (1 - widget.scaleFrom) * v,
+              child: child,
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -258,7 +264,7 @@ class AppRoute {
       settings: settings,
       transitionDuration: duration,
       reverseTransitionDuration: Motion.pageExit,
-      pageBuilder: (_, _, _) => page,
+      pageBuilder: (_, _, _) => PredictiveBack(child: page),
       transitionsBuilder: (context, animation, _, child) {
         final curved = CurvedAnimation(
           parent: animation,
@@ -277,6 +283,173 @@ class AppRoute {
             ).animate(curved),
             child: child,
           ),
+        );
+      },
+    );
+  }
+
+  /// Container transform: the tapped card grows into the new screen, and the
+  /// screen shrinks back into the card on back. [from] is the card's context.
+  /// Falls back to [fade] with reduced motion or when the card can't be
+  /// measured.
+  static PageRoute<T> grow<T>(
+    Widget page, {
+    required BuildContext from,
+    double radius = 16,
+    RouteSettings? settings,
+  }) {
+    final box = from.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || Motion.reduced(from)) {
+      return fade<T>(page, settings: settings);
+    }
+    final source = box.localToGlobal(Offset.zero) & box.size;
+    return PageRouteBuilder<T>(
+      settings: settings,
+      // Routes below still draw while it animates; once open it hides them.
+      opaque: true,
+      transitionDuration: Motion.page,
+      reverseTransitionDuration: Motion.pageExit,
+      pageBuilder: (_, _, _) => PredictiveBack(child: page),
+      transitionsBuilder: (context, animation, _, child) => _GrowTransition(
+        animation: animation,
+        source: source,
+        radius: radius,
+        child: child,
+      ),
+    );
+  }
+
+  /// Next step in a flow (Title Page → Summary → Export): the new step
+  /// slides in a little from the right while the old one slides left and
+  /// fades, so the steps read as one line. Back reverses it.
+  static PageRoute<T> step<T>(Widget page, {RouteSettings? settings}) {
+    return PageRouteBuilder<T>(
+      settings: settings,
+      transitionDuration: Motion.page,
+      reverseTransitionDuration: Motion.pageExit,
+      pageBuilder: (_, _, _) => PredictiveBack(child: page),
+      transitionsBuilder: (context, animation, secondary, child) {
+        if (Motion.reduced(context)) {
+          return FadeTransition(opacity: animation, child: child);
+        }
+        final inT = CurvedAnimation(
+          parent: animation,
+          curve: Motion.enter,
+          reverseCurve: Curves.easeOut,
+        );
+        final outT = CurvedAnimation(parent: secondary, curve: Motion.enter);
+        final page = SlideTransition(
+          position: Tween<Offset>(
+            begin: Offset.zero,
+            end: const Offset(-0.08, 0),
+          ).animate(outT),
+          child: FadeTransition(
+            opacity: Tween<double>(begin: 1, end: 0).animate(
+              CurvedAnimation(
+                parent: secondary,
+                curve: const Interval(0, 0.35, curve: Curves.easeOut),
+              ),
+            ),
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.08, 0),
+                end: Offset.zero,
+              ).animate(inT),
+              child: FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: const Interval(0.3, 1, curve: Curves.easeOut),
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        );
+        // A page-colored fill behind both steps, so nothing behind them
+        // shows through while one fades out and the other fades in.
+        return AnimatedBuilder(
+          animation: Listenable.merge([animation, secondary]),
+          child: page,
+          builder: (context, page) => ColoredBox(
+            color: AppColors.background.withValues(
+              alpha: secondary.value > 0 ? 1 : animation.value,
+            ),
+            child: page,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _GrowTransition extends StatelessWidget {
+  const _GrowTransition({
+    required this.animation,
+    required this.source,
+    required this.radius,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final Rect source;
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Motion.enter,
+      reverseCurve: Curves.easeOut,
+    );
+    // The page shows up over the first part of the grow; before that the
+    // growing card is a plain surface.
+    final reveal = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.2, 0.75, curve: Curves.easeOut),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final full = Offset.zero & constraints.biggest;
+        return AnimatedBuilder(
+          animation: curved,
+          child: child,
+          builder: (context, page) {
+            final t = curved.value;
+            final rect = Rect.lerp(source, full, t)!;
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: 0.28 * t),
+                    ),
+                  ),
+                ),
+                Positioned.fromRect(
+                  rect: rect,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(radius * (1 - t)),
+                    child: ColoredBox(
+                      color: AppColors.surface,
+                      child: FadeTransition(
+                        opacity: reveal,
+                        child: FittedBox(
+                          fit: BoxFit.fitWidth,
+                          alignment: Alignment.topCenter,
+                          clipBehavior: Clip.hardEdge,
+                          child: SizedBox.fromSize(
+                            size: full.size,
+                            child: page,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -323,6 +496,121 @@ class _DialogScale extends StatelessWidget {
         ),
       ),
       child: child,
+    );
+  }
+}
+
+/// Android's predictive back (Android 14 and up, with
+/// `android:enableOnBackInvokedCallback="true"` in the manifest): while you
+/// swipe back from the screen edge, the screen shrinks a little, rounds its
+/// corners and follows your finger, and the previous screen shows behind
+/// it. Let go to go back, or swipe back the other way to stay. The back
+/// button and screens that block back (PopScope) work as before.
+///
+/// [AppRoute] pages get this automatically.
+class PredictiveBack extends StatefulWidget {
+  const PredictiveBack({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PredictiveBack> createState() => _PredictiveBackState();
+}
+
+class _PredictiveBackState extends State<PredictiveBack>
+    with WidgetsBindingObserver {
+  ModalRoute<Object?>? _route;
+  bool _active = false;
+  double _progress = 0;
+  bool _fromLeft = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  bool get _canHandle {
+    final route = _route;
+    return defaultTargetPlatform == TargetPlatform.android &&
+        route != null &&
+        route.isCurrent &&
+        route.popGestureEnabled;
+  }
+
+  // The screen stays solid while it follows the finger. Moving the route's
+  // transition off "done" (by a hair) is what makes the previous screen
+  // draw behind it.
+  static const _peek = 0.999;
+
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) {
+    if (backEvent.isButtonEvent || !_canHandle) return false;
+    _route!.handleStartBackGesture(progress: _peek);
+    setState(() {
+      _active = true;
+      _progress = backEvent.progress;
+      _fromLeft = backEvent.swipeEdge == SwipeEdge.left;
+    });
+    return true;
+  }
+
+  @override
+  void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) {
+    if (!_active) return;
+    setState(() => _progress = backEvent.progress);
+  }
+
+  @override
+  void handleCancelBackGesture() {
+    if (!_active) return;
+    _route!.handleCancelBackGesture();
+    setState(() => _active = false);
+  }
+
+  @override
+  void handleCommitBackGesture() {
+    if (!_active) return;
+    // Keeps its shrunk shape while the normal exit fade plays.
+    _route!.handleCommitBackGesture();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Returns to normal size over a short time when the gesture ends.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: _active ? _progress : 0),
+      duration: _active ? Duration.zero : Motion.fast,
+      curve: Motion.enter,
+      child: widget.child,
+      builder: (context, p, child) {
+        // Same widget shape at rest and in the gesture, so the page keeps
+        // its state (typed text, scroll position) when a swipe starts.
+        final width = MediaQuery.sizeOf(context).width;
+        return Transform.translate(
+          offset: Offset((_fromLeft ? 1 : -1) * (width / 20 - 8) * p, 0),
+          child: Transform.scale(
+            scale: 1 - 0.1 * p,
+            child: ClipRRect(
+              clipBehavior: p == 0 ? Clip.none : Clip.antiAlias,
+              borderRadius: BorderRadius.circular(28 * p),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }
