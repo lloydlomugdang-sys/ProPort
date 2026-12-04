@@ -119,26 +119,51 @@ describe('local OCR engine', () => {
   });
 
   describe('dimension scaling', () => {
-    it('upscales small images under 1000px longest edge by 2x', async () => {
+    it('enlarges small images up to 4x towards a 2000px longest edge', async () => {
       const smallSvg = Buffer.from(
         '<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ffffff"/></svg>',
       );
       const png = await sharp(smallSvg).png().toBuffer();
       const preprocessed = await preprocessOcrImage(png, { width: 400, height: 300 });
       const metadata = await sharp(preprocessed).metadata();
-      expect(metadata.width).toBe(800);
-      expect(metadata.height).toBe(600);
+      expect(metadata.width).toBe(1600);
+      expect(metadata.height).toBe(1200);
     });
 
-    it('preserves native dimensions for images between 1000px and 2000px', async () => {
+    it('enlarges web-sized images (like a 474px certificate thumbnail) to about 2000px', async () => {
+      const thumbSvg = Buffer.from(
+        '<svg width="474" height="335" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ffffff"/></svg>',
+      );
+      const png = await sharp(thumbSvg).png().toBuffer();
+      const preprocessed = await preprocessOcrImage(png, { width: 474, height: 335 });
+      const metadata = await sharp(preprocessed).metadata();
+      expect(metadata.width).toBe(1896);
+      expect(metadata.height).toBe(1340);
+    });
+
+    it('preserves native dimensions when enlarging would add less than 25%', async () => {
       const medSvg = Buffer.from(
-        '<svg width="1500" height="1000" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ffffff"/></svg>',
+        '<svg width="1700" height="1000" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ffffff"/></svg>',
       );
       const png = await sharp(medSvg).png().toBuffer();
-      const preprocessed = await preprocessOcrImage(png, { width: 1500, height: 1000 });
+      const preprocessed = await preprocessOcrImage(png, { width: 1700, height: 1000 });
       const metadata = await sharp(preprocessed).metadata();
-      expect(metadata.width).toBe(1500);
+      expect(metadata.width).toBe(1700);
       expect(metadata.height).toBe(1000);
+    });
+
+    it('keeps EXIF-rotated photos in proportion when enlarging', async () => {
+      // 600x400 stored sideways (orientation 6 = rotate 90 degrees clockwise).
+      const jpeg = await sharp({
+        create: { width: 600, height: 400, channels: 3, background: { r: 255, g: 255, b: 255 } },
+      })
+        .jpeg()
+        .withMetadata({ orientation: 6 })
+        .toBuffer();
+      const preprocessed = await preprocessOcrImage(jpeg, { width: 600, height: 400 });
+      const metadata = await sharp(preprocessed).metadata();
+      expect(metadata.width).toBe(1333);
+      expect(metadata.height).toBe(2000);
     });
 
     it('clamps images over 2000px longest edge to max 2000px', async () => {
@@ -426,7 +451,7 @@ describe('local OCR engine', () => {
       expect(preprocessed.equals(originalImage)).toBe(false);
     });
 
-    it('upscales small images 2x', async () => {
+    it('upscales small images up to 4x', async () => {
       const originalImage = await sharp({
         create: {
           width: 50,
@@ -440,8 +465,9 @@ describe('local OCR engine', () => {
 
       const preprocessed = await preprocessOcrImage(originalImage, { width: 50, height: 50 });
       const meta = await sharp(preprocessed).metadata();
-      expect(meta.width).toBe(100);
-      expect(meta.height).toBe(100);
+      // Enlarged by the maximum factor (4x) towards the 2000px working size.
+      expect(meta.width).toBe(200);
+      expect(meta.height).toBe(200);
     });
 
     it('binarizes preprocessed buffer using thresholding', async () => {
