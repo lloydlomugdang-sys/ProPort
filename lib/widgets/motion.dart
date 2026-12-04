@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../constants/app_colors.dart';
 
@@ -260,7 +262,7 @@ class AppRoute {
       settings: settings,
       transitionDuration: duration,
       reverseTransitionDuration: Motion.pageExit,
-      pageBuilder: (_, _, _) => page,
+      pageBuilder: (_, _, _) => PredictiveBack(child: page),
       transitionsBuilder: (context, animation, _, child) {
         final curved = CurvedAnimation(
           parent: animation,
@@ -304,7 +306,7 @@ class AppRoute {
       opaque: false,
       transitionDuration: Motion.page,
       reverseTransitionDuration: Motion.pageExit,
-      pageBuilder: (_, _, _) => page,
+      pageBuilder: (_, _, _) => PredictiveBack(child: page),
       transitionsBuilder: (context, animation, _, child) => _GrowTransition(
         animation: animation,
         source: source,
@@ -322,7 +324,7 @@ class AppRoute {
       settings: settings,
       transitionDuration: Motion.page,
       reverseTransitionDuration: Motion.pageExit,
-      pageBuilder: (_, _, _) => page,
+      pageBuilder: (_, _, _) => PredictiveBack(child: page),
       transitionsBuilder: (context, animation, secondary, child) {
         if (Motion.reduced(context)) {
           return FadeTransition(opacity: animation, child: child);
@@ -491,6 +493,119 @@ class _DialogScale extends StatelessWidget {
         ),
       ),
       child: child,
+    );
+  }
+}
+
+/// Android's predictive back (Android 14 and up, with
+/// `android:enableOnBackInvokedCallback="true"` in the manifest): while you
+/// swipe back from the screen edge, the screen shrinks a little, rounds its
+/// corners and follows your finger, and the previous screen shows behind
+/// it. Let go to go back, or swipe back the other way to stay. The back
+/// button and screens that block back (PopScope) work as before.
+///
+/// [AppRoute] pages get this automatically.
+class PredictiveBack extends StatefulWidget {
+  const PredictiveBack({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PredictiveBack> createState() => _PredictiveBackState();
+}
+
+class _PredictiveBackState extends State<PredictiveBack>
+    with WidgetsBindingObserver {
+  ModalRoute<Object?>? _route;
+  bool _active = false;
+  double _progress = 0;
+  bool _fromLeft = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  bool get _canHandle {
+    final route = _route;
+    return defaultTargetPlatform == TargetPlatform.android &&
+        route != null &&
+        route.isCurrent &&
+        route.popGestureEnabled;
+  }
+
+  // The screen stays solid while it follows the finger. Moving the route's
+  // transition off "done" (by a hair) is what makes the previous screen
+  // draw behind it.
+  static const _peek = 0.999;
+
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) {
+    if (backEvent.isButtonEvent || !_canHandle) return false;
+    _route!.handleStartBackGesture(progress: _peek);
+    setState(() {
+      _active = true;
+      _progress = backEvent.progress;
+      _fromLeft = backEvent.swipeEdge == SwipeEdge.left;
+    });
+    return true;
+  }
+
+  @override
+  void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) {
+    if (!_active) return;
+    setState(() => _progress = backEvent.progress);
+  }
+
+  @override
+  void handleCancelBackGesture() {
+    if (!_active) return;
+    _route!.handleCancelBackGesture();
+    setState(() => _active = false);
+  }
+
+  @override
+  void handleCommitBackGesture() {
+    if (!_active) return;
+    // Keeps its shrunk shape while the normal exit fade plays.
+    _route!.handleCommitBackGesture();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Returns to normal size over a short time when the gesture ends.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: _active ? _progress : 0),
+      duration: _active ? Duration.zero : Motion.fast,
+      curve: Motion.enter,
+      child: widget.child,
+      builder: (context, p, child) {
+        if (p == 0) return child!;
+        final width = MediaQuery.sizeOf(context).width;
+        return Transform.translate(
+          offset: Offset((_fromLeft ? 1 : -1) * (width / 20 - 8) * p, 0),
+          child: Transform.scale(
+            scale: 1 - 0.1 * p,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28 * p),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -15,6 +15,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/file_list_item.dart';
 import '../../widgets/filter_chip_bar.dart';
 import '../../widgets/grad_app_bar.dart';
+import '../../widgets/animated_rows.dart';
 import '../../widgets/motion.dart';
 import '../../utils/display_format.dart';
 import '../../widgets/search_bar_field.dart';
@@ -40,6 +41,10 @@ class ViewFilesScreen extends StatefulWidget {
   final String? folderKey;
   final String? folderName;
 
+  /// Preview switch for sticky month headers (idea 14).
+  @visibleForTesting
+  static bool debugGroupByMonth = false;
+
   @override
   State<ViewFilesScreen> createState() => _ViewFilesScreenState();
 }
@@ -53,6 +58,7 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
   final Map<String, ValueNotifier<bool>> _swipeReached = {};
   final _searchController = TextEditingController();
   String _query = '';
+  final Set<String> _swipedAway = {};
   String _filter = 'All';
   bool _loadRequested = false;
   final Set<String> _deleting = {};
@@ -374,7 +380,10 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
         }
         return true;
       },
-      onDismissed: (_) => _deleteWithUndo(document),
+      onDismissed: (_) {
+        _swipedAway.add(document.id);
+        _deleteWithUndo(document);
+      },
       child: _fileItem(document),
     );
   }
@@ -448,6 +457,61 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
         : () => _deleteWithUndo(document),
   );
 
+  static const _months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  /// Files grouped by month, newest first. Each month's header stays pinned
+  /// at the top while you scroll through that month, then the next month's
+  /// header pushes it away.
+  Widget _groupedList(List<DocumentRecord> visible) {
+    final sorted = [...visible]
+      ..sort((a, b) => b.documentDate.compareTo(a.documentDate));
+    final groups = <String, List<DocumentRecord>>{};
+    for (final document in sorted) {
+      final date = document.documentDate;
+      groups
+          .putIfAbsent('${_months[date.month - 1]} ${date.year}', () => [])
+          .add(document);
+    }
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      slivers: [
+        for (final entry in groups.entries)
+          SliverMainAxisGroup(
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _MonthHeader(entry.key, entry.value.length),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                sliver: SliverList.separated(
+                  itemCount: entry.value.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (_, index) => _swipeable(entry.value[index]),
+                ),
+              ),
+            ],
+          ),
+        const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final service = DocumentScope.of(context);
@@ -512,28 +576,87 @@ class _ViewFilesScreenState extends State<ViewFilesScreen> {
                       : RefreshIndicator(
                           color: AppColors.primary,
                           onRefresh: () => service.load(force: true),
-                          child: ListView.separated(
-                            physics: const AlwaysScrollableScrollPhysics(
-                              parent: BouncingScrollPhysics(),
-                            ),
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
-                            itemCount: visible.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (_, index) => FadeSlideIn(
-                              // Only the first screenful animates in; rows
-                              // reached by scrolling just appear.
-                              animate:
-                                  index < 8 &&
-                                  _entrances.firstTime(visible[index].id),
-                              delay: Motion.stagger(index, maxItems: 8),
-                              child: _swipeable(visible[index]),
-                            ),
-                          ),
+                          child: ViewFilesScreen.debugGroupByMonth
+                              ? _groupedList(visible)
+                              : AnimatedRows<DocumentRecord>(
+                                  items: visible,
+                                  keyOf: (document) => document.id,
+                                  physics: const AlwaysScrollableScrollPhysics(
+                                    parent: BouncingScrollPhysics(),
+                                  ),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    10,
+                                    16,
+                                    22,
+                                  ),
+                                  // A swiped row already slid away; a row
+                                  // deleted from the menu closes up.
+                                  removedBuilder: (_, document) =>
+                                      _swipedAway.contains(document.id)
+                                      ? const SizedBox.shrink()
+                                      : _fileItem(document),
+                                  itemBuilder: (_, document, index) =>
+                                      FadeSlideIn(
+                                        // Only the first screenful animates
+                                        // in; rows reached by scrolling just
+                                        // appear.
+                                        animate:
+                                            index < 8 &&
+                                            _entrances.firstTime(document.id),
+                                        delay: Motion.stagger(
+                                          index,
+                                          maxItems: 8,
+                                        ),
+                                        child: _swipeable(document),
+                                      ),
+                                ),
                         ),
                 ),
               ],
             ),
     );
   }
+}
+
+class _MonthHeader extends SliverPersistentHeaderDelegate {
+  _MonthHeader(this.label, this.count);
+
+  final String label;
+  final int count;
+
+  @override
+  double get minExtent => 40;
+
+  @override
+  double get maxExtent => 40;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    return Container(
+      color: AppColors.background,
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+      alignment: Alignment.centerLeft,
+      child: Text.rich(
+        TextSpan(
+          text: label.toUpperCase(),
+          children: [
+            TextSpan(
+              text: '  ·  $count',
+              style: TextStyle(color: AppColors.textMuted),
+            ),
+          ],
+        ),
+        style: AppTextStyles.labelLarge.copyWith(
+          fontSize: 12,
+          letterSpacing: 0.8,
+          color: AppColors.textSecondary,
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_MonthHeader old) =>
+      old.label != label || old.count != count;
 }
