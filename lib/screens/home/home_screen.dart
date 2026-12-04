@@ -799,7 +799,12 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     Widget tile(_FileCountItem item) => Expanded(
       child: PressableScale(
-        child: _FileTile(item: item, onTap: () => _openCategory(item.label)),
+        child: Builder(
+          builder: (tileContext) => _FileTile(
+            item: item,
+            onTap: () => _openCategory(item.label, tileContext),
+          ),
+        ),
       ),
     );
     return Column(
@@ -829,7 +834,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openCategory(String label) {
+  void _openCategory(String label, [BuildContext? tileContext]) {
     const categories = {
       'Curriculum Vitae': 'curriculum-vitae',
       'Scholastic Record': 'scholastic-record',
@@ -839,13 +844,14 @@ class _HomeScreenState extends State<HomeScreen> {
       'College Report': 'college-report',
     };
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FilesScreen(
+      AppRoute.grow<void>(
+        FilesScreen(
           initialCategoryKey: categories[label],
           initialFolderKey: label == 'Creative Titles'
               ? 'creative-title'
               : null,
         ),
+        from: tileContext ?? context,
       ),
     );
   }

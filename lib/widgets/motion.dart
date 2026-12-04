@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../constants/app_colors.dart';
+
 /// Shared motion values so animations feel the same across the app.
 ///
 /// Rules of thumb (keep new animations inside these):
@@ -277,6 +279,172 @@ class AppRoute {
             ).animate(curved),
             child: child,
           ),
+        );
+      },
+    );
+  }
+
+  /// Container transform: the tapped card grows into the new screen, and the
+  /// screen shrinks back into the card on back. [from] is the card's context.
+  /// Falls back to [fade] with reduced motion or when the card can't be
+  /// measured.
+  static PageRoute<T> grow<T>(
+    Widget page, {
+    required BuildContext from,
+    double radius = 16,
+    RouteSettings? settings,
+  }) {
+    final box = from.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || Motion.reduced(from)) {
+      return fade<T>(page, settings: settings);
+    }
+    final source = box.localToGlobal(Offset.zero) & box.size;
+    return PageRouteBuilder<T>(
+      settings: settings,
+      opaque: false,
+      transitionDuration: Motion.page,
+      reverseTransitionDuration: Motion.pageExit,
+      pageBuilder: (_, _, _) => page,
+      transitionsBuilder: (context, animation, _, child) => _GrowTransition(
+        animation: animation,
+        source: source,
+        radius: radius,
+        child: child,
+      ),
+    );
+  }
+
+  /// Next step in a flow (Title Page → Summary → Export): the new step
+  /// slides in a little from the right while the old one slides left and
+  /// fades, so the steps read as one line. Back reverses it.
+  static PageRoute<T> step<T>(Widget page, {RouteSettings? settings}) {
+    return PageRouteBuilder<T>(
+      settings: settings,
+      transitionDuration: Motion.page,
+      reverseTransitionDuration: Motion.pageExit,
+      pageBuilder: (_, _, _) => page,
+      transitionsBuilder: (context, animation, secondary, child) {
+        if (Motion.reduced(context)) {
+          return FadeTransition(opacity: animation, child: child);
+        }
+        final inT = CurvedAnimation(
+          parent: animation,
+          curve: Motion.enter,
+          reverseCurve: Curves.easeOut,
+        );
+        final outT = CurvedAnimation(parent: secondary, curve: Motion.enter);
+        final page = SlideTransition(
+          position: Tween<Offset>(
+            begin: Offset.zero,
+            end: const Offset(-0.08, 0),
+          ).animate(outT),
+          child: FadeTransition(
+            opacity: Tween<double>(begin: 1, end: 0).animate(
+              CurvedAnimation(
+                parent: secondary,
+                curve: const Interval(0, 0.35, curve: Curves.easeOut),
+              ),
+            ),
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.08, 0),
+                end: Offset.zero,
+              ).animate(inT),
+              child: FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: const Interval(0.3, 1, curve: Curves.easeOut),
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        );
+        // A page-colored fill behind both steps, so nothing behind them
+        // shows through while one fades out and the other fades in.
+        return AnimatedBuilder(
+          animation: Listenable.merge([animation, secondary]),
+          child: page,
+          builder: (context, page) => ColoredBox(
+            color: AppColors.background.withValues(
+              alpha: secondary.value > 0 ? 1 : animation.value,
+            ),
+            child: page,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _GrowTransition extends StatelessWidget {
+  const _GrowTransition({
+    required this.animation,
+    required this.source,
+    required this.radius,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final Rect source;
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Motion.enter,
+      reverseCurve: Curves.easeOut,
+    );
+    // The page shows up over the first part of the grow; before that the
+    // growing card is a plain surface.
+    final reveal = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.2, 0.75, curve: Curves.easeOut),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final full = Offset.zero & constraints.biggest;
+        return AnimatedBuilder(
+          animation: curved,
+          child: child,
+          builder: (context, page) {
+            final t = curved.value;
+            final rect = Rect.lerp(source, full, t)!;
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: 0.28 * t),
+                    ),
+                  ),
+                ),
+                Positioned.fromRect(
+                  rect: rect,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(radius * (1 - t)),
+                    child: ColoredBox(
+                      color: AppColors.surface,
+                      child: FadeTransition(
+                        opacity: reveal,
+                        child: FittedBox(
+                          fit: BoxFit.fitWidth,
+                          alignment: Alignment.topCenter,
+                          clipBehavior: Clip.hardEdge,
+                          child: SizedBox.fromSize(
+                            size: full.size,
+                            child: page,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );

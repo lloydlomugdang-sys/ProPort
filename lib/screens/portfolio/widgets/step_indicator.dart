@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../constants/app_colors.dart';
+import '../../../widgets/motion.dart';
 
 /// Three-dot step indicator matching the wireframe.
 ///
@@ -83,15 +84,41 @@ class StepIndicatorLight extends StatelessWidget {
         return Expanded(
           child: Padding(
             padding: EdgeInsets.only(right: index < totalSteps - 1 ? 6 : 0),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-              height: 5,
-              decoration: BoxDecoration(
-                color: active ? on : off,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
+            child: index + 1 == currentStep && !Motion.reduced(context)
+                // The step you just reached fills from the left.
+                ? Container(
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: off,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                    alignment: Alignment.centerLeft,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      // Waits for the page to arrive, then fills in 300ms.
+                      duration: Motion.medium * 2,
+                      curve: const Interval(0.5, 1, curve: Motion.enter),
+                      builder: (context, fill, _) => FractionallySizedBox(
+                        widthFactor: fill,
+                        heightFactor: 1,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: on,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : AnimatedContainer(
+                    duration: Motion.medium,
+                    curve: Motion.enter,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: active ? on : off,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
           ),
         );
       }),

@@ -200,10 +200,7 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
           ? info.semesterAndYear
           : null;
     }
-    _entranceCtrl = AnimationController(
-      vsync: this,
-      duration: Motion.medium,
-    );
+    _entranceCtrl = AnimationController(vsync: this, duration: Motion.medium);
     _fadeAnim = CurvedAnimation(
       parent: _entranceCtrl,
       curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
@@ -325,7 +322,7 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
       if (!mounted) return;
       await Navigator.push<void>(
         context,
-        AppRoute.fade(PortfolioSummaryScreen(portfolio: saved)),
+        AppRoute.step(PortfolioSummaryScreen(portfolio: saved)),
       );
     } on ApiException catch (error) {
       _showError(error.message);
