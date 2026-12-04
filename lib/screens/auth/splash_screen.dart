@@ -1,6 +1,10 @@
 // LOCATION: lib/screens/auth/splash_screen.dart
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
@@ -13,6 +17,10 @@ import '../../widgets/motion.dart';
 
 /// Opening screen: the navy brand header look from Log In, full screen,
 /// shown while the saved session is restored.
+///
+/// After the short intro the rings behind the logo keep moving (a slow
+/// breath plus soft ripples going out) so a long load never looks frozen.
+/// With reduced motion the rings stay still.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -21,7 +29,7 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _ctrl;
   late final Animation<double> _rings;
   late final Animation<double> _logoScale;
@@ -31,6 +39,10 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _line;
   late final Animation<double> _footerFade;
   bool _restoreStarted = false;
+
+  /// Seconds since the looping ring motion started; drives [_RingsPainter].
+  final ValueNotifier<double> _ambient = ValueNotifier<double>(0);
+  Ticker? _ambientTicker;
 
   @override
   void initState() {
@@ -60,6 +72,9 @@ class _SplashScreenState extends State<SplashScreen>
     ).animate(interval(0.30, 0.65, Motion.enter));
     _line = interval(0.50, 0.85, Motion.enter);
     _footerFade = interval(0.70, 1.0, Curves.easeOut);
+    _ambientTicker = createTicker(
+      (elapsed) => _ambient.value = elapsed.inMicroseconds / 1e6,
+    );
   }
 
   @override
@@ -67,10 +82,15 @@ class _SplashScreenState extends State<SplashScreen>
     super.didChangeDependencies();
     if (_restoreStarted) return;
     _restoreStarted = true;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (Motion.reduced(context)) {
       _ctrl.value = 1;
     } else {
+      // Start the looping rings while the intro is still settling, so the
+      // motion hands over without a pause.
       _ctrl.forward();
+      Future<void>.delayed(const Duration(milliseconds: 900), () {
+        if (mounted && !Motion.reduced(context)) _ambientTicker?.start();
+      });
     }
     _completeStartup();
   }
@@ -103,6 +123,8 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    _ambientTicker?.dispose();
+    _ambient.dispose();
     _ctrl.dispose();
     super.dispose();
   }
@@ -135,8 +157,9 @@ class _SplashScreenState extends State<SplashScreen>
                           height: 260,
                           child: Stack(
                             alignment: Alignment.center,
+                            clipBehavior: Clip.none,
                             children: [
-                              _Rings(progress: _rings),
+                              _Rings(intro: _rings, ambient: _ambient),
                               ScaleTransition(
                                 scale: _logoScale,
                                 child: FadeTransition(
@@ -163,19 +186,6 @@ class _SplashScreenState extends State<SplashScreen>
                             decoration: BoxDecoration(
                               color: AppColors.gold,
                               borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        FadeTransition(
-                          opacity: _textFade,
-                          child: Text(
-                            'New Era University · Student Portfolio',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              color: AppColors.onHeroMuted,
-                              letterSpacing: 0.2,
                             ),
                           ),
                         ),
@@ -258,44 +268,133 @@ class _Wordmark extends StatelessWidget {
   }
 }
 
-/// Two soft rings that open out behind the logo once, then stay.
+/// The rings behind the logo.
+///
+/// [intro] (0 to 1) opens two soft rings out once. [ambient] (seconds) then
+/// keeps them alive: both rings breathe slowly, a little out of step, and
+/// thin ripples leave the inner ring and fade out as they travel. A small
+/// gold dot circles the outer ring, like the gold in the logo.
 class _Rings extends StatelessWidget {
-  const _Rings({required this.progress});
+  const _Rings({required this.intro, required this.ambient});
 
-  final Animation<double> progress;
+  final Animation<double> intro;
+  final ValueListenable<double> ambient;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: progress,
-      builder: (_, _) {
-        final t = progress.value;
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            _ring(size: 150 + 110 * t, alpha: 0.06 * t, border: 0.10 * t),
-            _ring(size: 140 + 50 * t, alpha: 0.07 * t, border: 0.14 * t),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _ring({
-    required double size,
-    required double alpha,
-    required double border,
-  }) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: alpha),
-        border: Border.all(color: Colors.white.withValues(alpha: border)),
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: const Size.square(260),
+        painter: _RingsPainter(intro: intro, ambient: ambient),
       ),
     );
   }
+}
+
+class _RingsPainter extends CustomPainter {
+  _RingsPainter({required this.intro, required this.ambient})
+    : super(repaint: Listenable.merge([intro, ambient]));
+
+  final Animation<double> intro;
+  final ValueListenable<double> ambient;
+
+  /// One slow breath in and out.
+  static const double _breathSeconds = 4.2;
+
+  /// How long one ripple takes to travel out and fade.
+  static const double _rippleSeconds = 4.2;
+  static const int _ripples = 3;
+
+  /// One lap of the gold dot.
+  static const double _orbitSeconds = 7.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = intro.value;
+    final s = ambient.value;
+    final c = size.center(Offset.zero);
+
+    // Ambient motion eases in over its first second so it never jumps.
+    final warm = Curves.easeOut.transform((s / 1.2).clamp(0.0, 1.0));
+    double breath(double lagSeconds) =>
+        math.sin(2 * math.pi * (s - lagSeconds) / _breathSeconds) * warm;
+
+    final outerR = (75 + 55 * t) * (1 + 0.035 * breath(0));
+    final innerR = (70 + 25 * t) * (1 + 0.03 * breath(0.5));
+
+    // Ripples: start at the inner ring, travel past the outer one, fade out.
+    for (var i = 0; i < _ripples; i++) {
+      final age = s - i * _rippleSeconds / _ripples;
+      if (age < 0) continue;
+      final p = (age % _rippleSeconds) / _rippleSeconds;
+      final eased = Curves.easeOut.transform(p);
+      final radius = innerR + (175 - innerR) * eased;
+      final fade = math.pow(1 - p, 1.6).toDouble();
+      // Fade each ripple in over its first moment so it doesn't pop.
+      final fadeIn = (p / 0.08).clamp(0.0, 1.0);
+      canvas.drawCircle(
+        c,
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = Colors.white.withValues(alpha: 0.22 * fade * fadeIn),
+      );
+    }
+
+    _ring(canvas, c, outerR, fill: 0.06 * t, border: 0.10 * t);
+    _ring(
+      canvas,
+      c,
+      innerR,
+      fill: (0.07 + 0.015 * breath(0.5)) * t,
+      border: 0.14 * t,
+    );
+
+    // Gold dot on the outer ring.
+    if (warm > 0) {
+      final angle = -math.pi / 2 + 2 * math.pi * (s / _orbitSeconds);
+      final dot = c + Offset(math.cos(angle), math.sin(angle)) * outerR;
+      canvas.drawCircle(
+        dot,
+        6,
+        Paint()
+          ..color = AppColors.gold.withValues(alpha: 0.22 * warm)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      );
+      canvas.drawCircle(
+        dot,
+        2.6,
+        Paint()..color = AppColors.gold.withValues(alpha: 0.95 * warm),
+      );
+    }
+  }
+
+  void _ring(
+    Canvas canvas,
+    Offset c,
+    double r, {
+    required double fill,
+    required double border,
+  }) {
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()..color = Colors.white.withValues(alpha: fill),
+    );
+    canvas.drawCircle(
+      c,
+      r - 0.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = Colors.white.withValues(alpha: border),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingsPainter old) =>
+      old.intro != intro || old.ambient != ambient;
 }
 
 /// A short gold bar that slides while the session is being restored.
