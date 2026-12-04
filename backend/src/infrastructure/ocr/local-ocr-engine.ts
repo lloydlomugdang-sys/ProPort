@@ -7,7 +7,7 @@ import {
   VerbosityLevel,
 } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import Tesseract from 'tesseract.js';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import {
   OcrEngineError,
   type OcrEngine,
@@ -17,6 +17,16 @@ import {
   type OcrPageText,
   type OcrTiming,
 } from './ocr-engine.js';
+import {
+  applyNameReading,
+  chooseConsensusReading,
+  collapseLetterSpacing,
+  findNameLineRegion,
+  NAME_RESCUE_FILTERS,
+  NAME_RESCUE_HEIGHTS,
+  stripJunkWords,
+  type LineReading,
+} from './ocr-refinement.js';
 
 const require = createRequire(import.meta.url);
 const englishData = require('@tesseract.js-data/eng') as {
@@ -43,6 +53,10 @@ export const OCR_MAX_PDF_FALLBACK_PAGES = 10;
 export const OCR_MAX_TEXT_LENGTH = 200_000;
 export const OCR_MAX_WORKING_DIMENSION = 2000;
 export const OCR_MIN_UPSCALE_DIMENSION = 1000;
+/** Small images are enlarged up to this factor (towards OCR_MAX_WORKING_DIMENSION). */
+export const OCR_MAX_UPSCALE_FACTOR = 4;
+/** Enlargements smaller than this are skipped; they cost time without helping. */
+export const OCR_MIN_UPSCALE_FACTOR = 1.25;
 
 export interface ImageDimensions {
   readonly width: number;
@@ -67,6 +81,8 @@ export interface OcrLineInfo {
   readonly confidence: number;
   readonly bbox?: OcrBBox | undefined;
   readonly words?: readonly OcrWordInfo[] | undefined;
+  /** True when the text came from the dedicated name-line re-read. */
+  readonly rescued?: boolean | undefined;
 }
 
 export interface OcrCandidate {
@@ -228,6 +244,7 @@ export function isDecorativeNoise(
       ? (confidenceParam ?? 0)
       : lineOrText.confidence;
   const lineObj = typeof lineOrText === 'object' ? lineOrText : undefined;
+  if (lineObj?.rescued) return false;
 
   const cleaned = cleanAnchorLine(lineText);
   if (isExemptLine(cleaned)) return false;
@@ -316,7 +333,12 @@ export function cleanOcrText(
   // Filter decorative noise lines when line confidence information is available
   if (linesInfo && linesInfo.length > 0) {
     const filteredLines: string[] = [];
-    for (const line of linesInfo) {
+    for (const rawLine of linesInfo) {
+      // Drop logo/signature artifacts word by word first ("a Nebula
+      // Corporation", a stray "EN" beside a signatory) so the rest of the
+      // line is judged on its real words.
+      const line = stripJunkWords(rawLine);
+      if (line.text.trim().length === 0) continue;
       if (!isDecorativeNoise(line, line.confidence, dimensions)) {
         filteredLines.push(cleanAnchorLine(line.text));
       }
@@ -348,9 +370,11 @@ export function cleanOcrText(
 
     // Multi-column signatory pairing
     // e.g. "Maria Santos       John Lloyd Lomugdang" followed by "Program Director       Project Lead"
-    const currentParts = current.split(/\s{3,}|\t+/).map((s) => s.trim()).filter(Boolean);
+    const columnParts = (line: string) =>
+      line.split(/\s{3,}|\t+/).map((s) => s.trim()).filter((s) => /[\p{L}\p{N}]/u.test(s));
+    const currentParts = columnParts(current);
     const nextLine = i + 1 < rawLines.length ? rawLines[i + 1] : undefined;
-    const nextParts = nextLine ? nextLine.split(/\s{3,}|\t+/).map((s) => s.trim()).filter(Boolean) : [];
+    const nextParts = nextLine ? columnParts(nextLine) : [];
 
     if (currentParts.length >= 2 && currentParts.length === nextParts.length) {
       for (let col = 0; col < currentParts.length; col += 1) {
@@ -437,60 +461,60 @@ export function selectBestCandidate(candidates: readonly OcrCandidate[]): OcrCan
   return best;
 }
 
-export async function preprocessOcrImage(
-  contents: Buffer,
-  dimensions: ImageDimensions,
-): Promise<Buffer> {
-  let pipeline = sharp(contents).rotate();
-
+/**
+ * Scale factor that brings an image to a size Tesseract reads well. Web
+ * thumbnails and screenshots of certificates are often 400-900px wide, which
+ * leaves body text only 5-8px tall; LSTM recognition is far more accurate
+ * when the page is about 2000px on its longest edge (text roughly 20-30px).
+ */
+export function ocrWorkingScale(dimensions: ImageDimensions): number {
   const longestEdge = Math.max(dimensions.width, dimensions.height);
-  if (longestEdge > OCR_MAX_WORKING_DIMENSION) {
-    pipeline = pipeline.resize({
+  if (longestEdge > OCR_MAX_WORKING_DIMENSION) return OCR_MAX_WORKING_DIMENSION / longestEdge;
+  let scale = Math.min(OCR_MAX_UPSCALE_FACTOR, OCR_MAX_WORKING_DIMENSION / longestEdge);
+  // Stay under the decoded pixel budget.
+  const pixelLimitedScale = Math.sqrt(OCR_MAX_IMAGE_PIXELS / (dimensions.width * dimensions.height));
+  scale = Math.min(scale, pixelLimitedScale);
+  return scale >= OCR_MIN_UPSCALE_FACTOR ? scale : 1;
+}
+
+function resizeForOcr(pipeline: Sharp, dimensions: ImageDimensions): Sharp {
+  const scale = ocrWorkingScale(dimensions);
+  if (scale === 1) return pipeline;
+  if (scale < 1) {
+    return pipeline.resize({
       width: OCR_MAX_WORKING_DIMENSION,
       height: OCR_MAX_WORKING_DIMENSION,
       fit: 'inside',
       withoutEnlargement: true,
     });
-  } else if (
-    longestEdge < OCR_MIN_UPSCALE_DIMENSION &&
-    dimensions.width * 2 * dimensions.height * 2 <= OCR_MAX_IMAGE_PIXELS
-  ) {
-    pipeline = pipeline.resize({
-      width: dimensions.width * 2,
-      height: dimensions.height * 2,
-      fit: 'inside',
-    });
   }
+  // Lanczos keeps glyph edges crisp when enlarging; no extra sharpening is
+  // applied afterwards because it amplified JPEG ringing into false strokes.
+  // A square bounding box keeps this correct when EXIF rotation swaps width
+  // and height (the header dimensions are pre-rotation).
+  const target = Math.round(Math.max(dimensions.width, dimensions.height) * scale);
+  return pipeline.resize({ width: target, height: target, fit: 'inside', kernel: 'lanczos3' });
+}
 
-  pipeline = pipeline.grayscale().normalize().sharpen();
-
-  return await pipeline.png().toBuffer();
+export async function preprocessOcrImage(
+  contents: Buffer,
+  dimensions: ImageDimensions,
+): Promise<Buffer> {
+  return await resizeForOcr(sharp(contents).rotate(), dimensions)
+    .grayscale()
+    .normalize()
+    .png()
+    .toBuffer();
 }
 
 export async function preprocessOcrColorAware(
   contents: Buffer,
   dimensions: ImageDimensions,
 ): Promise<Buffer> {
-  let pipeline = sharp(contents).rotate();
-
-  const longestEdge = Math.max(dimensions.width, dimensions.height);
-  if (longestEdge > OCR_MAX_WORKING_DIMENSION) {
-    pipeline = pipeline.resize({
-      width: OCR_MAX_WORKING_DIMENSION,
-      height: OCR_MAX_WORKING_DIMENSION,
-      fit: 'inside',
-      withoutEnlargement: true,
-    });
-  } else if (
-    longestEdge < OCR_MIN_UPSCALE_DIMENSION &&
-    dimensions.width * 2 * dimensions.height * 2 <= OCR_MAX_IMAGE_PIXELS
-  ) {
-    pipeline = pipeline.resize({
-      width: dimensions.width * 2,
-      height: dimensions.height * 2,
-      fit: 'inside',
-    });
-  }
+  const pipeline = resizeForOcr(
+    sharp(contents).rotate().removeAlpha().toColourspace('srgb'),
+    dimensions,
+  );
 
   const { data, info } = await pipeline.raw().toBuffer({ resolveWithObject: true });
   const channels = info.channels;
@@ -531,7 +555,6 @@ export async function preprocessOcrColorAware(
   })
     .grayscale()
     .normalize()
-    .sharpen()
     .png()
     .toBuffer();
 }
@@ -642,6 +665,11 @@ export class LocalOcrEngine implements OcrEngine {
       preprocessedBuffer = null;
       throw new OcrEngineError('timeout');
     }
+    // Tesseract reports boxes in the coordinates of the (possibly enlarged)
+    // image it read, so geometry checks must use that image's size.
+    const ocrDimensions = await workingDimensions(preprocessedBuffer, dimensions);
+    // Kept for the name-line re-read; released as soon as OCR finishes.
+    let nameRescueSource: Buffer | null = profile === 'compiled-analysis' ? null : preprocessedBuffer;
 
     let localWorker: Awaited<ReturnType<typeof Tesseract.createWorker>> | undefined;
     let timedOut = false;
@@ -709,10 +737,10 @@ export class LocalOcrEngine implements OcrEngine {
       // Fast path: Pass 1 is sufficient if confident, sufficient length, and has no decorative noise lines
       const cand1Lines = cand1.lines ?? [];
       const hasNoiseLines = cand1Lines.some((l) =>
-        isDecorativeNoise(l, l.confidence, dimensions),
+        isDecorativeNoise(stripJunkWords(l), l.confidence, ocrDimensions),
       );
       const isPass1Sufficient = profile === 'compiled-analysis'
-        ? hasSufficientCompiledCandidate(cand1, dimensions)
+        ? hasSufficientCompiledCandidate(cand1, ocrDimensions)
         : cand1.confidence >= 85 && usableCharCount(cand1.text) >= 8 && !hasNoiseLines;
 
       if (isPass1Sufficient) {
@@ -823,7 +851,7 @@ export class LocalOcrEngine implements OcrEngine {
       preprocessedBuffer = null;
 
       const sufficient = profile === 'compiled-analysis'
-        ? candidates.filter((candidate) => hasSufficientCompiledCandidate(candidate, dimensions))
+        ? candidates.filter((candidate) => hasSufficientCompiledCandidate(candidate, ocrDimensions))
         : [];
       const winner = selectBestCandidate(sufficient.length > 0 ? sufficient : candidates);
       this.lastExecutedPassCount = candidates.length;
@@ -833,7 +861,24 @@ export class LocalOcrEngine implements OcrEngine {
         confidence,
         pass,
       }));
-      return checkedText(winner.text, 'tesseract.js', winner.lines, dimensions);
+      let winnerLines = winner.lines;
+      const rescueImage = nameRescueSource;
+      nameRescueSource = null;
+      if (rescueImage !== null && winnerLines !== undefined && winnerLines.length > 0) {
+        winnerLines = await rescueNameLine(
+          worker,
+          rescueImage,
+          winnerLines,
+          ocrDimensions,
+          deadline,
+          () => timedOut,
+        );
+        if (timedOut) {
+          await terminateOnAbort();
+          throw new OcrEngineError('timeout');
+        }
+      }
+      return checkedText(winner.text, 'tesseract.js', winnerLines, ocrDimensions);
     })();
 
     let timer: NodeJS.Timeout | undefined;
@@ -855,6 +900,7 @@ export class LocalOcrEngine implements OcrEngine {
     } finally {
       rawContents = null;
       preprocessedBuffer = null;
+      nameRescueSource = null;
       if (timer !== undefined) clearTimeout(timer);
       await terminateAfterPage();
     }
@@ -964,7 +1010,12 @@ export class LocalOcrEngine implements OcrEngine {
             pieces.push(item.str);
             pieces.push(item.hasEOL ? '\n' : ' ');
           }
-          pageText = normalizeText(pieces.join(' '));
+          // Private-use code points are glyphs the PDF never mapped to real
+          // characters (often hyphens or colons in exported designs); showing
+          // them as boxes is worse than leaving them out.
+          pageText = normalizeText(
+            collapseLetterSpacing(pieces.join(' ').replace(/[\uE000-\uF8FF]/g, '')),
+          );
           if (hasUsableDigitalText(pageText)) {
             result = { pageNumber, text: pageText, source: 'digital', status: 'ready' };
           } else {
@@ -1093,6 +1144,74 @@ export class LocalOcrEngine implements OcrEngine {
   }
 }
 
+async function workingDimensions(image: Buffer, fallback: ImageDimensions): Promise<ImageDimensions> {
+  const metadata = await sharp(image).metadata().catch(() => null);
+  if (metadata?.width && metadata.height) return { width: metadata.width, height: metadata.height };
+  return fallback;
+}
+
+/** Skip the name re-read when less than this much of the OCR budget is left. */
+export const NAME_RESCUE_MIN_REMAINING_MS = 6_000;
+
+interface LineRecognizer {
+  setParameters(params: Record<string, string>): Promise<unknown>;
+  recognize(image: Tesseract.ImageLike): Promise<{ data: { text: string; confidence: number } }>;
+}
+
+/**
+ * Re-reads the recipient-name line (under "presented to") on its own. Script
+ * and cursive names are misread on a full page ("Deacon Goddired") but are
+ * usually read correctly when the line is cropped and read as a single line
+ * at a few text sizes; the reading most of those attempts agree on wins.
+ * Plain image scaling and filtering only; no extra models.
+ */
+async function rescueNameLine(
+  worker: LineRecognizer,
+  image: Buffer,
+  lines: readonly OcrLineInfo[],
+  size: ImageDimensions,
+  deadline: number,
+  isTimedOut: () => boolean,
+): Promise<OcrLineInfo[]> {
+  const region = findNameLineRegion(lines, size.width, size.height);
+  if (region === null || deadline - Date.now() < NAME_RESCUE_MIN_REMAINING_MS) return [...lines];
+  const { bbox } = region;
+  const pad = Math.round((bbox.y1 - bbox.y0) * 0.25);
+  const left = Math.max(0, bbox.x0 - pad);
+  const top = Math.max(0, bbox.y0 - pad);
+  const crop = {
+    left,
+    top,
+    width: Math.min(size.width, bbox.x1 + pad) - left,
+    height: Math.min(size.height, bbox.y1 + pad) - top,
+  };
+  if (crop.width < 8 || crop.height < 8) return [...lines];
+
+  const readings: LineReading[] = [];
+  await worker.setParameters({ tessedit_pageseg_mode: String(Tesseract.PSM.SINGLE_LINE) });
+  try {
+    attempts: for (const height of NAME_RESCUE_HEIGHTS) {
+      for (const filter of NAME_RESCUE_FILTERS) {
+        if (isTimedOut() || deadline - Date.now() < 2_000) break attempts;
+        let pipeline = sharp(image).extract(crop).resize({ height, kernel: 'lanczos3' });
+        if (filter === 'blur') pipeline = pipeline.blur(1);
+        else if (filter === 'median') pipeline = pipeline.median(3);
+        const variant = await pipeline.png().toBuffer();
+        const result = await worker.recognize(variant as unknown as Tesseract.ImageLike);
+        readings.push({ text: result.data.text, confidence: result.data.confidence });
+        if ((chooseConsensusReading(readings)?.votes ?? 0) >= 3) break attempts;
+      }
+    }
+  } finally {
+    if (!isTimedOut()) {
+      await worker.setParameters({ tessedit_pageseg_mode: String(Tesseract.PSM.AUTO) }).catch(() => undefined);
+    }
+  }
+  const consensus = chooseConsensusReading(readings);
+  if (consensus === null) return [...lines];
+  return applyNameReading(lines, region, consensus) as OcrLineInfo[];
+}
+
 function hasSufficientCompiledCandidate(candidate: OcrCandidate, dimensions: ImageDimensions): boolean {
   // Keep the digital sufficiency threshold (40 letters/digits, six words).
   // 60% confidence is also the existing engine's boundary for a poor candidate.
@@ -1145,7 +1264,7 @@ function normalizeText(value: string): string {
     .replaceAll('\r\n', '\n')
     .replaceAll('\r', '\n')
     .split('\n')
-    .map((line) => line.replace(/[\t ]+/g, ' ').trimEnd())
+    .map((line) => line.replace(/[\t ]+/g, ' ').trim())
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
