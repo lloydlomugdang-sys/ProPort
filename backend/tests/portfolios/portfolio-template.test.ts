@@ -103,7 +103,8 @@ describe('one effective supported portfolio template', () => {
         const toc=output.find(p=>p.items.some(i=>i.str===s.label))!;
         const label=toc.items.find(i=>i.str===s.label)!;
         const target=toc.items.find(i=>/^\d+$/.test(i.str)&&i.transform[4]>500&&i.transform[5]===label.transform[5])!;
-        expect(Number(target.str)).toBe(first+1);
+        expect(Number(target.str)).toBe(first); // the section's header page, right before its evidence
+        expect(output[first-1]!.text).toContain(s.label.split(' ')[0]!);
         expect(word.replaceAll('&apos;', "'").split(`<w:t>${s.label}</w:t>`)).toHaveLength(2);
       }
       expect(reads).toEqual(t.sections.map(s=>s.key));
@@ -131,7 +132,8 @@ describe('one effective supported portfolio template', () => {
       for(const output of [text,word]) expect(output.split('My single saved section title')).toHaveLength(enabled&&creative?2:1);
       expect(reads).toEqual(enabled?['first','second','first','second']:[]);
       expect(pdf.filter(p=>p.text.includes('VISIBLE_SOURCE'))).toHaveLength(enabled?2:0);
-      expect(pdf).toHaveLength(1+Number(toc)+(enabled?2+Number(creative):0));
+      // Enabled: header page (typed Creative Title, or the section name) + two evidence pages.
+      expect(pdf).toHaveLength(1+Number(toc)+(enabled?3:0));
       expect([...parts.keys()].filter(k=>k.startsWith('word/media/'))).toHaveLength(enabled?3:1);
       if(!enabled) { expect(text).not.toContain('Certificates');expect(word).not.toContain('Certificates'); }
     }

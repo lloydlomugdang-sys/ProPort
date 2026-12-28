@@ -45,6 +45,7 @@ export const portfolioSchema = new Schema<Portfolio>(
       type: new Schema(
         {
           includeTableOfContents: { type: Boolean },
+          includeSectionHeaders: { type: Boolean },
           sections: {
             type: [new Schema(
               {

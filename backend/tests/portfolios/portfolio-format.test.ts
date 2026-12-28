@@ -19,9 +19,12 @@ async function inspect(bytes: Buffer) {
     const pages = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       const page = await pdf.getPage(n);
-      const items = (await page.getTextContent()).items.filter((item) => 'str' in item);
+      const all = (await page.getTextContent()).items.filter((item) => 'str' in item);
+      // Running head and footer live in the top/bottom margins; content is checked separately.
+      const items = all.filter((item) => item.transform[5] >= 66 && item.transform[5] <= page.view[3]! - 66);
+      const margin = all.filter((item) => !items.includes(item));
       const ops = await page.getOperatorList();
-      pages.push({ text: items.map((item) => item.str).join(' '), items, view: page.view,
+      pages.push({ text: items.map((item) => item.str).join(' '), items, margin: margin.map((item) => item.str).join(' '), view: page.view,
         images: ops.fnArray.filter(op => op === OPS.paintImageXObject).length });
     }
     return pages;
@@ -81,7 +84,9 @@ describe('official Phase B portfolio formatting', () => {
         if (op === OPS.paintImageXObject) images.push({ id: args[0], matrix: [...matrix], width: args[1], height: args[2] });
         if (op === OPS.setStrokeRGBColor) strokeColor = args[0];
         if (op === OPS.setLineWidth) strokeWidth = args[0];
-        if (op === OPS.constructPath && args[0] === OPS.stroke) {
+        if (op === OPS.constructPath && args[0] === OPS.stroke && strokeColor === '#d4a24c') {
+          expect(strokeWidth).toBe(1.5); // short gold rule under ACADEMIC PORTFOLIO
+        } else if (op === OPS.constructPath && args[0] === OPS.stroke) {
           expect(strokeColor).toBe('#000000');
           expect(strokeWidth).toBe(2);
           divider = Array.from(args[2] as Float32Array);
@@ -173,7 +178,7 @@ describe('official Phase B portfolio formatting', () => {
     expect(sections.find((s) => s.key === 'accomplishments')!.subsections.map((s) => s.key))
       .toEqual(['thesis-capstone', 'case-studies', 'projects', 'assessments']);
     const pages = await inspect(await generate(documents));
-    expect(pages[0]!.text).toContain('Standard Title');
+    expect(pages[0]!.text).not.toContain('Standard Title'); // the old placeholder subtitle is gone
     expect(pages[0]!.text).toContain('NEW ERA UNIVERSITY');
     expect(pages[0]!.text).not.toMatch(/verified via|College of Informatics|Architecture/);
     expect(pages[1]!.text).toContain('TABLE OF CONTENTS');
@@ -182,8 +187,14 @@ describe('official Phase B portfolio formatting', () => {
     expect(pages.find((p) => p.text.includes('My actual PO'))!.text).toContain('Student Reflection');
     for (const section of sections) {
       const target = tocTarget(pages, section.name);
-      expect(pages[target - 1]!.images).toBe(1);
+      // Every section opens on a header page with its name, then its own files
+      // (for Certificates, the uploaded Creative Title comes first).
+      expect(pages[target - 1]!.images).toBe(0);
+      expect(pages[target - 1]!.text).toContain(section.name.split(' ')[0]!);
+      expect(pages[target]!.images).toBe(1);
     }
+    expect(pages.filter(p => p.images === 0 && p.text.trim() && !p.margin.includes('Lomugdang') && !p.text.includes('TABLE OF CONTENTS') && !p.text.includes('NEW ERA')).length)
+      .toBeGreaterThanOrEqual(5);
     for (const folder of ['seminars', 'other-seminars', 'trainings', 'thesis-capstone', 'case-studies', 'projects', 'assessments']) {
       const target = tocTarget(pages, `Evidence ${folder}`);
       expect(pages[target - 1]!.images).toBe(1);
@@ -208,12 +219,15 @@ describe('official Phase B portfolio formatting', () => {
         expect(item.transform[4] + item.width).toBeLessThanOrEqual(540.01);
         expect(item.transform[5]).toBeGreaterThanOrEqual(72);
         expect(item.transform[5] + item.height).toBeLessThanOrEqual(720.01);
-        expect(item.height).toBeCloseTo(12);
+        // The title-page title is the one larger line (titlePageTitleSize).
+        expect(item.height, JSON.stringify(item.str)).toBeCloseTo(['ACADEMIC PORTFOLIO', 'ACADEMIC', 'PORTFOLIO'].includes(item.str) ? 21 : 12);
       }
     }
     const title = pages[0]!.items.filter((i) => i.str.trim());
-    title.splice(0, title.findIndex((item) => item.str === 'ACADEMIC PORTFOLIO'));
-    expect(title[0]!.transform[5] - title[1]!.transform[5]).toBe(24);
+    const titleY = title.find((item) => item.str.startsWith('ACADEMIC'))!.transform[5];
+    const firstLabelY = title.find((item) => item.str === 'Full Name')!.transform[5];
+    // No subtitle: a blank 24pt line sits between the title and the first label.
+    expect(titleY - firstLabelY).toBe(48);
     const fontNames = parsed.context.enumerateIndirectObjects().map(([, object]) => object.toString()).join(' ');
     expect(fontNames).toContain('/Courier');
     expect(fontNames).not.toContain('/Helvetica');
@@ -295,7 +309,7 @@ describe('official Phase B portfolio formatting', () => {
     const task = getDocument({ data: new Uint8Array(bytes), useSystemFonts: true });
     try {
       const pdf = await task.promise;
-      const page = await pdf.getPage(3);
+      const page = await pdf.getPage(4); // title, TOC, Certificates header, evidence
       const operators = await page.getOperatorList();
       const imageIndex = operators.fnArray.indexOf(OPS.paintImageXObject);
       expect(imageIndex).toBeGreaterThan(0);
@@ -310,7 +324,7 @@ describe('official Phase B portfolio formatting', () => {
       expect(width / height).toBeCloseTo(400 / 700);
       expect(x).toBeGreaterThanOrEqual(108);
       expect(x + width).toBeLessThanOrEqual(540);
-      expect(y).toBeGreaterThanOrEqual(108);
+      expect(y).toBeGreaterThanOrEqual(72); // the footer now sits in the bottom margin
       expect(y + height).toBeLessThanOrEqual(720);
     } finally { await task.destroy(); }
   });
@@ -327,10 +341,11 @@ describe('official Phase B portfolio formatting', () => {
       reflection: Array.from({ length: 60 }, (_, n) => `Reflection line ${n}`).join('\n'),
     })], info);
     const pages = await inspect(bytes);
-    expect(pages).toHaveLength(6);
-    expect(pages[2]!.text).toContain('VISIBLE SOURCE CONTENT');
+    expect(pages).toHaveLength(7);
+    expect(pages[2]!.text).toContain('Certificates');
+    expect(pages[3]!.text).toContain('VISIBLE SOURCE CONTENT');
     expect(pages.at(-1)!.text).toContain('Reflection line 59');
-    const sourceText = pages[2]!.items.find((i) => i.str.includes('VISIBLE SOURCE'))!;
+    const sourceText = pages[3]!.items.find((i) => i.str.includes('VISIBLE SOURCE'))!;
     expect(sourceText.transform[4]).toBeCloseTo(108 + 10 * 0.72);
     expect(sourceText.height).toBeCloseTo(12 * 0.72);
   });
@@ -370,11 +385,12 @@ describe('official Phase B portfolio formatting', () => {
       doc({ folderKey: 'creative-title', title: 'Learning through practice' }),
       doc({ title: 'Certificate evidence' }),
     ]));
-    expect(pages).toHaveLength(4);
+    expect(pages).toHaveLength(5);
     expect(pages[1]!.text).toContain('TABLE OF CONTENTS');
-    expect(tocTarget(pages, 'Learning through practice')).toBe(3);
-    expect(tocTarget(pages, 'Certificate evidence')).toBe(4);
-    expect(pages.slice(2).map(p => p.images)).toEqual([1, 1]);
+    expect(pages[2]!.text.trim()).toBe('Certificates'); // header page, then the saved cover
+    expect(tocTarget(pages, 'Learning through practice')).toBe(4);
+    expect(tocTarget(pages, 'Certificate evidence')).toBe(5);
+    expect(pages.slice(3).map(p => p.images)).toEqual([1, 1]);
     expect(pages.map((page) => page.text).join(' ')).not.toContain('No stored documents');
     await expect(generate([doc({ folderKey: 'creative-title' }), doc({ folderKey: 'creative-title' })]))
       .rejects.toMatchObject({ code: 'PORTFOLIO_CREATIVE_TITLE_AMBIGUOUS' });

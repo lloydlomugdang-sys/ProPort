@@ -17,6 +17,9 @@ export interface PortfolioTemplate {
   readonly version: number;
   readonly status: 'active' | 'inactive';
   readonly includeTableOfContents: boolean;
+  /** A heading page opens each section (CV, Certificates, ...) so every
+   * content type sits under its own header. Student-editable; on by default. */
+  readonly includeSectionHeaders: boolean;
   readonly sections: readonly PortfolioSectionRule[];
   /** Student-editable presentation, defaulted in code; the catalog stays structural. */
   readonly titlePage: TitlePageFormat;
@@ -70,11 +73,14 @@ const fieldLabels: Readonly<Record<TitlePageFieldKey, string>> = {
   semesterAndYear: 'Semester & Academic Year',
 };
 export const DEFAULT_TITLE_PAGE: TitlePageFormat = Object.freeze({
-  title: 'ACADEMIC PORTFOLIO', subtitle: 'Standard Title Page', institution: 'NEW ERA UNIVERSITY',
+  title: 'ACADEMIC PORTFOLIO', subtitle: '', institution: 'NEW ERA UNIVERSITY',
   showProgram: true, showSeal: true,
   fields: Object.freeze(TITLE_PAGE_FIELD_KEYS.map((key, index) =>
     Object.freeze({ key, label: fieldLabels[key], order: (index + 1) * 10, enabled: true }))),
 });
+/** The old built-in subtitle. It was a placeholder, not wording the school asked
+ * for, so a saved copy of it is treated as no subtitle (lloyd, Dec 2026). */
+export const LEGACY_DEFAULT_SUBTITLE = 'Standard Title Page';
 export const DEFAULT_TYPOGRAPHY: TypographyFormat = Object.freeze({ fontFamily: 'noto-sans', fontSize: 12, lineSpacing: 'default' });
 export const DEFAULT_COLLEGE_REPORT_FORMAT: CollegeReportFormat = Object.freeze({ sections: Object.freeze([]), questions: Object.freeze([]) });
 export type CreativeTitles = Readonly<Record<string, string>>;
@@ -119,7 +125,7 @@ export function resolvePortfolioTemplate(value: unknown): PortfolioTemplate {
       usedKeys.add(key); orders.add(order);
       return Object.freeze({ key, label: text(s.label), order, enabled: bool(s.enabled), required: bool(s.required), generateCreativeTitle: bool(s.generateCreativeTitle) });
     }).sort((a, b) => a.order - b.order);
-    return Object.freeze({ id, name: text(t.name), version, status: t.status, includeTableOfContents: bool(t.includeTableOfContents), sections: Object.freeze(sections),
+    return Object.freeze({ id, name: text(t.name), version, status: t.status, includeTableOfContents: bool(t.includeTableOfContents), includeSectionHeaders: true, sections: Object.freeze(sections),
       titlePage: DEFAULT_TITLE_PAGE, typography: DEFAULT_TYPOGRAPHY, collegeReport: DEFAULT_COLLEGE_REPORT_FORMAT });
   });
   const active = normalized.filter(t => t.status === 'active');
@@ -172,6 +178,7 @@ export type CollegeReportOverride = Partial<CollegeReportFormat>;
 
 export interface PortfolioTemplateOverride {
   readonly includeTableOfContents?: boolean;
+  readonly includeSectionHeaders?: boolean;
   readonly sections?: readonly PortfolioSectionOverride[];
   readonly titlePage?: TitlePageOverride;
   readonly typography?: TypographyOverride;
@@ -186,7 +193,7 @@ export function normalizeTemplateOverrides(value: unknown): PortfolioTemplateOve
   if (value === undefined || value === null) return null;
   if (typeof value !== 'object' || Array.isArray(value)) failTemplateValidation();
   const obj = value as Record<string, unknown>;
-  const allowedTopKeys = new Set(['includeTableOfContents', 'sections', 'titlePage', 'typography', 'collegeReport']);
+  const allowedTopKeys = new Set(['includeTableOfContents', 'includeSectionHeaders', 'sections', 'titlePage', 'typography', 'collegeReport']);
   if (Object.keys(obj).some(k => !allowedTopKeys.has(k))) failTemplateValidation('Unknown properties in template overrides.');
 
   let includeTableOfContents: boolean | undefined;
@@ -271,12 +278,14 @@ export function normalizeTemplateOverrides(value: unknown): PortfolioTemplateOve
     }
   }
 
+  const includeSectionHeaders = optionalBool(obj, 'includeSectionHeaders', 'includeSectionHeaders');
   const titlePage = obj.titlePage === undefined ? undefined : normalizeTitlePageOverride(obj.titlePage);
   const typography = obj.typography === undefined ? undefined : normalizeTypographyOverride(obj.typography);
   const collegeReport = obj.collegeReport === undefined ? undefined : normalizeCollegeReportOverride(obj.collegeReport);
 
   return Object.freeze({
     ...(includeTableOfContents !== undefined ? { includeTableOfContents } : {}),
+    ...(includeSectionHeaders !== undefined ? { includeSectionHeaders } : {}),
     ...(sections !== undefined ? { sections: Object.freeze(sections) } : {}),
     ...(titlePage !== undefined ? { titlePage } : {}),
     ...(typography !== undefined ? { typography } : {}),
@@ -413,7 +422,8 @@ function mergeTitlePage(base: TitlePageFormat, o?: TitlePageOverride): TitlePage
     return f ? Object.freeze({ key: rule.key, label: f.label ?? rule.label, order: f.order ?? rule.order, enabled: f.enabled ?? rule.enabled }) : rule;
   }).sort((a, b) => a.order - b.order);
   return Object.freeze({
-    title: o.title ?? base.title, subtitle: o.subtitle ?? base.subtitle, institution: o.institution ?? base.institution,
+    title: o.title ?? base.title,
+    subtitle: o.subtitle === LEGACY_DEFAULT_SUBTITLE ? '' : o.subtitle ?? base.subtitle, institution: o.institution ?? base.institution,
     showProgram: o.showProgram ?? base.showProgram, showSeal: o.showSeal ?? base.showSeal, fields: Object.freeze(fields),
   });
 }
@@ -443,6 +453,7 @@ export function resolveEffectiveTemplate(
     version: base.version,
     status: base.status,
     includeTableOfContents: overrides.includeTableOfContents ?? base.includeTableOfContents,
+    includeSectionHeaders: overrides.includeSectionHeaders ?? base.includeSectionHeaders,
     sections: Object.freeze(mergedSections),
     titlePage: mergeTitlePage(base.titlePage, overrides.titlePage),
     typography: Object.freeze({ ...base.typography, ...overrides.typography }),
@@ -458,6 +469,7 @@ export const templateOverrideSchema = {
   additionalProperties: false,
   properties: {
     includeTableOfContents: { type: 'boolean' },
+    includeSectionHeaders: { type: 'boolean' },
     sections: {
       type: 'array',
       items: {

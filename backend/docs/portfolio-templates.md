@@ -83,6 +83,13 @@ evidence, form-PDF and ownership validation still applies.
   when none is saved. Old single-page Creative Title uploads still serve as the
   cover when there is no saved text. Multiple legacy covers, a multipage cover,
   or both a saved title and legacy cover fail actionably rather than discard any.
+- Section header pages (`includeSectionHeaders`, student-editable, on by
+  default since Dec 2026): every section opens on its own page with the section
+  name in large type, so each content type (CV, Certificates, ...) sits under
+  its own header. A typed Creative Title becomes that page's heading with the
+  section name under it. An uploaded Creative Title file comes right after the
+  header page (lloyd wanted every section labelled). Turning headers off restores the
+  old layout, where only a typed Creative Title gets a page.
 - `generateCreativeTitle:false` deliberately excludes both the optional text
   cover and legacy creative-title artifact from this export only.
 - PDF TOC numbers are measured from the actual filtered page plan; DOCX uses
@@ -112,13 +119,29 @@ scripting, AI interpretation of future dean instructions, student activation,
 per-college active scopes and historical template pinning. Such changes need
 separate approval and implementation; SO3 covers the supported structure only.
 
+## PDF page design (Dec 2026)
+
+- Title page: the title is larger (up to 1.75x body size, always within its line
+  slot) in navy with a short gold rule; detail labels are muted grey and values bold.
+- Running head in the top margin on content pages (section, and folder where the
+  TOC lists folders, left; student name right) and a footer in the bottom margin
+  (title-page title left, `Page N` right), 9pt grey with hairline rules. No page
+  number on the title page and no running head on section header or Creative
+  Title cover pages. Content keeps the full 1in/1.5in printable area.
+- TOC rows have dot leaders to the page number.
+- Landscape images get a landscape page, like landscape PDF pages.
+- College Report answer-scale headings are 2pt smaller (minimum 9pt) so the
+  answer columns fit their longest word and the question column is wider.
+
 ## Student-editable title page, font and College Report (per portfolio)
 
 When a dean or adviser prescribes a different format, students change it in the
 app (Summary → Customize Format). It is saved per portfolio in
 `templateOverrides`, next to `sections` and `includeTableOfContents`:
 
-- `titlePage`: `title`, `subtitle` (empty removes the line), `institution`,
+- `includeSectionHeaders`: boolean, see above.
+- `titlePage`: `title`, `subtitle` (empty removes the line; empty by default, and
+  a saved copy of the old `Standard Title Page` placeholder counts as empty), `institution`,
   `showProgram`, `showSeal`, and `fields` (`key` from `fullName`,
   `yearAndSection`, `schedule`, `instructorName`, `course`, `courseCode`,
   `semesterAndYear`; optional `label`, `order`, `enabled`).
