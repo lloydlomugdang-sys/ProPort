@@ -13,6 +13,31 @@ const files: Readonly<Record<FontFamily, { readonly file: string; readonly dirs:
   tinos: { file: 'Tinos', dirs: ['../../../assets/fonts/', '../../../../assets/fonts/'] },
 };
 
+/** Display faces (OFL) for the chapter pages and the school name. They are
+ * part of the layout, not one of the student's body-font choices. */
+export const DISPLAY_FONT_NAMES = {
+  'poppins-regular': 'Poppins', 'poppins-bold': 'Poppins', 'pinyon-script': 'Pinyon Script',
+} as const;
+export type DisplayFont = keyof typeof DISPLAY_FONT_NAMES;
+const displayFiles: Readonly<Record<DisplayFont, string>> = {
+  'poppins-regular': 'Poppins-Regular.ttf', 'poppins-bold': 'Poppins-Bold.ttf', 'pinyon-script': 'PinyonScript-Regular.ttf',
+};
+export const displayFontBytes = (font: DisplayFont): Promise<Buffer> => backendAsset(`fonts/${displayFiles[font]}`);
+/** Full Letter page: soft gradient with a white card. Original artwork. */
+export const chapterCoverJpeg = (): Promise<Buffer> => backendAsset('images/chapter-cover.jpg');
+
+const backendAssets = new Map<string, Promise<Buffer>>();
+function backendAsset(path: string): Promise<Buffer> {
+  let pending = backendAssets.get(path);
+  if (!pending) {
+    pending = readFile(new URL(`../../../assets/${path}`, import.meta.url))
+      .catch(() => readFile(new URL(`../../../../assets/${path}`, import.meta.url)));
+    backendAssets.set(path, pending);
+    void pending.catch(() => backendAssets.delete(path));
+  }
+  return pending;
+}
+
 // Only immutable licensed assets are cached; no owner/evidence data crosses requests.
 const fonts = new Map<string, Promise<Buffer>>();
 export function portfolioFontBytes(bold: boolean, family: FontFamily = 'noto-sans'): Promise<Buffer> {

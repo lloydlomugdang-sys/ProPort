@@ -7,7 +7,7 @@ import {
   LEGACY_DEFAULT_SUBTITLE, normalizeTemplateOverrides, resolveEffectiveTemplate,
   type PortfolioTemplateOverride,
 } from '../../src/modules/portfolios/portfolio-template.js';
-import { titlePageContent } from '../../src/modules/portfolios/portfolio-title-page.js';
+import { titlePageRows } from '../../src/modules/portfolios/portfolio-title-page.js';
 import { portfolioDocument as doc, portfolioMemoryStorage, PORTFOLIO_TEST_INFO as info } from '../helpers/portfolio-fixtures.js';
 import { docxParts } from '../helpers/docx-parts.js';
 
@@ -19,9 +19,12 @@ async function pdfPages(bytes: Buffer) {
       const page = await pdf.getPage(i), ops = await page.getOperatorList();
       const items = (await page.getTextContent()).items.filter(x => 'str' in x);
       const content = items.filter(x => x.transform[5] >= 66 && x.transform[5] <= 726);
-      pages.push({ text: content.map(x => x.str).join(' ').replace(/\s+/g, ' ').trim(),
+      const text = content.map(x => x.str).join(' ').replace(/\s+/g, ' ').trim();
+      // Chapter and folder pages have background artwork, which is not evidence.
+      const chapter = /^(CHAPTER \d+ |Chapter \d+: )/.test(text);
+      pages.push({ text, chapter,
         margin: items.filter(x => !content.includes(x)).map(x => x.str).join(' ').replace(/\s+/g, ' ').trim(),
-        images: ops.fnArray.filter(x => x === OPS.paintImageXObject).length });
+        images: chapter ? 0 : ops.fnArray.filter(x => x === OPS.paintImageXObject).length });
     }
     return pages;
   } finally { await task.destroy(); }
@@ -34,26 +37,26 @@ const mixed = () => [
   doc({ categoryKey: 'certificates', folderKey: 'trainings', title: 'Training Cert', objectKey: 'img' }),
 ];
 
-describe('a header page per content type', () => {
-  it('opens every section on its own header page, followed only by that section\'s files (PDF and DOCX)', async () => {
+describe('a chapter page per content type', () => {
+  it('opens every section and named folder on its own page, followed only by its files (PDF and DOCX)', async () => {
     const image = await png();
     const documents = mixed();
     const pages = await pdfPages(await new PortfolioGeneratorService(undefined, portfolioMemoryStorage(new Map([['img', image]])))
       .generateFromDocuments(documents, info));
-    // Title, TOC, CV header, CV, Certificates header, two certificates.
-    expect(pages.map(p => p.images)).toEqual([2, 0, 0, 1, 0, 1, 1]);
-    expect(pages[2]!.text).toBe('Curriculum Vitae');
-    expect(pages[4]!.text).toBe('Certificates');
-    // Header pages carry only the footer; evidence pages also get a running head.
-    expect(pages[2]!.margin).toBe('ACADEMIC PORTFOLIO Page 3');
-    expect(pages[3]!.margin).toBe(`Curriculum Vitae ${info.fullName} ACADEMIC PORTFOLIO Page 4`);
-    expect(pages[5]!.margin).toBe(`Certificates · Seminars (Onsite) ${info.fullName} ACADEMIC PORTFOLIO Page 6`);
-    expect(pages[0]!.margin).toBe(''); // no page number on the title page
+    expect(pages.map(p => p.images)).toEqual([2, 0, 0, 1, 0, 0, 1, 0, 1]);
+    expect(pages.filter(p => p.chapter).map(p => p.text)).toEqual([
+      'CHAPTER 1 Curriculum Vitae', 'CHAPTER 2 Certificates',
+      'Chapter 2: Certificates Seminars Attended', 'Chapter 2: Certificates Trainings',
+    ]);
+    expect(pages[6]!.text).toBe('A. Seminars Topic: Seminar Cert');
+    expect(pages[8]!.text).toBe('B. Trainings Training Cert');
+    // Only content pages are numbered; nothing repeats at the top of a page.
+    expect(pages.map(p => p.margin)).toEqual(['', '', '', '4', '', '', '7', '', '9']);
 
     const word = docxParts(await generatePortfolioDocx(documents, info, null, '', async () => image))
       .get('word/document.xml')!.toString();
-    const headers = [...word.matchAll(/<w:pStyle w:val="SectionHeader"\/><\/w:pPr><w:r><w:t[^>]*>([^<]*)</g)].map(m => m[1]);
-    expect(headers).toEqual(['Curriculum Vitae', 'Certificates']);
+    const headers = [...word.matchAll(/<w:pStyle w:val="(?:Chapter|Folder)Title"\/>.*?<w:t[^>]*>([^<]*)</g)].map(m => m[1]);
+    expect(headers).toEqual(['Curriculum Vitae', 'Certificates', 'Seminars Attended', 'Trainings']);
     const at = (text: string) => word.indexOf(text);
     expect(at('Curriculum Vitae</w:t></w:r></w:p>')).toBeLessThan(at('My CV, image 1'));
     expect(at('My CV, image 1')).toBeLessThan(at('>Certificates</w:t></w:r></w:p>'));
@@ -65,33 +68,34 @@ describe('a header page per content type', () => {
     const titled = { ...info, creativeTitles: { certificates: 'Section Creative Title Test' } };
     const pages = await pdfPages(await new PortfolioGeneratorService(undefined, portfolioMemoryStorage(new Map([['img', image]])))
       .generateFromDocuments(mixed(), titled));
-    expect(pages[4]!.text).toBe('Section Creative Title Test Certificates');
+    expect(pages[4]!.text).toBe('CHAPTER 2 Section Creative Title Test Certificates');
     const word = docxParts(await generatePortfolioDocx(mixed(), titled, null, '', async () => image)).get('word/document.xml')!.toString();
-    expect(word).toMatch(/SectionHeader"\/><\/w:pPr><w:r><w:t[^>]*>Section Creative Title Test</);
-    expect(word).toMatch(/SectionLabel"\/><\/w:pPr><w:r><w:t[^>]*>Certificates</);
+    expect(word).toMatch(/ChapterTitle"\/>.{0,300}?>Section Creative Title Test</);
+    expect(word).toMatch(/ChapterLabel"\/>.{0,100}?>Certificates</);
   });
 
-  it('still opens with the header page when the section has an uploaded Creative Title file, then shows that file', async () => {
+  it('still opens with the chapter page when the section has an uploaded Creative Title file, then shows that file', async () => {
     const image = await png();
     const documents = [doc({ folderKey: 'creative-title', title: 'My cover', objectKey: 'img' }), doc({ objectKey: 'img' })];
     const pages = await pdfPages(await new PortfolioGeneratorService(undefined, portfolioMemoryStorage(new Map([['img', image]])))
       .generateFromDocuments(documents, info));
-    // Title, TOC, Certificates header, uploaded cover, evidence.
-    expect(pages.map(p => p.images)).toEqual([2, 0, 0, 1, 1]);
-    expect(pages[2]!.text).toBe('Certificates');
+    // Title, TOC, chapter page, uploaded cover, folder page, evidence.
+    expect(pages.map(p => p.images)).toEqual([2, 0, 0, 1, 0, 1]);
+    expect(pages[2]!.text).toBe('CHAPTER 1 Certificates');
     const word = docxParts(await generatePortfolioDocx(documents, info, null, '', async () => image)).get('word/document.xml')!.toString();
-    expect(word.indexOf('SectionHeader"/>')).toBeGreaterThan(-1);
-    expect(word.indexOf('SectionHeader"/>')).toBeLessThan(word.indexOf('My cover, image 1'));
+    expect(word.indexOf('ChapterTitle"/>')).toBeGreaterThan(-1);
+    expect(word.indexOf('ChapterTitle"/>')).toBeLessThan(word.indexOf('My cover, image 1'));
   });
 
-  it('lets the student turn section headers off, which restores the old layout', async () => {
+  it('lets the student turn the chapter pages off', async () => {
     const image = await png();
     const off = { ...info, templateOverrides: normalizeTemplateOverrides({ includeSectionHeaders: false }) };
     const pages = await pdfPages(await new PortfolioGeneratorService(undefined, portfolioMemoryStorage(new Map([['img', image]])))
       .generateFromDocuments(mixed(), off));
     expect(pages.map(p => p.images)).toEqual([2, 0, 1, 1, 1]);
     const word = docxParts(await generatePortfolioDocx(mixed(), off, null, '', async () => image)).get('word/document.xml')!.toString();
-    expect(word).not.toContain('SectionHeader"/>');
+    expect(word).not.toMatch(/<w:pStyle w:val="(Chapter|Folder)Title"/);
+    expect(word).toContain('A. Seminars');
   });
 
   it('validates the includeSectionHeaders override', () => {
@@ -105,7 +109,9 @@ describe('title page subtitle', () => {
   it('has no subtitle by default and drops a saved copy of the old "Standard Title Page" placeholder', () => {
     expect(resolveEffectiveTemplate().titlePage.subtitle).toBe('');
     const saved: PortfolioTemplateOverride = { titlePage: { subtitle: LEGACY_DEFAULT_SUBTITLE, title: 'ACADEMIC PORTFOLIO' } };
-    expect(titlePageContent(info, resolveEffectiveTemplate(undefined, saved).titlePage).subtitle).toBe('');
+    const rows = titlePageRows(info, resolveEffectiveTemplate(undefined, saved).titlePage).map(row => row.text);
+    expect(rows).not.toContain(LEGACY_DEFAULT_SUBTITLE);
+    expect(rows[rows.indexOf('ACADEMIC PORTFOLIO') + 1]).toBe('by');
     const custom: PortfolioTemplateOverride = { titlePage: { subtitle: 'Bachelor of Science in IT' } };
     expect(resolveEffectiveTemplate(undefined, custom).titlePage.subtitle).toBe('Bachelor of Science in IT');
   });

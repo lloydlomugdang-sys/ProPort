@@ -251,10 +251,8 @@ describe('PortfolioGeneratorService', () => {
     // 1: Title page
     // 2: Table of Contents
     // 3: Scholastic Record Section Divider
-    // 4: Attachment page 1
-    // 5: Attachment page 2
-    // 6: Reflection
-    expect(loaded.getPageCount()).toBe(6);
+    // 4: Both pictures, then the reflection right under them
+    expect(loaded.getPageCount()).toBe(4);
   });
 
   it('handles college report as an uploaded category in canonical order', async () => {
@@ -282,9 +280,8 @@ describe('PortfolioGeneratorService', () => {
     // 1: Title page
     // 2: TOC
     // 3: College Report Section Divider
-    // 4: Artifact page
-    // 5: Reflection
-    expect(loaded.getPageCount()).toBe(5);
+    // 4: The picture with its reflection
+    expect(loaded.getPageCount()).toBe(4);
   });
 
   it('rejects portfolio exceeding total source byte limit', async () => {
@@ -453,15 +450,14 @@ describe('PortfolioGeneratorService', () => {
       const pdfBytes = await generator.generateFromDocuments([multiPageDoc], testInfo);
       const loaded = await PDFDocument.load(pdfBytes);
 
-      // Title + TOC + section header + Page 1 + Page 2 + reflection = 6 pages
-      expect(loaded.getPageCount()).toBe(6);
+      // Title + TOC + chapter page + both small pictures with the reflection
+      expect(loaded.getPageCount()).toBe(4);
 
       // Inspect actual embedded image filters/order, not generated captions.
-      const imageFilters = loaded.getPages().slice(3, 5).map(page => {
-        const objects = page.node.Resources()?.lookup(PDFName.of('XObject'), PDFDict);
-        return objects?.entries().map(([, ref]) => loaded.context.lookup(ref)).map(o =>
-          o instanceof PDFRawStream ? o.dict.get(PDFName.of('Filter'))?.toString() : '').join(' ');
-      });
+      const objects = loaded.getPage(3).node.Resources()?.lookup(PDFName.of('XObject'), PDFDict);
+      const imageFilters = objects!.entries().map(([, ref]) => loaded.context.lookup(ref)).map(o =>
+        o instanceof PDFRawStream ? o.dict.get(PDFName.of('Filter'))?.toString() : '');
+      expect(imageFilters).toHaveLength(2);
       expect(imageFilters[0]).toContain('FlateDecode');
       expect(imageFilters[1]).toContain('DCTDecode');
     });

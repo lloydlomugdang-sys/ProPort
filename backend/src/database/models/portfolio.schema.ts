@@ -44,6 +44,7 @@ export const portfolioSchema = new Schema<Portfolio>(
     templateOverrides: {
       type: new Schema(
         {
+          designVersion: { type: Number },
           includeTableOfContents: { type: Boolean },
           includeSectionHeaders: { type: Boolean },
           sections: {

@@ -8,6 +8,7 @@ import { normalizeAssessmentList, type AssessmentList } from './assessment-list.
 import {
   normalizeCreativeTitles,
   normalizeTemplateOverrides,
+  upgradeTemplateOverrides,
   type CreativeTitles,
   type PortfolioTemplateOverride,
 } from './portfolio-template.js';
@@ -122,7 +123,7 @@ function publicPortfolio(portfolio: PortfolioRecord): PublicPortfolio {
     courseCode: portfolio.courseCode,
     semesterAndYear: portfolio.semesterAndYear,
     ...(portfolio.creativeTitles === undefined ? {} : { creativeTitles: portfolio.creativeTitles }),
-    ...(portfolio.templateOverrides === undefined ? {} : { templateOverrides: portfolio.templateOverrides }),
+    ...(portfolio.templateOverrides === undefined ? {} : { templateOverrides: portfolio.templateOverrides && upgradeTemplateOverrides(portfolio.templateOverrides) }),
     ...(portfolio.assessmentList?.length ? { assessmentList: portfolio.assessmentList } : {}),
     createdAt: portfolio.createdAt.toISOString(),
     updatedAt: portfolio.updatedAt.toISOString(),

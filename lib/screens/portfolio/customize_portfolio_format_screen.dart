@@ -394,6 +394,7 @@ class _CustomizePortfolioFormatScreenState
       }
 
       final overrides = PortfolioTemplateOverride(
+        designVersion: _baseTemplate?.designVersion,
         includeTableOfContents: _includeTableOfContents,
         includeSectionHeaders: _includeSectionHeaders,
         sections: sectionOverrides,
@@ -764,9 +765,9 @@ class _CustomizePortfolioFormatScreenState
 
   Widget _buildSectionHeadersCard() => _buildToggleRow(
     key: const Key('section-headers-toggle'),
-    title: 'Section Header Pages',
+    title: 'Chapter Pages',
     description:
-        'Start each section (CV, Certificates, ...) on its own header page.',
+        'Open each section (CV, Certificates, ...) and its folders with a cover page.',
     value: _includeSectionHeaders,
     onChanged: (val) => _includeSectionHeaders = val,
   );
@@ -1144,7 +1145,14 @@ class _CustomizePortfolioFormatScreenState
             color: AppColors.primary,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 2),
+        Text(
+          'The page shows your details without labels. Change a label to print it above that detail.',
+          style: AppTextStyles.labelSmall.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 14),
         for (var i = 0; i < _fields.length; i++) _buildFieldRow(i),
       ],
     );

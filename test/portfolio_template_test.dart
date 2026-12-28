@@ -305,7 +305,7 @@ void main() {
     },
   );
 
-  test('section header pages default on and can be turned off', () {
+  test('chapter pages default on and can be turned off', () {
     final base = PortfolioTemplate.fromJson(portfolioTemplateJson());
     expect(base.includeSectionHeaders, isTrue);
     const off = PortfolioTemplateOverride(includeSectionHeaders: false);
@@ -391,7 +391,7 @@ void main() {
       await tester.tap(tocSwitch);
       await tester.pumpAndSettle();
 
-      // Turn off section header pages
+      // Turn off chapter pages
       final headersSwitch = find.byKey(const Key('section-headers-toggle'));
       expect(headersSwitch, findsOneWidget);
       await tester.ensureVisible(headersSwitch);

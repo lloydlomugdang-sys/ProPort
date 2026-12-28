@@ -393,7 +393,7 @@ const _expectedText = [
   'First Semester 2026-2027',
   'Creative Title',
   'Curriculum Vitae',
-  "Unofficial TOR - Bachelor's Degree with Reflection",
+  'Scholastic Record',
   'Certificates',
   'Accomplishments',
   'Other Achievements',

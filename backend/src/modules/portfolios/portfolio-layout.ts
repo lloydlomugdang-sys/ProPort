@@ -7,7 +7,7 @@ import { DEFAULT_TYPOGRAPHY, type TypographyFormat } from './portfolio-template.
 export const PORTFOLIO_LAYOUT = {
   width: 612, height: 792,
   left: 108, top: 72, right: 72, bottom: 72,
-  bodySize: 12, lineHeight: 24,
+  bodySize: 12, lineHeight: 18,
 } as const;
 
 export interface PortfolioFaces {
@@ -20,13 +20,13 @@ export interface PortfolioFonts extends PortfolioFaces {
   readonly lineHeight: number;
 }
 
-/** PDF line height per spacing choice. `default` is the established double spacing. */
+/** PDF line height per spacing choice. `default` is 1.5, the same as Word. */
 export function portfolioLineHeight(typography: TypographyFormat = DEFAULT_TYPOGRAPHY): number {
-  const factor = { default: 2, single: 1.2, 'one-half': 1.5, double: 2 }[typography.lineSpacing];
+  const factor = { default: 1.5, single: 1.2, 'one-half': 1.5, double: 2 }[typography.lineSpacing];
   return Math.round(typography.fontSize * factor * 10) / 10;
 }
 export function textLinesPerPage(lineHeight: number = PORTFOLIO_LAYOUT.lineHeight): number {
-  // Reserve one line for a footer, inside (not below) the margins.
+  // One line stays free so a page never ends flush with the bottom margin.
   return Math.floor((PORTFOLIO_LAYOUT.height - PORTFOLIO_LAYOUT.top - PORTFOLIO_LAYOUT.bottom) / lineHeight) - 1;
 }
 
@@ -53,14 +53,9 @@ export interface TextLine {
   readonly text: string;
   readonly bold: boolean;
   readonly indent: number;
-  readonly questionnaire?: 'section' | 'response';
   /** List bullet drawn at `markerIndent`, left of the (hanging) text. */
   readonly marker?: string;
   readonly markerIndent?: number;
-  /** Title-page styling: big navy title, muted labels, bold values. */
-  readonly role?: 'title' | 'subtitle' | 'label' | 'value';
-  /** Font size when it differs from the body size (the title-page title). */
-  readonly size?: number;
 }
 
 export const CONTENT_WIDTH = PORTFOLIO_LAYOUT.width - PORTFOLIO_LAYOUT.left - PORTFOLIO_LAYOUT.right;
@@ -126,25 +121,4 @@ export function wrapPortfolioText(text: string, font: PDFFont, width = CONTENT_W
       'The configured portfolio font cannot render some text. An approved font with matching character support is required.');
   }
   return lines;
-}
-
-/** Center within the printable rectangle, preserving the original aspect ratio. */
-export function fitPortfolioArtifact(
-  sourceWidth: number,
-  sourceHeight: number,
-  pageWidth: number,
-  pageHeight: number,
-  headerHeight = 0,
-  footerHeight = 0,
-) {
-  const width = pageWidth - PORTFOLIO_LAYOUT.left - PORTFOLIO_LAYOUT.right;
-  const height = pageHeight - PORTFOLIO_LAYOUT.top - PORTFOLIO_LAYOUT.bottom - headerHeight - footerHeight;
-  const scale = Math.min(width / sourceWidth, height / sourceHeight, 1);
-  return {
-    x: PORTFOLIO_LAYOUT.left + (width - sourceWidth * scale) / 2,
-    y: PORTFOLIO_LAYOUT.bottom + footerHeight + (height - sourceHeight * scale) / 2,
-    width: sourceWidth * scale,
-    height: sourceHeight * scale,
-    scale,
-  };
 }

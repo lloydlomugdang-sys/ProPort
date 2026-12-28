@@ -386,7 +386,7 @@ void main() {
     expect(counts, {
       'Creative Title': 1,
       'Curriculum Vitae': 1,
-      "Unofficial TOR - Bachelor's Degree with Reflection": 1,
+      'Scholastic Record': 1,
       'Certificates': 2,
       'Accomplishments': 1,
       'Other Achievements': 1,

@@ -60,7 +60,7 @@ different backend version.
    original evidence page order and saved College Report responses. Inspect the
    same files in a PDF reader and Microsoft Word. This physical QA is pending.
 
-The shipped version 1 reproduces the existing category order and labels, enables
+The shipped version 1 keeps the category order, enables
 all sections and TOC, and retains applicable Creative Titles. `required` defaults
 to false: no authoritative new mandatory-answer/section policy is invented.
 Required flags are exposed to validation/planning and clients as advisory
@@ -83,17 +83,19 @@ evidence, form-PDF and ownership validation still applies.
   when none is saved. Old single-page Creative Title uploads still serve as the
   cover when there is no saved text. Multiple legacy covers, a multipage cover,
   or both a saved title and legacy cover fail actionably rather than discard any.
-- Section header pages (`includeSectionHeaders`, student-editable, on by
-  default since Dec 2026): every section opens on its own page with the section
-  name in large type, so each content type (CV, Certificates, ...) sits under
-  its own header. A typed Creative Title becomes that page's heading with the
-  section name under it. An uploaded Creative Title file comes right after the
-  header page (lloyd wanted every section labelled). Turning headers off restores the
-  old layout, where only a typed Creative Title gets a page.
+- Chapter pages (`includeSectionHeaders`, student-editable, on by default):
+  every section opens on a "CHAPTER N" page with its name in large type, so each
+  content type (CV, Certificates, ...) is clearly labelled. A typed Creative
+  Title becomes that page's heading with the section name under it. An uploaded
+  Creative Title file comes right after it and fills its page. Folders in
+  Certificates and Accomplishments (and in any section with several folders)
+  also open on their own page. Turning chapter pages off keeps the lettered
+  folder headings, and only a typed Creative Title gets a page.
 - `generateCreativeTitle:false` deliberately excludes both the optional text
   cover and legacy creative-title artifact from this export only.
-- PDF TOC numbers are measured from the actual filtered page plan; DOCX uses
-  editable section hyperlinks/bookmarks, not invented Word page numbers. TOC can
+- PDF TOC numbers are measured from the actual filtered page plan. DOCX entries
+  link to bookmarks and end in Word page-number fields, which stay blank until
+  Word updates them (Ctrl+A, then F9), so a number is never invented. TOC can
   be omitted cleanly. Empty sections add no generic metadata/cover pages.
 
 Legacy portfolios without `creativeTitles` or a template association use the
@@ -119,19 +121,32 @@ scripting, AI interpretation of future dean instructions, student activation,
 per-college active scopes and historical template pinning. Such changes need
 separate approval and implementation; SO3 covers the supported structure only.
 
-## PDF page design (Dec 2026)
+## Page design (version 2, Dec 28 2026)
 
-- Title page: the title is larger (up to 1.75x body size, always within its line
-  slot) in navy with a short gold rule; detail labels are muted grey and values bold.
-- Running head in the top margin on content pages (section, and folder where the
-  TOC lists folders, left; student name right) and a footer in the bottom margin
-  (title-page title left, `Page N` right), 9pt grey with hairline rules. No page
-  number on the title page and no running head on section header or Creative
-  Title cover pages. Content keeps the full 1in/1.5in printable area.
-- TOC rows have dot leaders to the page number.
-- Landscape images get a landscape page, like landscape PDF pages.
-- College Report answer-scale headings are 2pt smaller (minimum 9pt) so the
-  answer columns fit their longest word and the question column is wider.
+PDF and DOCX follow the layout of a senior's approved portfolio. The chapter
+artwork is our own; nothing from that portfolio is stored in the repository.
+
+- Title page: a seal at each margin with the school name in script (Pinyon
+  Script, only when it is typed in mixed case) and the program between them; the
+  course block; the title; "by" the student; and "Presented to" the instructor.
+  Built-in labels are not printed; a label the student rewords is. Long details
+  first use up the open space, then a second page (DOCX asks to shorten them).
+- Contents: "Chapter N: name", then folders, then files, with dot leaders.
+- Chapter and folder pages: `chapter-cover.jpg` with Poppins headings that shrink
+  to fit, never splitting a word.
+- Pictures, and one-page PDFs in Certificates and Other Achievements, sit under
+  their heading with the description and reflection below them. Prose is
+  justified; lines typed with a dash or bullet become bullets. All other PDFs
+  keep their pages whole, one per sheet, above a 40pt strip for the page number.
+- Projects in Accomplishments open with a title page.
+- Body text is Arimo 12 at 1.5 lines. PDF page numbers sit at the bottom right,
+  except on the title, contents, chapter and cover pages. No running heads.
+- College Report: italic prompts, 9pt tables with thin black rules, `/` marks.
+
+`designVersion` tells which built-in defaults a saved format was made with. The
+app saves a full copy of the defaults it showed, so a copy without the number is
+compared with the first design's defaults, and those values follow the current
+design (`upgradeTemplateOverrides`). Anything the student changed is kept.
 
 ## Student-editable title page, font and College Report (per portfolio)
 
@@ -139,6 +154,7 @@ When a dean or adviser prescribes a different format, students change it in the
 app (Summary → Customize Format). It is saved per portfolio in
 `templateOverrides`, next to `sections` and `includeTableOfContents`:
 
+- `designVersion`: optional integer, see above.
 - `includeSectionHeaders`: boolean, see above.
 - `titlePage`: `title`, `subtitle` (empty removes the line; empty by default, and
   a saved copy of the old `Standard Title Page` placeholder counts as empty), `institution`,
@@ -148,7 +164,7 @@ app (Summary → Customize Format). It is saved per portfolio in
 - `typography`: `fontFamily` (`noto-sans`, `arimo`, `tinos`), `fontSize`
   (`11`, `12`), `lineSpacing` (`default`, `single`, `one-half`, `double`).
   Arimo and Tinos are OFL fonts in `backend/assets/fonts/`, metric-compatible
-  with Arial and Times New Roman. `default` keeps PDF double and DOCX 1.5.
+  with Arial and Times New Roman. `default` is 1.5 lines in both formats.
 - `collegeReport`: `sections` (`id`, optional `enabled`, `prompt`) and
   `questions` (`key`, optional `enabled`, `text`). These change the export only;
   the questionnaire students answer and their saved answers are unchanged. A
@@ -156,5 +172,4 @@ app (Summary → Customize Format). It is saved per portfolio in
 
 `GET /portfolios/template` returns the defaults as `titlePage`, `typography` and
 `collegeReport`. Every value is validated as plain text or a fixed choice; no
-HTML, CSS or arbitrary fonts are accepted. Unset values keep the defaults, which
-reproduce the previous output.
+HTML, CSS or arbitrary fonts are accepted. Unset values keep the defaults.
