@@ -12,6 +12,7 @@ import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/grad_app_bar.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/unsaved_changes_guard.dart';
+import 'models/assessment_list.dart';
 import 'models/portfolio_models.dart';
 import 'models/portfolio_schedule.dart';
 import 'models/academic_term.dart';
@@ -64,6 +65,10 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
   final _edited = <String>{};
   Map<String, String> _creativeTitles = const {};
 
+  /// The latest portfolio's list, so a new portfolio starts with it. Saved
+  /// portfolios keep their own: updates here never send the list.
+  List<AssessmentYear> _assessmentList = const [];
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -96,6 +101,7 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
   }
 
   void _prefill(PortfolioInfo info) {
+    _assessmentList = info.assessmentList;
     _creativeTitles = info.creativeTitles;
     final values = info.normalizedMap;
     final controllers = {
@@ -315,7 +321,9 @@ class _PortfolioInfoScreenState extends State<PortfolioInfoScreen>
 
       final created = _createdPortfolio;
       final saved = created == null
-          ? await service.createPortfolio(info)
+          ? await service.createPortfolio(
+              info.copyWith(assessmentList: _assessmentList),
+            )
           : await service.updatePortfolio(created.id, info);
       _createdPortfolio = saved;
       _edited.clear();

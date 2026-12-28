@@ -15,10 +15,11 @@ import { PORTFOLIO_FONT_NAMES, portfolioFontBytes } from './portfolio-font-asset
 import { loadPortfolioFallbackFonts, wrapPortfolioText } from './portfolio-layout.js';
 import { measureExport, type ExportObserver } from './export-metrics.js';
 import { flattenExportForm } from './flatten-export-form.js';
+import { assessmentListDocx } from './assessment-list.js';
 import { officialNeuSealPng, titlePageContent } from './portfolio-title-page.js';
 import {
   MAX_PORTFOLIO_DOCUMENTS, MAX_PORTFOLIO_TOTAL_PAGES, MAX_PORTFOLIO_TOTAL_SOURCE_BYTES,
-  creativeTitlePagesMessage, planPortfolioSections, type PortfolioExportInfo,
+  creativeTitlePagesMessage, opensWithAssessmentList, planPortfolioSections, type PortfolioExportInfo,
 } from './portfolio-generator.service.js';
 
 const tooLarge = () => new AppError(413, 'PORTFOLIO_TOO_LARGE',
@@ -38,7 +39,7 @@ export async function generatePortfolioDocx(
 ): Promise<Buffer> {
   const effectiveTemplate = template ?? resolveEffectiveTemplate(EFFECTIVE_PORTFOLIO_TEMPLATE, info.templateOverrides);
   if (documents.length > MAX_PORTFOLIO_DOCUMENTS) throw tooLarge();
-  const sections = planPortfolioSections(documents, effectiveTemplate, info.creativeTitles, report !== null);
+  const sections = planPortfolioSections(documents, effectiveTemplate, info.creativeTitles, report !== null, Boolean(info.assessmentList?.length));
   const declaredSize = sections.flatMap((s) => s.subsections.flatMap((sub) => sub.items.flatMap((item) => item.attachments)))
     .reduce((sum, a) => sum + a.sizeBytes, 0);
   if (declaredSize > MAX_PORTFOLIO_TOTAL_SOURCE_BYTES) throw tooLarge();
@@ -133,6 +134,7 @@ export async function generatePortfolioDocx(
     };
     if (section.creativeTitle) { nextPage(); body.push(p(section.creativeTitle, 'Title', center)); }
     for (const sub of section.subsections) {
+      if (opensWithAssessmentList(section, sub, info)) { nextPage(); body.push(assessmentListDocx(info.assessmentList!)); }
       for (const item of sub.items) {
         const doc = item.document;
         for (const [index, a] of item.attachments.entries()) {

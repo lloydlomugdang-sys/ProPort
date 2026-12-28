@@ -93,6 +93,13 @@ String? displayTextError(String value, String label) {
   return null;
 }
 
+/// A course or assessment in the Assessment List, such as "Quiz on SCAMPER".
+/// Blank lines are handled by the screen. The server rejects < and >.
+String? listedTextError(String value, String label) {
+  if (RegExp('[<>]').hasMatch(value)) return '$label cannot use < or >.';
+  return displayTextError(value, label);
+}
+
 /// A document title on Add a File, such as "Cybersecurity Seminar 2026".
 String? documentTitleError(String value) {
   final text = value.trim();

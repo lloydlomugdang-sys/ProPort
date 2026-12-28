@@ -1,6 +1,8 @@
+import { assessmentListSchema } from './assessment-list.js';
 import { creativeTitlesSchema, templateOverrideSchema } from './portfolio-template.js';
 
 const portfolioProperties = {
+  assessmentList: assessmentListSchema,
   creativeTitles: creativeTitlesSchema,
   templateOverrides: {
     anyOf: [templateOverrideSchema, { type: 'null' }],

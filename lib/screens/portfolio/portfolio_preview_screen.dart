@@ -652,6 +652,7 @@ class _PreviewSheet extends StatelessWidget {
           if (documents.any(
                 (document) => PortfolioTemplate.keyFor(document) == group.key,
               ) ||
+              _listsAssessments(group.key) ||
               (group.generateCreativeTitle &&
                   (portfolioInfo.creativeTitles[group.key]?.isNotEmpty ??
                       false))) ...[
@@ -670,12 +671,70 @@ class _PreviewSheet extends StatelessWidget {
                   style: AppTextStyles.h4,
                 ),
               ),
+            // Same order as the export: the list opens the Assessments files.
             for (final document in documents.where(
-              (document) => PortfolioTemplate.keyFor(document) == group.key,
+              (document) =>
+                  PortfolioTemplate.keyFor(document) == group.key &&
+                  !(_listsAssessments(group.key) &&
+                      document.folderKey == 'assessments'),
             ))
               _buildDocumentDetails(context, document, service.categories),
+            if (_listsAssessments(group.key)) ...[
+              _buildAssessmentList(),
+              for (final document in documents.where(
+                (document) =>
+                    PortfolioTemplate.keyFor(document) == group.key &&
+                    document.folderKey == 'assessments',
+              ))
+                _buildDocumentDetails(context, document, service.categories),
+            ],
           ],
       ],
+    );
+  }
+
+  bool _listsAssessments(String sectionKey) =>
+      sectionKey == 'accomplishments' &&
+      portfolioInfo.assessmentList.isNotEmpty;
+
+  Widget _buildAssessmentList() {
+    Widget row(String marker, String text, double indent) => Padding(
+      padding: EdgeInsets.only(left: indent, bottom: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 14,
+            child: Text(marker, style: AppTextStyles.bodySmall),
+          ),
+          Expanded(child: Text(text, style: AppTextStyles.bodySmall)),
+        ],
+      ),
+    );
+    return Padding(
+      key: const Key('preview-assessment-list'),
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('List of Assessments', style: AppTextStyles.labelLarge),
+          for (final year in portfolioInfo.assessmentList) ...[
+            const SizedBox(height: 10),
+            Text(
+              year.heading,
+              style: AppTextStyles.labelLarge.copyWith(
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            for (final course in year.courses) ...[
+              row('-', course.name, 8),
+              for (final assessment in course.assessments)
+                row('•', assessment, 28),
+            ],
+          ],
+        ],
+      ),
     );
   }
 

@@ -15,6 +15,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/grad_app_bar.dart';
 import '../../widgets/primary_button.dart';
 import 'models/portfolio_models.dart';
+import 'assessment_list_screen.dart';
 import 'portfolio_info_screen.dart';
 import 'portfolio_preview_screen.dart';
 import '../../widgets/app_toast.dart';
@@ -129,6 +130,14 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
     if (saved == true && mounted) {
       _showMessage('Portfolio updated successfully.');
     }
+  }
+
+  Future<void> _editAssessments(PortfolioRecord portfolio) async {
+    final saved = await Navigator.push<PortfolioRecord>(
+      context,
+      AppRoute.fade(AssessmentListScreen(portfolio: portfolio)),
+    );
+    if (saved != null && mounted) _showMessage('Assessment list saved.');
   }
 
   Future<void> _delete(PortfolioRecord portfolio) async {
@@ -285,6 +294,7 @@ class _PortfolioListScreenState extends State<PortfolioListScreen> {
             isDeleting: _deletingId == portfolios[index].id,
             onView: () => _view(portfolios[index]),
             onEdit: () => _edit(portfolios[index]),
+            onAssessments: () => _editAssessments(portfolios[index]),
             onDelete: () => _delete(portfolios[index]),
           ),
         ),
@@ -300,6 +310,7 @@ class _PortfolioCard extends StatelessWidget {
     required this.isDeleting,
     required this.onView,
     required this.onEdit,
+    required this.onAssessments,
     required this.onDelete,
   });
 
@@ -308,6 +319,7 @@ class _PortfolioCard extends StatelessWidget {
   final bool isDeleting;
   final VoidCallback onView;
   final VoidCallback onEdit;
+  final VoidCallback onAssessments;
   final VoidCallback onDelete;
 
   @override
@@ -383,6 +395,7 @@ class _PortfolioCard extends StatelessWidget {
                     : Icon(Icons.more_vert_rounded, color: AppColors.textMuted),
                 onSelected: (value) {
                   if (value == 'edit') onEdit();
+                  if (value == 'assessments') onAssessments();
                   if (value == 'delete') onDelete();
                 },
                 itemBuilder: (_) => [
@@ -392,6 +405,14 @@ class _PortfolioCard extends StatelessWidget {
                     child: const _MenuRow(
                       icon: Icons.edit_outlined,
                       label: 'Edit details',
+                    ),
+                  ),
+                  PopupMenuItem(
+                    key: Key('assessments-${portfolio.id}'),
+                    value: 'assessments',
+                    child: const _MenuRow(
+                      icon: Icons.checklist_rounded,
+                      label: 'Assessment list',
                     ),
                   ),
                   PopupMenuItem(
