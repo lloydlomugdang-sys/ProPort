@@ -4,6 +4,7 @@ import type { PortfolioRecord } from '../../database/repositories/portfolio.repo
 import { createRepositories } from '../../database/repositories/index.js';
 import type { DatabaseConnection } from '../../infrastructure/database/database-connection.js';
 import type { ObjectStorage } from '../../infrastructure/storage/object-storage.js';
+import { normalizeAssessmentList, type AssessmentList } from './assessment-list.js';
 import {
   normalizeCreativeTitles,
   normalizeTemplateOverrides,
@@ -25,6 +26,7 @@ export interface PortfolioInput {
   readonly semesterAndYear: string;
   readonly creativeTitles?: CreativeTitles;
   readonly templateOverrides?: PortfolioTemplateOverride | null;
+  readonly assessmentList?: AssessmentList;
 }
 
 export type PortfolioPatch = Readonly<Partial<PortfolioInput>>;
@@ -87,6 +89,7 @@ export function normalizePortfolioInput(input: PortfolioInput): PortfolioInput {
     semesterAndYear: normalizeField('semesterAndYear', input.semesterAndYear),
     ...(input.creativeTitles === undefined ? {} : { creativeTitles: normalizeCreativeTitles(input.creativeTitles) }),
     ...(input.templateOverrides === undefined ? {} : { templateOverrides: normalizeTemplateOverrides(input.templateOverrides) }),
+    ...(input.assessmentList === undefined ? {} : { assessmentList: normalizeAssessmentList(input.assessmentList) }),
   };
 }
 
@@ -94,10 +97,12 @@ function normalizePatch(input: PortfolioPatch): PortfolioPatch {
   const normalized: Partial<Record<keyof typeof FIELD_LIMITS, string>> & {
     creativeTitles?: CreativeTitles;
     templateOverrides?: PortfolioTemplateOverride | null;
+    assessmentList?: AssessmentList;
   } = {};
   for (const [key, value] of Object.entries(input)) {
     if (key === 'creativeTitles') normalized.creativeTitles = normalizeCreativeTitles(value);
     else if (key === 'templateOverrides') normalized.templateOverrides = normalizeTemplateOverrides(value);
+    else if (key === 'assessmentList') normalized.assessmentList = normalizeAssessmentList(value);
     else if (Object.hasOwn(FIELD_LIMITS, key) && typeof value === 'string') {
       normalized[key as keyof typeof FIELD_LIMITS] = normalizeField(key as keyof typeof FIELD_LIMITS, value);
     }
@@ -118,6 +123,7 @@ function publicPortfolio(portfolio: PortfolioRecord): PublicPortfolio {
     semesterAndYear: portfolio.semesterAndYear,
     ...(portfolio.creativeTitles === undefined ? {} : { creativeTitles: portfolio.creativeTitles }),
     ...(portfolio.templateOverrides === undefined ? {} : { templateOverrides: portfolio.templateOverrides }),
+    ...(portfolio.assessmentList?.length ? { assessmentList: portfolio.assessmentList } : {}),
     createdAt: portfolio.createdAt.toISOString(),
     updatedAt: portfolio.updatedAt.toISOString(),
   };

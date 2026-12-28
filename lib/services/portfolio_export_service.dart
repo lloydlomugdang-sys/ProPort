@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../screens/portfolio/models/assessment_list.dart';
 import '../screens/portfolio/models/portfolio_models.dart';
 import '../screens/portfolio/models/portfolio_document_order.dart';
 import 'api_client.dart';
@@ -33,6 +34,7 @@ class PortfolioExportContent {
     this.creativeTitles = const {},
     this.templateOverrides,
     this.creativeTitleHint,
+    this.assessmentList = const [],
   });
 
   final Map<String, String> titleFields;
@@ -43,6 +45,9 @@ class PortfolioExportContent {
   /// The student's Customize Format choices. The export request must carry
   /// them, or the server falls back to the default format.
   final PortfolioTemplateOverride? templateOverrides;
+
+  /// The student's typed assessments per year level and course.
+  final List<AssessmentYear> assessmentList;
 
   /// Names the Creative Title file to check when the server finds one with
   /// more than one page. Page counts of uploaded PDFs are only known there.
@@ -127,6 +132,7 @@ class PortfolioExportContent {
       totalDocuments: service.summary.totalCount,
       creativeTitles: info.creativeTitles,
       templateOverrides: info.templateOverrides,
+      assessmentList: info.assessmentList,
       creativeTitleHint: _multiPageCreativeTitleHint(creativeTitleFiles),
     );
   }
@@ -269,6 +275,7 @@ class DevicePortfolioExporter implements PortfolioExporter {
       semesterAndYear: content.titleFields['Semester & Academic Year'] ?? '',
       creativeTitles: content.creativeTitles,
       templateOverrides: content.templateOverrides,
+      assessmentList: content.assessmentList,
     );
     if (titleInfo.validationErrors.isNotEmpty) {
       throw PortfolioExportException(

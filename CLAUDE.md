@@ -17,6 +17,10 @@ Flutter side: models are in `lib/services/portfolio_template.dart`. The screens 
 
 Not wanted for now: sharing or importing templates between students, a server-side default template, and editable margins.
 
+## Assessment list
+
+Students type their assessments by year level (1 to 4), then course, on **Assessment List** (Portfolio Summary, or the card menu in My Portfolios). It is stored per portfolio in `assessmentList`, validated in `backend/src/modules/portfolios/assessment-list.ts`, and printed as "List of Assessments" at the start of Accomplishments > Assessments in both PDF and DOCX, even when that folder has no files. It is hidden when Accomplishments is turned off. A new portfolio starts with the latest portfolio's list; editing title-page details never sends the list. The screen is `lib/screens/portfolio/assessment_list_screen.dart`; tests are `test/assessment_list_test.dart` and `backend/tests/portfolios/portfolio-assessment-list.test.ts`.
+
 ## Conventions
 
 - New or changed screens must use `AppTheme` (`lib/constants/app_theme.dart`) and the `AppColors` tokens (`lib/constants/app_colors.dart`). Don't hard-code colors or text styles.

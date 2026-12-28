@@ -1,3 +1,4 @@
+import 'assessment_list.dart';
 import 'portfolio_schedule.dart';
 import '../../../services/document_models.dart';
 import '../../../services/form_validation.dart';
@@ -15,6 +16,7 @@ class PortfolioInfo {
     this.semesterAndYear = '',
     this.creativeTitles = const {},
     this.templateOverrides,
+    this.assessmentList = const [],
   });
 
   final String fullName;
@@ -26,6 +28,9 @@ class PortfolioInfo {
   final String semesterAndYear;
   final Map<String, String> creativeTitles;
   final PortfolioTemplateOverride? templateOverrides;
+
+  /// Typed assessments per year level and course, printed in the export.
+  final List<AssessmentYear> assessmentList;
 
   static const fieldLabels = {
     'fullName': 'Full Name',
@@ -83,6 +88,8 @@ class PortfolioInfo {
       },
     if (templateOverrides != null)
       'templateOverrides': templateOverrides!.toJson(),
+    if (assessmentList.isNotEmpty)
+      'assessmentList': [for (final year in assessmentList) year.toJson()],
   };
 
   String get formattedSchedule => PortfolioSchedule.displayValue(schedule);
@@ -116,6 +123,7 @@ class PortfolioInfo {
         json['creativeTitles'] as Map? ?? const {},
       ),
       templateOverrides: templateOverrides,
+      assessmentList: AssessmentYear.listFromJson(json['assessmentList']),
     );
   }
 
@@ -130,6 +138,8 @@ class PortfolioInfo {
     if (creativeTitles.isNotEmpty) 'creativeTitles': creativeTitles,
     if (templateOverrides != null)
       'templateOverrides': templateOverrides!.toJson(),
+    if (assessmentList.isNotEmpty)
+      'assessmentList': [for (final year in assessmentList) year.toJson()],
   };
 
   PortfolioInfo copyWith({
@@ -142,6 +152,7 @@ class PortfolioInfo {
     String? semesterAndYear,
     Map<String, String>? creativeTitles,
     PortfolioTemplateOverride? templateOverrides,
+    List<AssessmentYear>? assessmentList,
     bool clearTemplateOverrides = false,
   }) => PortfolioInfo(
     fullName: fullName ?? this.fullName,
@@ -155,6 +166,7 @@ class PortfolioInfo {
     templateOverrides: clearTemplateOverrides
         ? null
         : (templateOverrides ?? this.templateOverrides),
+    assessmentList: assessmentList ?? this.assessmentList,
   );
 }
 

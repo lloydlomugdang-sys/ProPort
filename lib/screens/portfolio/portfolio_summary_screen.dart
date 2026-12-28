@@ -7,9 +7,12 @@ import '../../constants/category_icons.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_theme.dart';
 import '../../services/portfolio_template.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primary_button.dart';
+import 'assessment_list_screen.dart';
+import 'models/assessment_list.dart';
 import 'models/portfolio_models.dart';
 import 'portfolio_export_screen.dart';
 import 'widgets/section_counter_row.dart';
@@ -93,6 +96,20 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
     if (mounted && saved != null) setState(() => _portfolio = saved);
   }
 
+  Future<void> _openAssessmentList() async {
+    final saved = await Navigator.push<PortfolioRecord>(
+      context,
+      AppRoute.fade(AssessmentListScreen(portfolio: _portfolio)),
+    );
+    if (!mounted || saved == null) return;
+    setState(() => _portfolio = saved);
+    AppToast.show(
+      context,
+      'Assessment list saved.',
+      kind: AppToastKind.success,
+    );
+  }
+
   Future<void> _openCreativeTitles(PortfolioTemplate template) async {
     final saved = await showAppDialog<PortfolioRecord>(
       context: context,
@@ -159,6 +176,16 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
                             const SizedBox(height: 14),
                             _buildSectionsCard(summary),
                             const SizedBox(height: 14),
+                            // Printed inside Accomplishments, so it is only
+                            // offered while that section is in the format.
+                            if (template.section('accomplishments')?.enabled ==
+                                true) ...[
+                              _AssessmentListTile(
+                                list: _portfolio.info.assessmentList,
+                                onTap: _openAssessmentList,
+                              ),
+                              const SizedBox(height: 10),
+                            ],
                             IntrinsicHeight(
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -303,6 +330,75 @@ class _PortfolioSummaryScreenState extends State<PortfolioSummaryScreen>
       ),
     );
   }
+}
+
+/// Opens the Assessment List and shows how much of it is filled in.
+class _AssessmentListTile extends StatelessWidget {
+  const _AssessmentListTile({required this.list, required this.onTap});
+
+  final List<AssessmentYear> list;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => PressableScale(
+    child: Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        key: const Key('assessment-list-button'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Ink(
+          padding: const EdgeInsets.all(14),
+          decoration: AppTheme.card(radius: 16),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  Icons.checklist_rounded,
+                  size: 20,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Assessment List',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                        height: 1.3,
+                      ),
+                    ),
+                    Text(
+                      list.isEmpty
+                          ? 'List your assessments by year level and course'
+                          : list.totalsLabel,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Tile for the format tools under the section list.

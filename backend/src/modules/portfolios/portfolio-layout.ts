@@ -54,6 +54,9 @@ export interface TextLine {
   readonly bold: boolean;
   readonly indent: number;
   readonly questionnaire?: 'section' | 'response';
+  /** List bullet drawn at `markerIndent`, left of the (hanging) text. */
+  readonly marker?: string;
+  readonly markerIndent?: number;
 }
 
 export const CONTENT_WIDTH = PORTFOLIO_LAYOUT.width - PORTFOLIO_LAYOUT.left - PORTFOLIO_LAYOUT.right;

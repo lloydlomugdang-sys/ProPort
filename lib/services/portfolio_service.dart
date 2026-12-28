@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../screens/portfolio/models/assessment_list.dart';
 import '../screens/portfolio/models/portfolio_models.dart';
 import 'api_client.dart';
 import 'auth_service.dart';
@@ -98,6 +99,20 @@ class PortfolioService extends ChangeNotifier {
     final response = await _authService.authenticatedPatchJson(
       '$_portfoliosPath/$portfolioId',
       body: {'creativeTitles': titles},
+    );
+    return _upsert(_parsePortfolio(_dataOf(response)['portfolio']));
+  }
+
+  /// Replaces the saved list; an empty one clears it.
+  Future<PortfolioRecord> saveAssessmentList(
+    String portfolioId,
+    List<AssessmentYear> list,
+  ) async {
+    final response = await _authService.authenticatedPatchJson(
+      '$_portfoliosPath/$portfolioId',
+      body: {
+        'assessmentList': [for (final year in list) year.toJson()],
+      },
     );
     return _upsert(_parsePortfolio(_dataOf(response)['portfolio']));
   }
