@@ -1,4 +1,5 @@
 import { Schema, type Types } from 'mongoose';
+import type { AssessmentList } from '../../modules/portfolios/assessment-list.js';
 import type { PortfolioTemplateOverride } from '../../modules/portfolios/portfolio-template.js';
 
 export interface Portfolio {
@@ -12,6 +13,8 @@ export interface Portfolio {
   semesterAndYear: string;
   creativeTitles?: Record<string, string>;
   templateOverrides?: PortfolioTemplateOverride | null;
+  /** Typed assessments per year level and course; validated in the portfolio service. */
+  assessmentList?: AssessmentList;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -118,6 +121,22 @@ export const portfolioSchema = new Schema<Portfolio>(
         },
         { _id: false },
       ),
+      default: undefined,
+    },
+    assessmentList: {
+      type: [new Schema(
+        {
+          yearLevel: { type: Number, required: true, min: 1, max: 4 },
+          courses: {
+            type: [new Schema(
+              { name: { type: String, required: true, maxlength: 200 }, assessments: { type: [String], required: true } },
+              { _id: false },
+            )],
+            required: true,
+          },
+        },
+        { _id: false },
+      )],
       default: undefined,
     },
     semesterAndYear: {

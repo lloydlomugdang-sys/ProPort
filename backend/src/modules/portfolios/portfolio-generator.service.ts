@@ -22,6 +22,7 @@ import {
 } from './portfolio-template.js';
 import { measureExport, type ExportObserver } from './export-metrics.js';
 import { flattenExportForm } from './flatten-export-form.js';
+import { assessmentListPages, type AssessmentList } from './assessment-list.js';
 import { drawStandardTitlePage, planStandardTitlePages, type StandardTitlePagePlan } from './portfolio-title-page.js';
 import {
   CONTENT_WIDTH, PORTFOLIO_LAYOUT as L, fitPortfolioArtifact,
@@ -53,6 +54,7 @@ export interface PortfolioExportInfo {
   readonly semesterAndYear?: string;
   readonly creativeTitles?: CreativeTitles;
   readonly templateOverrides?: PortfolioTemplateOverride | null;
+  readonly assessmentList?: AssessmentList;
 }
 
 type Attachment = Pick<DocumentRecord, 'objectKey' | 'fileKind' | 'sizeBytes'>;
@@ -91,9 +93,16 @@ function tooLarge(detail: string): AppError {
     `Your portfolio is too large to generate in one export. ${detail}`);
 }
 
+const ASSESSMENT_LIST_FOLDER = { categoryKey: 'accomplishments', folderKey: 'assessments' } as const;
+/** Whether the typed assessment list is printed at the start of this folder. */
+export function opensWithAssessmentList(section: { readonly key: string }, sub: { readonly key: string }, info: PortfolioExportInfo): boolean {
+  return Boolean(info.assessmentList?.length) &&
+    section.key === ASSESSMENT_LIST_FOLDER.categoryKey && sub.key === ASSESSMENT_LIST_FOLDER.folderKey;
+}
+
 /** Uses the existing taxonomy; legacy folders stay under their known category. */
 export function planPortfolioSections(documents: readonly DocumentRecord[], template: PortfolioTemplate = EFFECTIVE_PORTFOLIO_TEMPLATE,
-  creativeTitles: CreativeTitles = {}, hasReport = false): Section[] {
+  creativeTitles: CreativeTitles = {}, hasReport = false, hasAssessmentList = false): Section[] {
   const titles = normalizeCreativeTitles(creativeTitles);
   const sections: Section[] = template.sections.filter(s => s.enabled).map(rule => ({
     key: rule.key, name: rule.label, rule,
@@ -128,6 +137,11 @@ export function planPortfolioSections(documents: readonly DocumentRecord[], temp
         ? [...document.attachments].sort((a, b) => a.order - b.order)
         : [document],
     });
+  }
+  // The typed list opens the Assessments folder, even when no file is in it.
+  const accomplishments = hasAssessmentList ? sections.find(s => s.key === ASSESSMENT_LIST_FOLDER.categoryKey) : undefined;
+  if (accomplishments && !accomplishments.subsections.some(s => s.key === ASSESSMENT_LIST_FOLDER.folderKey)) {
+    accomplishments.subsections.push({ key: ASSESSMENT_LIST_FOLDER.folderKey, name: 'Assessments', items: [] });
   }
   for (const section of sections) {
     const creative = section.subsections.find(s => s.key === 'creative-title');
@@ -191,7 +205,7 @@ export class PortfolioGeneratorService {
       throw tooLarge(`At most ${MAX_PORTFOLIO_DOCUMENTS} documents can be exported at once.`);
     }
     const effectiveTemplate = template ?? resolveEffectiveTemplate(this.template, info.templateOverrides);
-    const sections = planPortfolioSections(documents, effectiveTemplate, info.creativeTitles, collegeReport !== null);
+    const sections = planPortfolioSections(documents, effectiveTemplate, info.creativeTitles, collegeReport !== null, Boolean(info.assessmentList?.length));
     const sourceBytes = sections.flatMap((s) => s.subsections.flatMap((sub) =>
       sub.items.flatMap((item) => item.attachments))).reduce((sum, att) => sum + att.sizeBytes, 0);
     if (sourceBytes > MAX_PORTFOLIO_TOTAL_SOURCE_BYTES) {
@@ -251,6 +265,9 @@ export class PortfolioGeneratorService {
           (section.key === 'certificates' || section.key === 'accomplishments' || section.subsections.length > 1);
         if (namedFolder) entries.push({ title: sub.name, pageIndex: pages.length, level: 1 });
         runningHead = sub.key === 'creative-title' ? null : namedFolder ? `${section.name}  ·  ${sub.name}` : section.name;
+        if (opensWithAssessmentList(section, sub, info)) {
+          for (const list of assessmentListPages(info.assessmentList!, fonts)) addPage({ kind: 'text', lines: list });
+        }
         for (const item of sub.items) {
           const doc = item.document;
           if (doc.title !== section.name && doc.title !== sub.name) entries.push({ title: doc.title, pageIndex: pages.length, level: 2 });
@@ -370,6 +387,8 @@ export class PortfolioGeneratorService {
           y: page.getHeight() - L.top - (index + 1) * fonts.lineHeight + 4,
           width: CONTENT_WIDTH, height: fonts.lineHeight,
           color: line.questionnaire === 'section' ? rgb(0.9, 0.93, 0.95) : rgb(0.96, 0.96, 0.96) });
+        if (line.marker) page.drawText(line.marker, { x: L.left + (line.markerIndent ?? 0),
+          y: page.getHeight() - L.top - fonts.size - index * fonts.lineHeight, size: fonts.size, font: fonts.regular });
         page.drawText(line.text, {
         x: centered ? L.left + (CONTENT_WIDTH - (line.bold ? fonts.bold : fonts.regular).widthOfTextAtSize(line.text, fonts.size)) / 2 : L.left + line.indent,
         y: page.getHeight() - L.top - fonts.size - index * fonts.lineHeight,

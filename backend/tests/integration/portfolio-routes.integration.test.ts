@@ -627,6 +627,30 @@ describe.sequential('authenticated portfolio API with disposable MongoDB', () =>
     expect((await app!.inject({method:'GET',url,headers:bearer(firstUser.accessToken)})).json().data.portfolio.creativeTitles ?? {}).toEqual({});
   });
 
+  it('persists the typed assessment list, exports it, clears it, and rejects invalid or foreign edits', async () => {
+    const assessmentList = [{ yearLevel: 2, courses: [{ name: 'Human Computer Interaction', assessments: ['Case Study'] }] }];
+    const headers = bearer(firstUser.accessToken);
+    const create = await app!.inject({ method: 'POST', url: '/api/v1/portfolios', headers, payload: portfolioInput });
+    expect(create.json().data.portfolio).not.toHaveProperty('assessmentList');
+    const url = `/api/v1/portfolios/${create.json().data.portfolio.id}`;
+    const saved = await app!.inject({ method: 'PATCH', url, headers, payload: { assessmentList } });
+    expect(saved.statusCode).toBe(200);
+    expect((await app!.inject({ method: 'GET', url, headers })).json().data.portfolio.assessmentList).toEqual(assessmentList);
+    const listed = (await app!.inject({ method: 'GET', url: '/api/v1/portfolios', headers })).json().data.portfolios;
+    expect(listed.find((p: { id: string }) => url.endsWith(p.id)).assessmentList).toEqual(assessmentList);
+    // Editing the title page leaves the list alone.
+    expect((await app!.inject({ method: 'PATCH', url, headers, payload: { course: 'Capstone' } })).json().data.portfolio.assessmentList).toEqual(assessmentList);
+    const pdf = await app!.inject({ method: 'GET', url: `${url}/export/pdf`, headers });
+    expect(pdf.statusCode).toBe(200);
+    expect(await extractAllPdfText(pdf.rawPayload)).toContain('Second Year Assessment');
+    const word = await app!.inject({ method: 'POST', url: '/api/v1/portfolios/export/docx', headers, payload: { ...portfolioInput, assessmentList } });
+    expect(docxParts(word.rawPayload).get('word/document.xml')!.toString()).toContain('Second Year Assessment');
+    expectError(await app!.inject({ method: 'PATCH', url, headers: bearer(secondUser.accessToken), payload: { assessmentList } }), 404, 'PORTFOLIO_NOT_FOUND');
+    expectError(await app!.inject({ method: 'PATCH', url, headers, payload: { assessmentList: [{ yearLevel: 5, courses: [] }] } }), 400, 'VALIDATION_ERROR');
+    const cleared = await app!.inject({ method: 'PATCH', url, headers, payload: { assessmentList: [] } });
+    expect(cleared.json().data.portfolio).not.toHaveProperty('assessmentList');
+  });
+
   it('persists, validates, and resets owner template overrides per portfolio, reflected in GET and export', async () => {
     const create = await app!.inject({
       method: 'POST',

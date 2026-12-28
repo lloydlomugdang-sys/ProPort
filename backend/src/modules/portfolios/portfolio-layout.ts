@@ -54,6 +54,9 @@ export interface TextLine {
   readonly bold: boolean;
   readonly indent: number;
   readonly questionnaire?: 'section' | 'response';
+  /** List bullet drawn at `markerIndent`, left of the (hanging) text. */
+  readonly marker?: string;
+  readonly markerIndent?: number;
   /** Title-page styling: big navy title, muted labels, bold values. */
   readonly role?: 'title' | 'subtitle' | 'label' | 'value';
   /** Font size when it differs from the body size (the title-page title). */
