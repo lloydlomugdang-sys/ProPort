@@ -42,8 +42,16 @@ const MAX_IMAGE_INPUT_PIXELS = 120_000_000;
 const tooLarge = () => new AppError(413, 'PORTFOLIO_TOO_LARGE',
   'This editable portfolio is too large. Reduce the number or size of the source files and retry.');
 /** Names the file so the student knows which one to replace. */
-const corrupt = (title: string) => new AppError(422, 'PORTFOLIO_ARTIFACT_CORRUPT',
-  `"${title}" could not be included in DOCX. Open the original file to check it, then upload a readable image or PDF copy. No evidence was omitted.`);
+const corrupt = (title: string, cause: unknown) => new AppError(422, 'PORTFOLIO_ARTIFACT_CORRUPT',
+  `"${title}" could not be included in DOCX. Open the original file to check it, then upload a readable image or PDF copy. No evidence was omitted.`,
+  undefined, undefined, { cause });
+/** The app stops waiting after 90 seconds. Stopping first lets it show why. */
+const EXPORT_TIME_LIMIT_MS = 80_000;
+/** 422, because the app retries and rewords 5xx answers. */
+const tookTooLong = (title: string) => new AppError(422, 'PORTFOLIO_EXPORT_TIMEOUT',
+  `The server ran out of time while adding "${title}" to the DOCX. This does not mean the file is damaged. Try again, or export as PDF, which is faster.`);
+/** JPEG keeps a scanned page about a tenth of its PNG size, and is faster. */
+const PDF_PAGE_JPEG_QUALITY = 92;
 
 /** Uses the same owner-scoped snapshot and ordering as PDF. Word text remains
  * editable; original evidence is embedded as images, not misrepresented as
@@ -55,6 +63,7 @@ export async function generatePortfolioDocx(
   observe?: ExportObserver,
   template?: PortfolioTemplate,
 ): Promise<Buffer> {
+  const deadline = Date.now() + EXPORT_TIME_LIMIT_MS;
   const effectiveTemplate = template ?? resolveEffectiveTemplate(EFFECTIVE_PORTFOLIO_TEMPLATE, info.templateOverrides);
   if (documents.length > MAX_PORTFOLIO_DOCUMENTS) throw tooLarge();
   const sections = planPortfolioSections(documents, effectiveTemplate, info.creativeTitles, report !== null, Boolean(info.assessmentList?.length));
@@ -123,11 +132,11 @@ export async function generatePortfolioDocx(
   /** `inline` pictures sit among the text; the rest fill a page of their own,
    * and a cover fills it to the edges. Sizes are in points. */
   type Placing = 'inline' | 'page' | 'cover';
-  const addMedia = (data: Buffer, width: number, height: number, description: string, placing: Placing) => {
+  const addMedia = (data: Buffer, width: number, height: number, description: string, placing: Placing, extension: 'png' | 'jpg' = 'png') => {
     if (++evidencePages > MAX_PORTFOLIO_TOTAL_PAGES) throw tooLarge();
     mediaBytes += data.length;
     if (mediaBytes > MAX_PORTFOLIO_TOTAL_SOURCE_BYTES) throw tooLarge();
-    const id = pkg.image(data);
+    const id = pkg.image(data, extension);
     if (placing === 'inline') {
       const scale = Math.min(432 / width, 528 / height, 1);
       body.push(`<w:p><w:pPr><w:spacing w:before="60" w:after="60" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${pkg.drawing(id, width * scale, height * scale, description)}</w:p>`);
@@ -155,15 +164,17 @@ export async function generatePortfolioDocx(
       creativeTitlePagesMessage(name, creativeSection, source.getPageCount()));
     if (!source.getPageCount() || evidencePages + source.getPageCount() > MAX_PORTFOLIO_TOTAL_PAGES) throw tooLarge();
     const task = getDocument({ data: flattened ? await source.save() : new Uint8Array(bytes), useSystemFonts: true, verbosity: VerbosityLevel.ERRORS,
-      stopAtErrors: true, ...PDFJS_RESOURCES });
-    const timer = setTimeout(() => { void task.destroy().catch(() => undefined); }, 45_000);
+      // Stopping at errors returns a blank page without failing.
+      stopAtErrors: false, ...PDFJS_RESOURCES });
+    const timer = setTimeout(() => { void task.destroy().catch(() => undefined); }, Math.max(0, deadline - Date.now()));
     try {
       const pdf = await task.promise;
       const factory = pdf.canvasFactory as {
-        create(w: number, h: number): { canvas: HTMLCanvasElement & { toBuffer(type: string): Buffer }; context: CanvasRenderingContext2D };
+        create(w: number, h: number): { canvas: HTMLCanvasElement & { toBuffer(type: 'image/jpeg', quality: number): Buffer }; context: CanvasRenderingContext2D };
         destroy(target: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D }): void;
       };
       for (let n = 1; n <= pdf.numPages; n++) {
+        if (Date.now() >= deadline) throw tookTooLong(name);
         const page = await pdf.getPage(n);
         const natural = page.getViewport({ scale: 1 });
         const viewport = page.getViewport({ scale: Math.min(2, 1440 / Math.max(natural.width, natural.height)) });
@@ -172,9 +183,8 @@ export async function generatePortfolioDocx(
           await page.render({ canvas: target.canvas, canvasContext: target.context, viewport }).promise;
           const placing = creativeSection !== null ? 'cover' : inline(pdf.numPages) ? 'inline' : 'page';
           open(placing);
-          // Canvas output is already oriented and bounded. Do not decode and
-          // PNG-encode every PDF page again through sharp (same pixels/quality).
-          addMedia(target.canvas.toBuffer('image/png'), natural.width, natural.height, `${name}, PDF page ${n} of ${pdf.numPages}`, placing);
+          // Canvas output is already oriented and bounded, so it skips sharp.
+          addMedia(target.canvas.toBuffer('image/jpeg', PDF_PAGE_JPEG_QUALITY), natural.width, natural.height, `${name}, PDF page ${n} of ${pdf.numPages}`, placing, 'jpg');
         } finally { factory.destroy(target); page.cleanup(); }
       }
     } finally { clearTimeout(timer); await task.destroy(); }
@@ -242,7 +252,8 @@ export async function generatePortfolioDocx(
             }
           } catch (error) {
             if (error instanceof AppError) throw error;
-            throw corrupt(doc.title);
+            // Destroying a PDF that ran out of time surfaces as a render error.
+            throw Date.now() >= deadline ? tookTooLong(doc.title) : corrupt(doc.title, error);
           }
         }
         for (const [label, text] of [['Description:', exportDescription(doc)], ['Reflection:', doc.reflection?.trim()]] as const) {

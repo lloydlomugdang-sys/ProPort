@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { describe, expect, it, vi } from 'vitest';
+import { PDFDocument, PDFName, rgb, StandardFonts } from 'pdf-lib';
 import sharp from 'sharp';
 import { readFile } from 'node:fs/promises';
 import { generatePortfolioDocx } from '../../src/modules/portfolios/portfolio-docx.js';
@@ -122,5 +122,47 @@ describe('editable evidence portfolio DOCX', () => {
       await expect(generatePortfolioDocx([portfolioDocument({ fileKind })], PORTFOLIO_TEST_INFO, null, '',
         async () => Buffer.from('broken evidence'))).rejects.toMatchObject({ statusCode: 422 });
     }
+  });
+
+  it('converts tall scans quickly and keeps each page small enough to share', async () => {
+    // pdf.js before 6.4.299 took time that grew with the square of a picture's
+    // height, so scanned PDFs ran out of time on a small server.
+    const noise = await sharp({ create: { width: 425, height: 1650, channels: 3, background: 'white', noise: { type: 'gaussian', mean: 200, sigma: 25 } } }).png().toBuffer();
+    const scan = await sharp(noise).resize(1700, 6600).jpeg({ quality: 85 }).toBuffer();
+    const pdf = await PDFDocument.create();
+    pdf.addPage([612, 792]).drawImage(await pdf.embedJpg(scan), { x: 0, y: 0, width: 612, height: 792 });
+    const source = Buffer.from(await pdf.save());
+    let raster = 0;
+    const parts = docxParts(await generatePortfolioDocx([portfolioDocument({ title: 'Scan', fileKind: 'pdf' })], PORTFOLIO_TEST_INFO, null, '',
+      async () => source, (stage, ms) => { if (stage === 'pdf-raster') raster += ms; }));
+    expect(raster).toBeLessThan(3_000);
+    const page = docxMedia(parts, 'Scan, PDF page 1 of 1');
+    expect((await sharp(page).metadata()).format).toBe('jpeg');
+    expect(page.length).toBeLessThan(1_000_000);
+  }, 60_000);
+
+  it('keeps the rest of a page when one picture or font in the PDF is missing, as PDF viewers do', async () => {
+    const pdf = await PDFDocument.create();
+    const page = pdf.addPage([200, 200]);
+    page.node.set(PDFName.of('Contents'), pdf.context.register(pdf.context.stream(
+      '0 0 0 rg 20 20 100 100 re f BT /MissingFont 12 Tf 20 150 Td (x) Tj ET /MissingPicture Do')));
+    const source = Buffer.from(await pdf.save());
+    const parts = docxParts(await generatePortfolioDocx([portfolioDocument({ title: 'Partly damaged', fileKind: 'pdf' })], PORTFOLIO_TEST_INFO, null, '', async () => source));
+    const { channels } = await sharp(docxMedia(parts, 'Partly damaged, PDF page 1 of 1')).stats();
+    expect(channels[0]!.min).toBeLessThan(20);
+  });
+
+  it('says a PDF took too long instead of calling the file unreadable', async () => {
+    const pdf = await PDFDocument.create();
+    pdf.addPage([200, 200]);
+    const source = Buffer.from(await pdf.save());
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      await expect(generatePortfolioDocx([portfolioDocument({ title: 'Long file', fileKind: 'pdf' })], PORTFOLIO_TEST_INFO, null, '', async () => {
+        clock.mockReturnValue(now + 90_000);
+        return source;
+      })).rejects.toMatchObject({ code: 'PORTFOLIO_EXPORT_TIMEOUT', message: expect.stringContaining('"Long file"') });
+    } finally { clock.mockRestore(); }
   });
 });

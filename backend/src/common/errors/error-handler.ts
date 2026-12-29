@@ -48,6 +48,9 @@ export function registerErrorHandling(app: FastifyInstance): void {
     if (error instanceof AppError) {
       if (error.statusCode >= 500) {
         request.log.error({ err: error }, 'Request failed');
+      } else if (error.cause instanceof Error) {
+        // The student sees a plain message; the log keeps the real reason.
+        request.log.warn({ code: error.code, cause: `${error.cause.name}: ${error.cause.message}` }, 'Request rejected');
       }
       if (error.headers !== undefined) {
         void reply.headers(error.headers);
