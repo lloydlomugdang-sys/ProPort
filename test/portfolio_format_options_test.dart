@@ -87,9 +87,35 @@ void main() {
       final template = testPortfolioTemplate();
       expect(template.titlePage.title, 'ACADEMIC PORTFOLIO');
       expect(template.titlePage.fields, hasLength(7));
-      expect(template.typography.fontFamily, 'noto-sans');
+      expect(template.typography.fontFamily, 'arimo');
+      expect(template.titlePage.institution, 'New Era University');
+      expect(template.titlePage.fields.first.key, 'course');
     },
   );
+
+  test('the design version is echoed only when the server sent one', () {
+    final json = portfolioTemplateJson();
+    expect(PortfolioTemplate.fromJson(json).designVersion, isNull);
+    expect(
+      const PortfolioTemplateOverride(
+        includeTableOfContents: true,
+      ).toJson().containsKey('designVersion'),
+      isFalse,
+    );
+    final current = PortfolioTemplate.fromJson({...json, 'designVersion': 2});
+    expect(current.designVersion, 2);
+    expect(
+      current
+          .withOverrides(
+            const PortfolioTemplateOverride(includeTableOfContents: false),
+          )
+          .designVersion,
+      2,
+    );
+    final saved = PortfolioTemplateOverride.fromJson({'designVersion': 2});
+    expect(saved.toJson(), {'designVersion': 2});
+    expect(saved.isEmpty, isTrue);
+  });
 
   test(
     'saved title page, font and College Report formats round-trip and merge',
@@ -121,7 +147,7 @@ void main() {
       final effective = testPortfolioTemplate().withOverrides(saved);
       expect(effective.titlePage.title, 'LEARNING PORTFOLIO');
       expect(effective.titlePage.subtitle, '');
-      expect(effective.titlePage.institution, 'NEW ERA UNIVERSITY');
+      expect(effective.titlePage.institution, 'New Era University');
       expect(effective.titlePage.showSeal, isFalse);
       expect(effective.titlePage.fields.first.label, 'Adviser');
       expect(
@@ -190,9 +216,7 @@ void main() {
       final schedule = find.byKey(const Key('title-field-toggle-schedule'));
       await tester.ensureVisible(schedule);
       await tester.tap(schedule);
-      final moveUp = find.byKey(
-        const Key('move-up-title-field-yearAndSection'),
-      );
+      final moveUp = find.byKey(const Key('move-up-title-field-courseCode'));
       await tester.ensureVisible(moveUp);
       await tester.tap(moveUp);
       await tester.pumpAndSettle();
@@ -220,7 +244,7 @@ void main() {
       expect(titlePage['subtitle'], '');
       expect(titlePage['showSeal'], isFalse);
       final fields = (titlePage['fields'] as List).cast<Map<String, dynamic>>();
-      expect(fields.first['key'], 'yearAndSection');
+      expect(fields.first['key'], 'courseCode');
       expect(
         fields.singleWhere((f) => f['key'] == 'schedule')['enabled'],
         isFalse,

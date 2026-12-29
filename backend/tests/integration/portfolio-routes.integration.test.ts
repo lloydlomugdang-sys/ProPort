@@ -541,7 +541,7 @@ describe.sequential('authenticated portfolio API with disposable MongoDB', () =>
       expect(result.statusCode, result.body.slice(0, 100)).toBe(200);
       expect(result.headers['content-type']).toContain('wordprocessingml.document');
       const parts = docxParts(result.rawPayload), body = parts.get('word/document.xml')!.toString();
-      expect(body).toContain('NEW ERA UNIVERSITY');
+      expect(body).toContain('New Era University');
       expect(body).toContain(included);
       expect(body).not.toContain(excluded);
       expect(body).not.toContain(`users/${owner.userId}`);
@@ -580,7 +580,8 @@ describe.sequential('authenticated portfolio API with disposable MongoDB', () =>
           images: (await page.getOperatorList()).fnArray.filter((op) => op === OPS.paintImageXObject || op === OPS.paintInlineImageXObject).length });
       }
       expect(pages[1]!.text).toContain('Stored multipage evidence');
-      const imageIndex = pages.findIndex((page, i) => i > 1 && page.images > 0);
+      // Chapter and folder pages have background artwork, which is not evidence.
+      const imageIndex = pages.findIndex((page, i) => i > 1 && page.images > 0 && !/^\s*(CHAPTER|Chapter) \d/.test(page.text));
       const alpha = pages.findIndex((page) => page.text.includes('EVIDENCE PAGE ALPHA'));
       const beta = pages.findIndex((page) => page.text.includes('EVIDENCE PAGE BETA'));
       expect(imageIndex).toBeGreaterThan(0);
@@ -663,6 +664,7 @@ describe.sequential('authenticated portfolio API with disposable MongoDB', () =>
     const url = `/api/v1/portfolios/${pId}`;
 
     const templateOverrides = {
+      designVersion: 2,
       includeTableOfContents: false,
       sections: [
         { key: 'certificates', order: 0, label: 'Verified Certifications' },
@@ -711,7 +713,7 @@ describe.sequential('authenticated portfolio API with disposable MongoDB', () =>
     });
     expect(exportPdf.statusCode).toBe(200);
     const pdfText = await extractAllPdfText(exportPdf.rawPayload);
-    expect(pdfText).not.toContain('TABLE OF CONTENTS');
+    expect(pdfText).not.toContain('Table of Contents');
 
     // Reset overrides to null restores default institutional template
     const reset = await app!.inject({
@@ -729,7 +731,7 @@ describe.sequential('authenticated portfolio API with disposable MongoDB', () =>
     });
     expect(raw?.templateOverrides).toBeUndefined();
 
-    // Export PDF now has TABLE OF CONTENTS again
+    // Export PDF now has Table of Contents again
     const resetPdf = await app!.inject({
       method: 'GET',
       url: `${url}/export/pdf`,
@@ -737,7 +739,7 @@ describe.sequential('authenticated portfolio API with disposable MongoDB', () =>
     });
     expect(resetPdf.statusCode).toBe(200);
     const resetPdfText = await extractAllPdfText(resetPdf.rawPayload);
-    expect(resetPdfText).toContain('TABLE OF CONTENTS');
+    expect(resetPdfText).toContain('Table of Contents');
   });
 
   it('persists student title-page, font and College Report formats and applies them to export', async () => {
@@ -746,6 +748,7 @@ describe.sequential('authenticated portfolio API with disposable MongoDB', () =>
     expect(create.statusCode).toBe(201);
     const url = `/api/v1/portfolios/${create.json().data.portfolio.id}`;
     const templateOverrides = {
+      designVersion: 2,
       titlePage: { title: 'LEARNING PORTFOLIO', subtitle: '', showSeal: false, fields: [{ key: 'instructorName', label: 'Adviser', order: 1 }] },
       typography: { fontFamily: 'tinos', fontSize: 11, lineSpacing: 'single' },
       collegeReport: { sections: [{ id: 's02', enabled: false }], questions: [{ key: 's01-q01', text: 'Asked questions in class' }] },

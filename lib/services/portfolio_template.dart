@@ -9,6 +9,8 @@ class PortfolioTemplate {
     required this.version,
     required this.includeTableOfContents,
     required this.sections,
+    this.includeSectionHeaders = true,
+    this.designVersion,
     this.titlePage = TitlePageFormat.defaults,
     this.typography = TypographyFormat.defaults,
   });
@@ -18,6 +20,9 @@ class PortfolioTemplate {
       name = json['name'] as String,
       version = json['version'] as int,
       includeTableOfContents = json['includeTableOfContents'] as bool,
+      // Older servers do not send it; chapter pages are on by default.
+      includeSectionHeaders = json['includeSectionHeaders'] as bool? ?? true,
+      designVersion = json['designVersion'] as int?,
       sections = List.unmodifiable(
         (json['sections'] as List)
             .map(
@@ -49,6 +54,14 @@ class PortfolioTemplate {
   final String name;
   final int version;
   final bool includeTableOfContents;
+
+  /// Which built-in defaults this is. Saved with the format so the server can
+  /// tell the student's own choices from an older copy of the defaults. Older
+  /// servers do not send it, and reject it.
+  final int? designVersion;
+
+  /// A chapter page opens each section (CV, Certificates, ...) and folder.
+  final bool includeSectionHeaders;
   final List<PortfolioTemplateSection> sections;
   final TitlePageFormat titlePage;
   final TypographyFormat typography;
@@ -88,6 +101,9 @@ class PortfolioTemplate {
       version: version,
       includeTableOfContents:
           overrides.includeTableOfContents ?? includeTableOfContents,
+      includeSectionHeaders:
+          overrides.includeSectionHeaders ?? includeSectionHeaders,
+      designVersion: designVersion,
       sections: List.unmodifiable(mergedSections),
       titlePage: titlePage.withOverride(overrides.titlePage),
       typography: typography.withOverride(overrides.typography),
@@ -171,14 +187,19 @@ class PortfolioSectionOverride {
 
 class PortfolioTemplateOverride {
   const PortfolioTemplateOverride({
+    this.designVersion,
     this.includeTableOfContents,
+    this.includeSectionHeaders,
     this.sections = const [],
     this.titlePage,
     this.typography,
     this.collegeReport,
   });
 
+  /// See [PortfolioTemplate.designVersion].
+  final int? designVersion;
   final bool? includeTableOfContents;
+  final bool? includeSectionHeaders;
   final List<PortfolioSectionOverride> sections;
   final TitlePageFormat? titlePage;
   final TypographyFormat? typography;
@@ -192,7 +213,9 @@ class PortfolioTemplateOverride {
     final typography = _map(json['typography']);
     final collegeReport = _map(json['collegeReport']);
     return PortfolioTemplateOverride(
+      designVersion: json['designVersion'] as int?,
       includeTableOfContents: json['includeTableOfContents'] as bool?,
+      includeSectionHeaders: json['includeSectionHeaders'] as bool?,
       sections: (json['sections'] as List? ?? const [])
           .map(
             (s) => PortfolioSectionOverride.fromJson(
@@ -216,8 +239,11 @@ class PortfolioTemplateOverride {
   }
 
   Map<String, dynamic> toJson() => {
+    if (designVersion != null) 'designVersion': designVersion,
     if (includeTableOfContents != null)
       'includeTableOfContents': includeTableOfContents,
+    if (includeSectionHeaders != null)
+      'includeSectionHeaders': includeSectionHeaders,
     if (sections.isNotEmpty)
       'sections': sections.map((s) => s.toJson()).toList(),
     if (titlePage != null) 'titlePage': titlePage!.toJson(),
@@ -228,6 +254,7 @@ class PortfolioTemplateOverride {
 
   bool get isEmpty =>
       includeTableOfContents == null &&
+      includeSectionHeaders == null &&
       sections.isEmpty &&
       titlePage == null &&
       typography == null &&
@@ -278,56 +305,56 @@ class TitlePageFormat {
   });
 
   static const fieldKeys = [
+    'course',
+    'courseCode',
+    'semesterAndYear',
     'fullName',
     'yearAndSection',
     'schedule',
     'instructorName',
-    'course',
-    'courseCode',
-    'semesterAndYear',
   ];
 
   static const defaults = TitlePageFormat(
     title: 'ACADEMIC PORTFOLIO',
-    subtitle: 'Standard Title Page',
-    institution: 'NEW ERA UNIVERSITY',
+    subtitle: '',
+    institution: 'New Era University',
     showProgram: true,
     showSeal: true,
     fields: [
-      TitlePageField(
-        key: 'fullName',
-        label: 'Full Name',
-        order: 10,
-        enabled: true,
-      ),
-      TitlePageField(
-        key: 'yearAndSection',
-        label: 'Year & Section',
-        order: 20,
-        enabled: true,
-      ),
-      TitlePageField(
-        key: 'schedule',
-        label: 'Schedule',
-        order: 30,
-        enabled: true,
-      ),
-      TitlePageField(
-        key: 'instructorName',
-        label: "Instructor's Name",
-        order: 40,
-        enabled: true,
-      ),
-      TitlePageField(key: 'course', label: 'Course', order: 50, enabled: true),
+      TitlePageField(key: 'course', label: 'Course', order: 10, enabled: true),
       TitlePageField(
         key: 'courseCode',
         label: 'Course Code',
-        order: 60,
+        order: 20,
         enabled: true,
       ),
       TitlePageField(
         key: 'semesterAndYear',
         label: 'Semester & Academic Year',
+        order: 30,
+        enabled: true,
+      ),
+      TitlePageField(
+        key: 'fullName',
+        label: 'Full Name',
+        order: 40,
+        enabled: true,
+      ),
+      TitlePageField(
+        key: 'yearAndSection',
+        label: 'Year & Section',
+        order: 50,
+        enabled: true,
+      ),
+      TitlePageField(
+        key: 'schedule',
+        label: 'Schedule',
+        order: 60,
+        enabled: true,
+      ),
+      TitlePageField(
+        key: 'instructorName',
+        label: "Instructor's Name",
         order: 70,
         enabled: true,
       ),
@@ -346,13 +373,19 @@ class TitlePageFormat {
         .toList();
     return TitlePageFormat(
       title: json['title'] as String? ?? fallback.title,
-      subtitle: json['subtitle'] as String? ?? fallback.subtitle,
+      subtitle: _subtitle(json['subtitle'] as String? ?? fallback.subtitle),
       institution: json['institution'] as String? ?? fallback.institution,
       showProgram: json['showProgram'] as bool? ?? fallback.showProgram,
       showSeal: json['showSeal'] as bool? ?? fallback.showSeal,
       fields: fields,
     );
   }
+
+  /// The old built-in subtitle was a placeholder, so a saved copy of it means
+  /// no subtitle (same rule as the backend).
+  static const legacyDefaultSubtitle = 'Standard Title Page';
+  static String _subtitle(String value) =>
+      value == legacyDefaultSubtitle ? '' : value;
 
   /// Fields named in [override] replace the matching default field.
   TitlePageFormat withOverride(TitlePageFormat? override) {
@@ -396,20 +429,20 @@ class TypographyFormat {
   });
 
   static const defaults = TypographyFormat(
-    fontFamily: 'noto-sans',
+    fontFamily: 'arimo',
     fontSize: 12,
     lineSpacing: 'default',
   );
 
   /// Backend key → name shown to students.
   static const fontFamilies = {
-    'noto-sans': 'Noto Sans (default)',
-    'arimo': 'Arimo (looks like Arial)',
+    'arimo': 'Arimo (looks like Arial, default)',
     'tinos': 'Tinos (looks like Times New Roman)',
+    'noto-sans': 'Noto Sans',
   };
   static const fontSizes = [11, 12];
   static const lineSpacings = {
-    'default': 'Default (PDF double, Word 1.5)',
+    'default': 'Default (1.5 lines)',
     'single': 'Single',
     'one-half': '1.5 lines',
     'double': 'Double',

@@ -74,7 +74,7 @@ describe('student-editable title page, typography and College Report format', ()
     expect(template.titlePage.institution).toBe('NEU College of Computer Studies');
     expect(template.titlePage.fields[0]).toEqual({ key: 'courseCode', label: 'Subject Code', order: 1, enabled: true });
     expect(template.titlePage.fields.find(f => f.key === 'schedule')!.enabled).toBe(false);
-    expect(template.typography).toEqual({ fontFamily: 'noto-sans', fontSize: 12, lineSpacing: 'default' });
+    expect(template.typography).toEqual({ fontFamily: 'arimo', fontSize: 12, lineSpacing: 'default' });
   });
 
   it('hides and rewords College Report items without touching the official questionnaire', () => {
@@ -103,19 +103,22 @@ describe('student-editable title page, typography and College Report format', ()
     expect(text).toContain('LEARNING PORTFOLIO');
     expect(text).toContain('NEU CCS');
     expect(text).toContain('Adviser');
-    expect(text).not.toMatch(/ACADEMIC PORTFOLIO|Standard Title Page|NEW ERA UNIVERSITY|BS Information Technology|Schedule|Instructor's Name/);
+    expect(text).not.toMatch(/ACADEMIC PORTFOLIO|Standard Title Page|New Era University|BS Information Technology|Schedule|Presented to/);
     expect(text).not.toContain(PORTFOLIO_TEST_INFO.schedule);
-    expect(text.indexOf('Adviser')).toBeLessThan(text.indexOf('Full Name'));
+    expect(text.indexOf('Adviser')).toBeLessThan(text.indexOf(PORTFOLIO_TEST_INFO.fullName.toUpperCase()));
   });
 
   it('applies the chosen PDF font size and line spacing', async () => {
     expect(portfolioLineHeight({ fontFamily: 'arimo', fontSize: 11, lineSpacing: 'single' })).toBe(13.2);
-    expect(portfolioLineHeight({ fontFamily: 'arimo', fontSize: 12, lineSpacing: 'default' })).toBe(24);
-    const [first] = await pdfText(await pdf({ typography: { fontFamily: 'arimo', fontSize: 11, lineSpacing: 'one-half' } }));
-    const title = first!.items.filter(i => i.str.trim());
-    title.splice(0, title.findIndex(i => i.str === 'ACADEMIC PORTFOLIO'));
-    expect(title[0]!.height).toBeCloseTo(11);
-    expect(title[0]!.transform[5] - title[1]!.transform[5]).toBeCloseTo(16.5);
+    expect(portfolioLineHeight({ fontFamily: 'arimo', fontSize: 12, lineSpacing: 'default' })).toBe(18);
+    const pages = await pdfText(await pdf({ typography: { fontFamily: 'arimo', fontSize: 11, lineSpacing: 'one-half' } }, true));
+    // Title-page sizes follow the body size: 24pt at 12, 22pt at 11.
+    expect(pages[0]!.items.find(i => i.str === 'ACADEMIC PORTFOLIO')!.height).toBeCloseTo(22);
+    const contents = pages[1]!.items.filter(i => i.str.trim());
+    expect(contents[0]!.str).toBe('Table of Contents');
+    expect(contents.every(i => Math.abs(i.height - 11) < 0.01)).toBe(true);
+    // One blank 16.5pt line under the heading.
+    expect(contents[0]!.transform[5] - contents[1]!.transform[5]).toBeCloseTo(33);
   });
 
   it('embeds the chosen font family in PDF and DOCX', async () => {
@@ -143,7 +146,7 @@ describe('student-editable title page, typography and College Report format', ()
   it('keeps the established DOCX defaults when nothing is customized', async () => {
     const docx = docxParts(await generatePortfolioDocx([], PORTFOLIO_TEST_INFO, null, '', async () => Buffer.alloc(0)));
     const styles = docx.get('word/styles.xml')!.toString();
-    expect(styles).toContain('w:ascii="Noto Sans"');
+    expect(styles).toContain('w:ascii="Arimo"');
     expect(styles).toContain('<w:sz w:val="24"/>');
     expect(styles).toContain('w:after="120" w:line="360"');
   });
@@ -155,7 +158,7 @@ describe('student-editable title page, typography and College Report format', ()
     expect(body).toContain('LEARNING PORTFOLIO');
     expect(body).toContain('Adviser');
     expect(body).toContain('BS IT');
-    expect(body).not.toMatch(/Standard Title Page|r:embed="image1"|<w:tbl>/);
+    expect(body).not.toMatch(/Standard Title Page|r:embed="image1"|<w:tbl>|Presented to/);
     expect(body).not.toContain(PORTFOLIO_TEST_INFO.schedule);
   });
 
@@ -173,6 +176,6 @@ describe('student-editable title page, typography and College Report format', ()
       report, '', async () => Buffer.alloc(0))).get('word/document.xml')!.toString();
     expect(body).toContain('Asked questions during class');
     expect(body).not.toContain('Made a class presentation');
-    expect(body).toMatch(/Asked questions during class.*?>X</s);
+    expect(body).toMatch(/Asked questions during class.*?>\/</s);
   });
 });

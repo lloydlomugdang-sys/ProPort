@@ -17,7 +17,7 @@ async function pages(bytes: Buffer) {
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const items = (await page.getTextContent()).items.filter(i => 'str' in i);
-      output.push({ text: items.map(i => i.str).join(' '), items });
+      output.push({ text: items.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim(), items });
     }
     return output;
   } finally { await task.destroy(); }
@@ -92,7 +92,8 @@ describe('one effective supported portfolio template', () => {
       const output=await pages(await new PortfolioGeneratorService(undefined,storage,undefined,undefined,t).generateFromDocuments(records,info,report));
       const word=docxParts(await generatePortfolioDocx(records,info,report,'',async key=>files.get(key)!,undefined,t)).get('word/document.xml')!.toString();
       let pdfAt=0,wordAt=word.indexOf('<w:bookmarkStart');
-      for (const s of t.sections) {
+      for (const [index, s] of t.sections.entries()) {
+        const title = `Chapter ${index + 1}: ${s.label}`;
         const original=defaultTemplate.sections.findIndex(x=>x.key===s.key);
         const first=output.findIndex(p=>p.text.includes(`SOURCE_${original}_PAGE_1`));
         expect(first).toBeGreaterThan(pdfAt);pdfAt=first;
@@ -100,11 +101,11 @@ describe('one effective supported portfolio template', () => {
         const item=word.indexOf(`Artifact ${original}, PDF page 1 of 2`,wordAt);
         expect(item).toBeGreaterThan(wordAt);wordAt=item;
         expect(word.indexOf(`Artifact ${original}, PDF page 2 of 2`,item)).toBeGreaterThan(item);
-        const toc=output.find(p=>p.items.some(i=>i.str===s.label))!;
-        const label=toc.items.find(i=>i.str===s.label)!;
+        const toc=output.find(p=>p.text.includes('Table of Contents')&&p.items.some(i=>i.str===title))!;
+        const label=toc.items.find(i=>i.str===title)!;
         const target=toc.items.find(i=>/^\d+$/.test(i.str)&&i.transform[4]>500&&i.transform[5]===label.transform[5])!;
-        expect(Number(target.str)).toBe(first+1);
-        expect(word.replaceAll('&apos;', "'").split(`<w:t>${s.label}</w:t>`)).toHaveLength(2);
+        expect(output[Number(target.str)-1]!.text).toBe(`CHAPTER ${index + 1} ${s.label}`);
+        expect(word.split(`>${title}</w:t></w:r></w:hyperlink>`)).toHaveLength(2);
       }
       expect(reads).toEqual(t.sections.map(s=>s.key));
       expect(output.map(p=>p.text).join(' ')).toContain('Saved response');
@@ -126,13 +127,14 @@ describe('one effective supported portfolio template', () => {
       const pdf=await pages(await new PortfolioGeneratorService(undefined,storage,undefined,undefined,t).generateFromDocuments(documents,titleInfo));
       const parts=docxParts(await generatePortfolioDocx(documents,titleInfo,null,'',async key=>{reads.push(key);return bytes;},undefined,t));
       const word=parts.get('word/document.xml')!.toString(); const text=pdf.map(p=>p.text).join(' ');
-      expect(text.includes('TABLE OF CONTENTS')).toBe(toc);
-      expect(word.includes('TABLE OF CONTENTS')).toBe(toc);
+      expect(text.includes('Table of Contents')).toBe(toc);
+      expect(word.includes('Table of Contents')).toBe(toc);
       for(const output of [text,word]) expect(output.split('My single saved section title')).toHaveLength(enabled&&creative?2:1);
       expect(reads).toEqual(enabled?['first','second','first','second']:[]);
       expect(pdf.filter(p=>p.text.includes('VISIBLE_SOURCE'))).toHaveLength(enabled?2:0);
-      expect(pdf).toHaveLength(1+Number(toc)+(enabled?2+Number(creative):0));
-      expect([...parts.keys()].filter(k=>k.startsWith('word/media/'))).toHaveLength(enabled?3:1);
+      // Enabled: chapter page (typed Creative Title, or the section name), folder page, two evidence pages.
+      expect(pdf).toHaveLength(1+Number(toc)+(enabled?4:0));
+      expect([...parts.keys()].filter(k=>k.startsWith('word/media/'))).toHaveLength(enabled?3:1); // the seal, then the evidence
       if(!enabled) { expect(text).not.toContain('Certificates');expect(word).not.toContain('Certificates'); }
     }
     expect(documents).toHaveLength(2); // pure generation, no storage writes/deletes
@@ -266,7 +268,7 @@ describe('one effective supported portfolio template', () => {
       const pdfText = pdfPages.map(p => p.text).join(' ');
 
       // TOC should be omitted because includeTableOfContents is false
-      expect(pdfText).not.toContain('TABLE OF CONTENTS');
+      expect(pdfText).not.toContain('Table of Contents');
 
       // Certificates section should come before Curriculum Vitae
       const creativeIdx = pdfPages.findIndex(p => p.text.includes('MY CERTIFICATES'));
@@ -287,7 +289,7 @@ describe('one effective supported portfolio template', () => {
         undefined,
       );
       const docxText = docxParts(docx).get('word/document.xml')!.toString();
-      expect(docxText).not.toContain('TABLE OF CONTENTS');
+      expect(docxText).not.toContain('Table of Contents');
       expect(docxText).toContain('MY CERTIFICATES');
       const docxCertIdx = docxText.indexOf('Certificate 1, PDF page 1 of 1');
       const docxCvIdx = docxText.indexOf('Resume 1, PDF page 1 of 1');
@@ -312,7 +314,7 @@ describe('one effective supported portfolio template', () => {
         undefined,
       );
       const docxWithTocText = docxParts(docxWithToc).get('word/document.xml')!.toString();
-      expect(docxWithTocText).toContain('TABLE OF CONTENTS');
+      expect(docxWithTocText).toContain('Table of Contents');
       expect(docxWithTocText).toContain('Earned Credentials');
       const tocCertIdx = docxWithTocText.indexOf('Earned Credentials');
       const tocCvIdx = docxWithTocText.indexOf('Curriculum Vitae');
@@ -336,7 +338,7 @@ describe('one effective supported portfolio template', () => {
       const pdfPages = await pages(pdfBytes);
       const pdfText = pdfPages.map(p => p.text).join(' ');
 
-      expect(pdfText).toContain('TABLE OF CONTENTS');
+      expect(pdfText).toContain('Table of Contents');
       expect(pdfText).toContain('Certificates');
     });
   });

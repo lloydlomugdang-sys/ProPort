@@ -379,10 +379,7 @@ void main() {
       expect(cvY, lessThan(creativeY));
       expect(indicatorY, lessThan(cvY));
       expect(find.text('NEW ERA UNIVERSITY'), findsNothing);
-      expect(
-        find.text("Unofficial TOR - Bachelor's Degree with Reflection"),
-        findsNWidgets(2),
-      );
+      expect(find.text('Scholastic Record'), findsNWidgets(2));
       expect(tester.takeException(), isNull);
     },
   );

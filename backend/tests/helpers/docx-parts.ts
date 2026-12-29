@@ -25,3 +25,13 @@ export function docxParts(zip: Buffer): Map<string, Buffer> {
   }
   return parts;
 }
+
+/** The picture shown with this description. */
+export function docxMedia(parts: Map<string, Buffer>, description: string): Buffer {
+  const drawing = parts.get('word/document.xml')!.toString().split('<w:drawing>').find((part) => part.includes(`descr="${description}"`));
+  const id = /r:embed="([^"]+)"/.exec(drawing ?? '')?.[1];
+  const target = new RegExp(`Id="${id}"[^>]*Target="([^"]+)"`).exec(parts.get('word/_rels/document.xml.rels')!.toString())?.[1];
+  const bytes = parts.get(`word/${target}`);
+  if (!bytes) throw new Error(`No picture described as ${description}`);
+  return bytes;
+}

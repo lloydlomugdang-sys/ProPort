@@ -198,7 +198,7 @@ describe('PortfolioGeneratorService', () => {
     // 9: Accomplishments Section divider
     // 10: Accomplishments image artifact page
     // Total = 10 pages
-    expect(loaded.getPageCount()).toBe(9); // front matter + 4 source pages + 3 reflections
+    expect(loaded.getPageCount()).toBe(12); // front matter + 3 section headers + 4 source pages + 3 reflections
   });
 
   it('embeds multi-page logical document preserving order and rendering page indicators', async () => {
@@ -251,10 +251,8 @@ describe('PortfolioGeneratorService', () => {
     // 1: Title page
     // 2: Table of Contents
     // 3: Scholastic Record Section Divider
-    // 4: Attachment page 1
-    // 5: Attachment page 2
-    // Total = 5 pages
-    expect(loaded.getPageCount()).toBe(5);
+    // 4: Both pictures, then the reflection right under them
+    expect(loaded.getPageCount()).toBe(4);
   });
 
   it('handles college report as an uploaded category in canonical order', async () => {
@@ -282,8 +280,7 @@ describe('PortfolioGeneratorService', () => {
     // 1: Title page
     // 2: TOC
     // 3: College Report Section Divider
-    // 4: Artifact page
-    // Total = 4 pages
+    // 4: The picture with its reflection
     expect(loaded.getPageCount()).toBe(4);
   });
 
@@ -396,7 +393,7 @@ describe('PortfolioGeneratorService', () => {
       const loaded = await PDFDocument.load(pdfBytes);
 
       // 1: Title page, 2: TOC, 3: CV divider, 4: CV metadata overview, 5: Page 1, 6: Page 2, 7: Page 3 = 7 pages total
-      expect(loaded.getPageCount()).toBe(6); // front matter + 3 intact source pages + reflection
+      expect(loaded.getPageCount()).toBe(7); // front matter + CV header + 3 intact source pages + reflection
 
       const allText = await extractAllPdfText(pdfBytes);
       // All 3 vector text markers preserved from source PDF
@@ -453,15 +450,14 @@ describe('PortfolioGeneratorService', () => {
       const pdfBytes = await generator.generateFromDocuments([multiPageDoc], testInfo);
       const loaded = await PDFDocument.load(pdfBytes);
 
-      // Title (1) + TOC (1) + Section Divider (1) + Page 1 (1) + Page 2 (1) = 5 pages
-      expect(loaded.getPageCount()).toBe(5);
+      // Title + TOC + chapter page + both small pictures with the reflection
+      expect(loaded.getPageCount()).toBe(4);
 
       // Inspect actual embedded image filters/order, not generated captions.
-      const imageFilters = loaded.getPages().slice(2, 4).map(page => {
-        const objects = page.node.Resources()?.lookup(PDFName.of('XObject'), PDFDict);
-        return objects?.entries().map(([, ref]) => loaded.context.lookup(ref)).map(o =>
-          o instanceof PDFRawStream ? o.dict.get(PDFName.of('Filter'))?.toString() : '').join(' ');
-      });
+      const objects = loaded.getPage(3).node.Resources()?.lookup(PDFName.of('XObject'), PDFDict);
+      const imageFilters = objects!.entries().map(([, ref]) => loaded.context.lookup(ref)).map(o =>
+        o instanceof PDFRawStream ? o.dict.get(PDFName.of('Filter'))?.toString() : '');
+      expect(imageFilters).toHaveLength(2);
       expect(imageFilters[0]).toContain('FlateDecode');
       expect(imageFilters[1]).toContain('DCTDecode');
     });

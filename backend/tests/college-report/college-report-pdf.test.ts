@@ -1,4 +1,4 @@
-import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it } from 'vitest';
 import { PortfolioGeneratorService } from '../../src/modules/portfolios/portfolio-generator.service.js';
 import { OFFICIAL_COLLEGE_REPORT, OFFICIAL_QUESTIONS } from '../../src/modules/college-report/college-report.template.js';
@@ -6,7 +6,7 @@ import type { OfficialReportView } from '../../src/modules/college-report/colleg
 import { portfolioMemoryStorage, PORTFOLIO_TEST_INFO } from '../helpers/portfolio-fixtures.js';
 
 describe('saved College Report PDF rendering', () => {
-  it('includes all questions, exact selected labels, unanswered items, essay and accurate final TOC under Phase B geometry', async () => {
+  it('includes all questions, exact selected labels, unanswered items, essay and accurate final TOC inside the official margins', async () => {
     const answers = OFFICIAL_QUESTIONS.map((q) => ({ questionKey: q.key, value: null as string | number | null }));
     answers.find((a) => a.questionKey === 's01-q01')!.value = 'often';
     answers.find((a) => a.questionKey === 's02-q01')!.value = 'once';
@@ -19,28 +19,28 @@ describe('saved College Report PDF rendering', () => {
     try {
       const pdf = await task.promise;
       const pages = [];
-      let shadedPages = 0;
       for (let number = 1; number <= pdf.numPages; number++) {
         const page = await pdf.getPage(number);
-        const ops = await page.getOperatorList();
-        if (ops.fnArray.some((op, i) => op === OPS.constructPath && [OPS.fill, OPS.fillStroke].includes(ops.argsArray[i][0]))) shadedPages++;
         expect(page.view).toEqual([0, 0, 612, 792]);
-        const items = (await page.getTextContent()).items.filter((i) => 'str' in i);
-        for (const item of items.filter((i) => i.str.trim())) {
+        // Content only: the page number sits in the bottom margin.
+        const items = (await page.getTextContent()).items.filter((i) => 'str' in i).filter((i) => i.transform[5] >= 66 && i.transform[5] <= 726);
+        const text = items.map((i) => i.str).join(' ').replace(/\s+/g, ' ').trim();
+        const report = number > 3; // after the title, contents and chapter pages
+        for (const item of items.filter((i) => i.str.trim() && report)) {
           expect(item.transform[4]).toBeGreaterThanOrEqual(108);
           expect(item.transform[4] + item.width, item.str).toBeLessThanOrEqual(540.01);
           expect(item.transform[5]).toBeGreaterThanOrEqual(72);
-          expect(item.transform[5] + item.height).toBeLessThanOrEqual(720.01);
-          expect(item.height).toBeCloseTo(12);
+          const size = item.transform[3]; // height also counts the slant of a prompt
+          expect(item.transform[5] + size).toBeLessThanOrEqual(720.01);
+          expect([9, 12], item.str).toContain(Math.round(size * 100) / 100); // table text is smaller
         }
-        pages.push({ text: items.map((i) => i.str).join(' ').replace(/\s+/g, ' '), items });
+        pages.push({ text, items });
       }
       const text = pages.map((p) => p.text).join(' ');
       expect(OFFICIAL_COLLEGE_REPORT.sections).toHaveLength(10);
       expect(OFFICIAL_QUESTIONS).toHaveLength(62);
-      expect(shadedPages).toBeGreaterThanOrEqual(8);
       expect(text).toContain(OFFICIAL_COLLEGE_REPORT.instructions);
-      expect(pages.flatMap(p => p.items).filter(i => i.str === 'X')).toHaveLength(4);
+      expect(pages.flatMap(p => p.items).filter(i => i.str === '/')).toHaveLength(4);
       expect(text).toContain('Never');
       let previous = -1;
       for (const section of OFFICIAL_COLLEGE_REPORT.sections) {
@@ -57,11 +57,11 @@ describe('saved College Report PDF rendering', () => {
       for (const page of pages.filter(p => p.text.includes('9. Response (continued)'))) {
         expect(page.text).toContain('My response paragraph');
       }
-      const toc = pages.find((p) => p.text.includes('TABLE OF CONTENTS'))!;
-      expect(toc.items.filter((i) => i.str === 'College Report')).toHaveLength(1);
-      const label = toc.items.find((i) => i.str === 'College Report')!;
+      const toc = pages.find((p) => p.text.includes('Table of Contents'))!;
+      expect(toc.items.filter((i) => i.str === 'Chapter 1: College Report')).toHaveLength(1);
+      const label = toc.items.find((i) => i.str === 'Chapter 1: College Report')!;
       const target = toc.items.find((i) => /^\d+$/.test(i.str) && i.transform[4] > 500 && i.transform[5] === label.transform[5])!;
-      expect(pages[Number(target.str) - 1]!.text).toContain('College Report');
+      expect(pages[Number(target.str) - 1]!.text).toBe('CHAPTER 1 College Report');
       expect(pages.at(-1)!.text).toContain('Reference:');
     } finally { await task.destroy(); }
   });

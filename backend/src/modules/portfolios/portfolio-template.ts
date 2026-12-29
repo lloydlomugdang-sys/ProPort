@@ -16,7 +16,12 @@ export interface PortfolioTemplate {
   readonly name: string;
   readonly version: number;
   readonly status: 'active' | 'inactive';
+  /** Tells the app which built-in defaults it is editing; see DESIGN_VERSION. */
+  readonly designVersion: number;
   readonly includeTableOfContents: boolean;
+  /** Chapter pages open each section and folder, so every content type sits
+   * under its own header. Student-editable; on by default. */
+  readonly includeSectionHeaders: boolean;
   readonly sections: readonly PortfolioSectionRule[];
   /** Student-editable presentation, defaulted in code; the catalog stays structural. */
   readonly titlePage: TitlePageFormat;
@@ -24,8 +29,9 @@ export interface PortfolioTemplate {
   readonly collegeReport: CollegeReportFormat;
 }
 
+/** Default order: the course block opens the page, then who made it and for whom. */
 export const TITLE_PAGE_FIELD_KEYS = [
-  'fullName', 'yearAndSection', 'schedule', 'instructorName', 'course', 'courseCode', 'semesterAndYear',
+  'course', 'courseCode', 'semesterAndYear', 'fullName', 'yearAndSection', 'schedule', 'instructorName',
 ] as const;
 export type TitlePageFieldKey = (typeof TITLE_PAGE_FIELD_KEYS)[number];
 export interface TitlePageFieldRule {
@@ -47,7 +53,7 @@ export const FONT_FAMILIES = ['noto-sans', 'arimo', 'tinos'] as const;
 export type FontFamily = (typeof FONT_FAMILIES)[number];
 export const FONT_SIZES = [11, 12] as const;
 export type FontSize = (typeof FONT_SIZES)[number];
-/** `default` keeps each format's established spacing (PDF double, DOCX 1.5). */
+/** `default` is 1.5 in both formats. */
 export const LINE_SPACINGS = ['default', 'single', 'one-half', 'double'] as const;
 export type LineSpacing = (typeof LINE_SPACINGS)[number];
 export interface TypographyFormat {
@@ -70,12 +76,26 @@ const fieldLabels: Readonly<Record<TitlePageFieldKey, string>> = {
   semesterAndYear: 'Semester & Academic Year',
 };
 export const DEFAULT_TITLE_PAGE: TitlePageFormat = Object.freeze({
-  title: 'ACADEMIC PORTFOLIO', subtitle: 'Standard Title Page', institution: 'NEW ERA UNIVERSITY',
+  title: 'ACADEMIC PORTFOLIO', subtitle: '', institution: 'New Era University',
   showProgram: true, showSeal: true,
   fields: Object.freeze(TITLE_PAGE_FIELD_KEYS.map((key, index) =>
     Object.freeze({ key, label: fieldLabels[key], order: (index + 1) * 10, enabled: true }))),
 });
-export const DEFAULT_TYPOGRAPHY: TypographyFormat = Object.freeze({ fontFamily: 'noto-sans', fontSize: 12, lineSpacing: 'default' });
+/** The old built-in subtitle. It was a placeholder, not wording the school asked
+ * for, so a saved copy of it is treated as no subtitle (lloyd, Dec 2026). */
+export const LEGACY_DEFAULT_SUBTITLE = 'Standard Title Page';
+export const DEFAULT_TYPOGRAPHY: TypographyFormat = Object.freeze({ fontFamily: 'arimo', fontSize: 12, lineSpacing: 'default' });
+
+/** Raised when the built-in defaults change. The app saves a full copy of the
+ * defaults it showed, so a copy without this number may hold the first
+ * design's defaults rather than the student's own choices. */
+export const DESIGN_VERSION = 2;
+const FIRST_DESIGN = {
+  institution: 'NEW ERA UNIVERSITY',
+  fieldOrder: 'fullName,yearAndSection,schedule,instructorName,course,courseCode,semesterAndYear',
+  typography: { fontFamily: 'noto-sans', fontSize: 12, lineSpacing: 'default' },
+  scholasticLabel: "Unofficial TOR - Bachelor's Degree with Reflection",
+} as const;
 export const DEFAULT_COLLEGE_REPORT_FORMAT: CollegeReportFormat = Object.freeze({ sections: Object.freeze([]), questions: Object.freeze([]) });
 export type CreativeTitles = Readonly<Record<string, string>>;
 const keys = new Set(CATEGORY_SEEDS.map(c => c.key));
@@ -119,7 +139,7 @@ export function resolvePortfolioTemplate(value: unknown): PortfolioTemplate {
       usedKeys.add(key); orders.add(order);
       return Object.freeze({ key, label: text(s.label), order, enabled: bool(s.enabled), required: bool(s.required), generateCreativeTitle: bool(s.generateCreativeTitle) });
     }).sort((a, b) => a.order - b.order);
-    return Object.freeze({ id, name: text(t.name), version, status: t.status, includeTableOfContents: bool(t.includeTableOfContents), sections: Object.freeze(sections),
+    return Object.freeze({ id, name: text(t.name), version, status: t.status, designVersion: DESIGN_VERSION, includeTableOfContents: bool(t.includeTableOfContents), includeSectionHeaders: true, sections: Object.freeze(sections),
       titlePage: DEFAULT_TITLE_PAGE, typography: DEFAULT_TYPOGRAPHY, collegeReport: DEFAULT_COLLEGE_REPORT_FORMAT });
   });
   const active = normalized.filter(t => t.status === 'active');
@@ -171,7 +191,9 @@ export type TypographyOverride = Partial<TypographyFormat>;
 export type CollegeReportOverride = Partial<CollegeReportFormat>;
 
 export interface PortfolioTemplateOverride {
+  readonly designVersion?: number;
   readonly includeTableOfContents?: boolean;
+  readonly includeSectionHeaders?: boolean;
   readonly sections?: readonly PortfolioSectionOverride[];
   readonly titlePage?: TitlePageOverride;
   readonly typography?: TypographyOverride;
@@ -186,8 +208,13 @@ export function normalizeTemplateOverrides(value: unknown): PortfolioTemplateOve
   if (value === undefined || value === null) return null;
   if (typeof value !== 'object' || Array.isArray(value)) failTemplateValidation();
   const obj = value as Record<string, unknown>;
-  const allowedTopKeys = new Set(['includeTableOfContents', 'sections', 'titlePage', 'typography', 'collegeReport']);
+  const allowedTopKeys = new Set(['designVersion', 'includeTableOfContents', 'includeSectionHeaders', 'sections', 'titlePage', 'typography', 'collegeReport']);
   if (Object.keys(obj).some(k => !allowedTopKeys.has(k))) failTemplateValidation('Unknown properties in template overrides.');
+
+  const designVersion = obj.designVersion;
+  if (designVersion !== undefined && (typeof designVersion !== 'number' || !Number.isInteger(designVersion) || designVersion < 1 || designVersion > DESIGN_VERSION)) {
+    failTemplateValidation('designVersion is not supported.');
+  }
 
   let includeTableOfContents: boolean | undefined;
   if ('includeTableOfContents' in obj) {
@@ -271,12 +298,15 @@ export function normalizeTemplateOverrides(value: unknown): PortfolioTemplateOve
     }
   }
 
+  const includeSectionHeaders = optionalBool(obj, 'includeSectionHeaders', 'includeSectionHeaders');
   const titlePage = obj.titlePage === undefined ? undefined : normalizeTitlePageOverride(obj.titlePage);
   const typography = obj.typography === undefined ? undefined : normalizeTypographyOverride(obj.typography);
   const collegeReport = obj.collegeReport === undefined ? undefined : normalizeCollegeReportOverride(obj.collegeReport);
 
   return Object.freeze({
+    ...(designVersion !== undefined ? { designVersion: designVersion as number } : {}),
     ...(includeTableOfContents !== undefined ? { includeTableOfContents } : {}),
+    ...(includeSectionHeaders !== undefined ? { includeSectionHeaders } : {}),
     ...(sections !== undefined ? { sections: Object.freeze(sections) } : {}),
     ...(titlePage !== undefined ? { titlePage } : {}),
     ...(typography !== undefined ? { typography } : {}),
@@ -413,16 +443,45 @@ function mergeTitlePage(base: TitlePageFormat, o?: TitlePageOverride): TitlePage
     return f ? Object.freeze({ key: rule.key, label: f.label ?? rule.label, order: f.order ?? rule.order, enabled: f.enabled ?? rule.enabled }) : rule;
   }).sort((a, b) => a.order - b.order);
   return Object.freeze({
-    title: o.title ?? base.title, subtitle: o.subtitle ?? base.subtitle, institution: o.institution ?? base.institution,
+    title: o.title ?? base.title,
+    subtitle: o.subtitle === LEGACY_DEFAULT_SUBTITLE ? '' : o.subtitle ?? base.subtitle, institution: o.institution ?? base.institution,
     showProgram: o.showProgram ?? base.showProgram, showSeal: o.showSeal ?? base.showSeal, fields: Object.freeze(fields),
   });
 }
 
+/** Removes the first design's defaults from an older saved copy, so they do not
+ * mask the current ones. Everything the student really changed is kept. */
+export function upgradeTemplateOverrides(saved: PortfolioTemplateOverride): PortfolioTemplateOverride {
+  if ((saved.designVersion ?? 1) >= DESIGN_VERSION) return saved;
+  const { titlePage, typography, sections, ...rest } = saved;
+  const upgraded: { -readonly [K in keyof PortfolioTemplateOverride]: PortfolioTemplateOverride[K] } = { ...rest, designVersion: DESIGN_VERSION };
+  if (sections) upgraded.sections = sections.map((section) => {
+    if (section.key !== 'scholastic-record' || section.label !== FIRST_DESIGN.scholasticLabel) return section;
+    const { label: _, ...kept } = section;
+    return kept;
+  });
+  if (titlePage) {
+    const { institution, fields, ...kept } = titlePage;
+    const untouchedOrder = fields?.every(f => f.order !== undefined) &&
+      [...fields].sort((a, b) => a.order! - b.order!).map(f => f.key).join() === FIRST_DESIGN.fieldOrder;
+    upgraded.titlePage = {
+      ...kept,
+      ...(institution === undefined || institution === FIRST_DESIGN.institution ? {} : { institution }),
+      ...(fields ? { fields: untouchedOrder ? fields.map(({ order: _, ...field }) => field) : fields } : {}),
+    };
+  }
+  if (typography && !(['fontFamily', 'fontSize', 'lineSpacing'] as const).every(k => typography[k] === FIRST_DESIGN.typography[k])) {
+    upgraded.typography = typography;
+  }
+  return upgraded;
+}
+
 export function resolveEffectiveTemplate(
   base: PortfolioTemplate = EFFECTIVE_PORTFOLIO_TEMPLATE,
-  overrides?: PortfolioTemplateOverride | null,
+  saved?: PortfolioTemplateOverride | null,
 ): PortfolioTemplate {
-  if (!overrides) return base;
+  if (!saved) return base;
+  const overrides = upgradeTemplateOverrides(saved);
   const overrideMap = new Map((overrides.sections ?? []).map(s => [s.key, s]));
   const mergedSections = base.sections.map((rule): PortfolioSectionRule => {
     const o = overrideMap.get(rule.key);
@@ -442,7 +501,9 @@ export function resolveEffectiveTemplate(
     name: base.name,
     version: base.version,
     status: base.status,
+    designVersion: base.designVersion,
     includeTableOfContents: overrides.includeTableOfContents ?? base.includeTableOfContents,
+    includeSectionHeaders: overrides.includeSectionHeaders ?? base.includeSectionHeaders,
     sections: Object.freeze(mergedSections),
     titlePage: mergeTitlePage(base.titlePage, overrides.titlePage),
     typography: Object.freeze({ ...base.typography, ...overrides.typography }),
@@ -457,7 +518,9 @@ export const templateOverrideSchema = {
   type: 'object',
   additionalProperties: false,
   properties: {
+    designVersion: { type: 'integer', minimum: 1, maximum: DESIGN_VERSION },
     includeTableOfContents: { type: 'boolean' },
+    includeSectionHeaders: { type: 'boolean' },
     sections: {
       type: 'array',
       items: {
