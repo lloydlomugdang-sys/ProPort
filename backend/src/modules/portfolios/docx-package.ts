@@ -142,13 +142,12 @@ export class DocxPackage {
       ['ContentsTitle', '<w:spacing w:after="240"/><w:jc w:val="center"/>', '<w:b/>'],
       ...[0, 1, 2].map(level => [`Contents${level + 1}`,
         `<w:keepLines/><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="8640"/></w:tabs><w:spacing w:before="${level ? 0 : 200}" w:after="0"/><w:ind w:left="${level * 720}" w:right="720"/>`, level ? '' : '<w:b/>'] as const),
-      // Chapter pages: text on the white card of the background picture, whose
-      // center is a little left of the text column's (COVER_TEXT_CENTER).
-      ['ChapterKicker', '<w:spacing w:before="0" w:after="160" w:line="240" w:lineRule="auto"/><w:ind w:left="260" w:right="420"/><w:jc w:val="center"/>', '<w:rFonts w:ascii="Poppins" w:hAnsi="Poppins" w:cs="Poppins"/><w:color w:val="2B2B2D"/><w:sz w:val="48"/>'],
-      ['ChapterTitle', '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="260" w:right="420"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/>', '<w:rFonts w:ascii="Poppins" w:hAnsi="Poppins" w:cs="Poppins"/><w:b/><w:color w:val="2B2B2D"/>'],
-      ['FolderKicker', '<w:spacing w:before="0" w:after="160" w:line="240" w:lineRule="auto"/><w:ind w:left="260" w:right="420"/><w:jc w:val="center"/>', '<w:rFonts w:ascii="Poppins" w:hAnsi="Poppins" w:cs="Poppins"/><w:b/><w:color w:val="2B2B2D"/><w:sz w:val="30"/>'],
-      ['FolderTitle', '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="260" w:right="420"/><w:jc w:val="center"/><w:outlineLvl w:val="1"/>', '<w:rFonts w:ascii="Poppins" w:hAnsi="Poppins" w:cs="Poppins"/><w:color w:val="2B2B2D"/>'],
-      ['ChapterLabel', '<w:spacing w:before="320" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="260" w:right="420"/><w:jc w:val="center"/>', '<w:rFonts w:ascii="Poppins" w:hAnsi="Poppins" w:cs="Poppins"/><w:color w:val="2B2B2D"/><w:sz w:val="32"/>'],
+      // Chapter and folder pages: centered, as wide as CHAPTER_TEXT_WIDTH.
+      ['ChapterKicker', '<w:spacing w:before="0" w:after="160" w:line="240" w:lineRule="auto"/><w:ind w:left="340" w:right="340"/><w:jc w:val="center"/>', '<w:rFonts w:ascii="Poppins" w:hAnsi="Poppins" w:cs="Poppins"/><w:color w:val="2B2B2D"/><w:sz w:val="48"/>'],
+      ['ChapterTitle', '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="340" w:right="340"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/>', '<w:rFonts w:ascii="Poppins" w:hAnsi="Poppins" w:cs="Poppins"/><w:b/><w:color w:val="2B2B2D"/>'],
+      ['FolderKicker', '<w:spacing w:before="0" w:after="160" w:line="240" w:lineRule="auto"/><w:ind w:left="340" w:right="340"/><w:jc w:val="center"/>', '<w:rFonts w:ascii="Poppins" w:hAnsi="Poppins" w:cs="Poppins"/><w:b/><w:color w:val="2B2B2D"/><w:sz w:val="30"/>'],
+      ['FolderTitle', '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="340" w:right="340"/><w:jc w:val="center"/><w:outlineLvl w:val="1"/>', '<w:rFonts w:ascii="Poppins" w:hAnsi="Poppins" w:cs="Poppins"/><w:color w:val="2B2B2D"/>'],
+      ['ChapterLabel', '<w:spacing w:before="320" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="340" w:right="340"/><w:jc w:val="center"/>', '<w:rFonts w:ascii="Poppins" w:hAnsi="Poppins" w:cs="Poppins"/><w:color w:val="2B2B2D"/><w:sz w:val="32"/>'],
     ].map(([id, p, r]) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${id}"/>${id === 'Normal' ? '' : '<w:basedOn w:val="Normal"/>'}<w:pPr>${p}</w:pPr><w:rPr>${r}</w:rPr></w:style>`).join('');
     add('word/styles.xml', `<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${xml(this.typography.fontName)}" w:hAnsi="${xml(this.typography.fontName)}" w:cs="${xml(this.typography.fontName)}"/><w:sz w:val="${this.typography.size * 2}"/></w:rPr></w:rPrDefault></w:docDefaults>${styles}</w:styles>`);
     return docxZip(this.parts);

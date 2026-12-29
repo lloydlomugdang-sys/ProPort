@@ -5,8 +5,8 @@ import {
   type PortfolioTemplateOverride,
 } from '../../src/modules/portfolios/portfolio-template.js';
 import { planStandardTitlePages, titlePageRows } from '../../src/modules/portfolios/portfolio-title-page.js';
-import { COVER_TEXT_WIDTH, fitChapterHeading, loadDisplayFonts } from '../../src/modules/portfolios/portfolio-chapter-page.js';
-import { chapterCoverJpeg, displayFontBytes, portfolioFontBytes } from '../../src/modules/portfolios/portfolio-font-assets.js';
+import { CHAPTER_TEXT_WIDTH, fitChapterHeading, loadDisplayFonts } from '../../src/modules/portfolios/portfolio-chapter-page.js';
+import { displayFontBytes, portfolioFontBytes } from '../../src/modules/portfolios/portfolio-font-assets.js';
 import { loadPortfolioFonts } from '../../src/modules/portfolios/portfolio-layout.js';
 import { PORTFOLIO_TEST_INFO as info } from '../helpers/portfolio-fixtures.js';
 
@@ -83,21 +83,16 @@ describe('title page wording', () => {
   });
 });
 
-describe('bundled fonts and artwork', () => {
-  it('keeps chapter headings whole words, inside the card, at any length', async () => {
+describe('chapter headings and bundled fonts', () => {
+  it('keeps chapter headings whole words, inside the text column, at any length', async () => {
     const pdf = await PDFDocument.create();
     const { bold } = await loadDisplayFonts(pdf);
     const short = fitChapterHeading('Certificates', bold), long = fitChapterHeading('Accomplishments '.repeat(9).trim(), bold);
     expect(short.lines).toEqual(['Certificates']);
     expect(long.size).toBeLessThan(short.size);
     for (const { size, lines } of [short, long]) for (const line of lines) {
-      expect(bold.widthOfTextAtSize(line, size)).toBeLessThanOrEqual(COVER_TEXT_WIDTH);
+      expect(bold.widthOfTextAtSize(line, size)).toBeLessThanOrEqual(CHAPTER_TEXT_WIDTH);
     }
-  });
-
-  it('has a full Letter chapter background', async () => {
-    const { width, height } = (await PDFDocument.create().then(async pdf => pdf.embedJpg(await chapterCoverJpeg())));
-    expect(width / height).toBeCloseTo(612 / 792, 2);
   });
 
   // fontkit writes short glyph offsets when it subsets a font, which can only

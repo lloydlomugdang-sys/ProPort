@@ -24,7 +24,7 @@ import { measureExport, type ExportObserver } from './export-metrics.js';
 import { flattenExportForm } from './flatten-export-form.js';
 import { assessmentListPages, type AssessmentList } from './assessment-list.js';
 import { drawStandardTitlePage, planStandardTitlePages, type StandardTitlePagePlan } from './portfolio-title-page.js';
-import { drawChapterPage, embedChapterCover, loadDisplayFonts, type ChapterPage } from './portfolio-chapter-page.js';
+import { drawChapterPage, loadDisplayFonts, type ChapterPage } from './portfolio-chapter-page.js';
 import { PortfolioFlow, artifactSize, drawArtifact, drawFlowPage, type Artifact, type FlowPage } from './portfolio-flow.js';
 import {
   CONTENT_WIDTH, PORTFOLIO_LAYOUT as L,
@@ -433,7 +433,6 @@ export class PortfolioGeneratorService {
       const label = String(pdf.getPageCount());
       page.drawText(label, { x: page.getWidth() - L.right - fonts.regular.widthOfTextAtSize(label, NUMBER_SIZE), y: NUMBER_Y, size: NUMBER_SIZE, font: fonts.regular, color: black });
     };
-    const cover = pages.some(page => page.kind === 'chapter') ? await embedChapterCover(pdf) : null;
     for (let index = 0; index <= pages.length; index++) {
       if (index === tocIndex) {
         for (const tocLines of tocPages) {
@@ -470,7 +469,7 @@ export class PortfolioGeneratorService {
       }
       const page = pdf.addPage([L.width, L.height]);
       if (planned.kind === 'title') drawStandardTitlePage(page, planned);
-      else if (planned.kind === 'chapter') drawChapterPage(page, cover!, planned.plan, display, fonts);
+      else if (planned.kind === 'chapter') drawChapterPage(page, planned.plan, display, fonts);
       else if (planned.kind === 'project') drawProjectPage(page, planned.title);
       else {
         if (planned.kind === 'questionnaire') drawCollegeReportPage(page, planned.plan, fonts);

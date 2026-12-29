@@ -26,10 +26,9 @@ async function inspect(bytes: Buffer) {
       const margin = all.filter((item) => !items.includes(item));
       const ops = await page.getOperatorList();
       const text = joined(items);
-      // Chapter and folder pages have background artwork, which is not evidence.
       const chapter = /^(CHAPTER \d+ |Chapter \d+: )/.test(text);
       pages.push({ text, items, chapter, margin: joined(margin), marginItems: margin, view: page.view,
-        images: chapter ? 0 : ops.fnArray.filter(op => op === OPS.paintImageXObject).length });
+        images: ops.fnArray.filter(op => op === OPS.paintImageXObject).length });
     }
     return pages;
   } finally { await task.destroy(); }

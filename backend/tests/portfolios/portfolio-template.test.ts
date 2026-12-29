@@ -134,7 +134,7 @@ describe('one effective supported portfolio template', () => {
       expect(pdf.filter(p=>p.text.includes('VISIBLE_SOURCE'))).toHaveLength(enabled?2:0);
       // Enabled: chapter page (typed Creative Title, or the section name), folder page, two evidence pages.
       expect(pdf).toHaveLength(1+Number(toc)+(enabled?4:0));
-      expect([...parts.keys()].filter(k=>k.startsWith('word/media/'))).toHaveLength(enabled?4:1); // the seal, then the cover artwork and evidence
+      expect([...parts.keys()].filter(k=>k.startsWith('word/media/'))).toHaveLength(enabled?3:1); // the seal, then the evidence
       if(!enabled) { expect(text).not.toContain('Certificates');expect(word).not.toContain('Certificates'); }
     }
     expect(documents).toHaveLength(2); // pure generation, no storage writes/deletes

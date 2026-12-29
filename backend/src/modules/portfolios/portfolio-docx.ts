@@ -14,8 +14,8 @@ import {
   EFFECTIVE_PORTFOLIO_TEMPLATE, formatCollegeReportSections, resolveEffectiveTemplate,
   type CollegeReportFormat, type PortfolioTemplate,
 } from './portfolio-template.js';
-import { DISPLAY_FONT_NAMES, PORTFOLIO_FONT_NAMES, chapterCoverJpeg, displayFontBytes, portfolioFontBytes } from './portfolio-font-assets.js';
-import { COVER_CARD, COVER_TEXT_WIDTH, fitChapterHeading, fontSupports, loadDisplayFonts, type ChapterPage } from './portfolio-chapter-page.js';
+import { DISPLAY_FONT_NAMES, PORTFOLIO_FONT_NAMES, displayFontBytes, portfolioFontBytes } from './portfolio-font-assets.js';
+import { CHAPTER_TEXT_WIDTH, fitChapterHeading, fontSupports, loadDisplayFonts, type ChapterPage } from './portfolio-chapter-page.js';
 import { PORTFOLIO_LAYOUT as L, loadPortfolioFonts, wrapPortfolioText } from './portfolio-layout.js';
 import { measureExport, type ExportObserver } from './export-metrics.js';
 import { flattenExportForm } from './flatten-export-form.js';
@@ -109,9 +109,7 @@ export async function generatePortfolioDocx(
     body.push(p(row.text, 'TitleRow', `<w:spacing w:before="${Math.round(row.gap * squeeze * 20)}" w:after="0" w:line="240" w:lineRule="auto"/>`,
       `${row.bold ? '<w:b/>' : ''}${half(row.size * typography.fontSize / 12)}`));
   }
-  let coverId = '';
-  const chapter = async (page: ChapterPage) => {
-    coverId ||= pkg.image(await chapterCoverJpeg(), 'jpg');
+  const chapter = (page: ChapterPage) => {
     const opens = page.level === 'chapter';
     // Characters Poppins lacks fall back to the body font, as in the PDF.
     const bodyFont = (text: string, bold: boolean) => fontSupports(bold ? display.bold : display.regular, text) ? ''
@@ -119,11 +117,10 @@ export async function generatePortfolioDocx(
     const face = (text: string, bold: boolean) => bodyFont(text, bold) ? (bold ? fonts.bold : fonts.regular) : (bold ? display.bold : display.regular);
     const heading = fitChapterHeading(page.heading, face(page.heading, opens));
     const kickerSize = opens ? 24 : 15, line = Math.round(heading.size * 1.05 * 20);
-    const kickerLines = wrapPortfolioText(page.kicker, face(page.kicker, !opens), COVER_TEXT_WIDTH, kickerSize).length;
+    const kickerLines = wrapPortfolioText(page.kicker, face(page.kicker, !opens), CHAPTER_TEXT_WIDTH, kickerSize).length;
     const height = kickerLines * kickerSize * 1.5 + 8 + heading.lines.length * heading.size * 1.05 + (page.label ? 40 : 0);
-    body.push(pkg.pagePicture(coverId, { x: 0, y: 0, width: L.width, height: L.height }, 'Chapter page background'),
-      spacer((COVER_CARD.top + COVER_CARD.bottom) / 2 - height / 2 - L.top),
-      p(opens ? `\u00a0${page.kicker}\u00a0` : page.kicker, opens ? 'ChapterKicker' : 'FolderKicker', '', bodyFont(page.kicker, !opens) + (opens ? '<w:shd w:val="clear" w:color="auto" w:fill="F07DAE"/>' : '')),
+    body.push(spacer((L.height - height) / 2 - L.top),
+      p(page.kicker, opens ? 'ChapterKicker' : 'FolderKicker', '', bodyFont(page.kicker, !opens)),
       p(page.heading, opens ? 'ChapterTitle' : 'FolderTitle', `<w:spacing w:before="0" w:after="0" w:line="${line}" w:lineRule="exact"/>`, bodyFont(page.heading, opens) + half(heading.size)));
     if (page.label) body.push(p(page.label, 'ChapterLabel', '', bodyFont(page.label, false)));
   };
@@ -212,11 +209,11 @@ export async function generatePortfolioDocx(
     const nextPage = () => { body.push(pageBreak, marks); marks = ''; };
     // Same chapter pages as the PDF.
     const opening = chapterPage(section, index, effectiveTemplate.includeSectionHeaders);
-    if (opening) { nextPage(); await chapter(opening); }
+    if (opening) { nextPage(); chapter(opening); }
     for (const sub of section.subsections) {
       const named = isNamedFolder(section, sub), cover = sub.key === 'creative-title';
       if (listedFolder(section, sub)) marks += mark(sub.name, 1);
-      if (named && effectiveTemplate.includeSectionHeaders) { nextPage(); await chapter(folderPage(section, index, sub)); }
+      if (named && effectiveTemplate.includeSectionHeaders) { nextPage(); chapter(folderPage(section, index, sub)); }
       let folderTitle = named ? folderHeading(section, sub) : '';
       if (opensWithAssessmentList(section, sub, info)) { folderTitle = ''; nextPage(); body.push(assessmentListDocx(info.assessmentList!)); }
       for (const item of sub.items) {

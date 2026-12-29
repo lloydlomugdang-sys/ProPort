@@ -20,11 +20,10 @@ async function pdfPages(bytes: Buffer) {
       const items = (await page.getTextContent()).items.filter(x => 'str' in x);
       const content = items.filter(x => x.transform[5] >= 66 && x.transform[5] <= 726);
       const text = content.map(x => x.str).join(' ').replace(/\s+/g, ' ').trim();
-      // Chapter and folder pages have background artwork, which is not evidence.
       const chapter = /^(CHAPTER \d+ |Chapter \d+: )/.test(text);
       pages.push({ text, chapter,
         margin: items.filter(x => !content.includes(x)).map(x => x.str).join(' ').replace(/\s+/g, ' ').trim(),
-        images: chapter ? 0 : ops.fnArray.filter(x => x === OPS.paintImageXObject).length });
+        images: ops.fnArray.filter(x => x === OPS.paintImageXObject).length });
     }
     return pages;
   } finally { await task.destroy(); }

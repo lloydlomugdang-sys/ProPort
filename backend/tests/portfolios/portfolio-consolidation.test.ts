@@ -43,7 +43,7 @@ describe('portfolio consolidation and bounded processing', () => {
     expect(pdf[3]!.text).toBe('Chapter 1: Certificates Seminars Attended');
     expect(pdf[4]!.images).toBe(1); // evidence with its own write-up under it
     expect(pdf[4]!.text).toContain('REFLECTION_0_END');
-    expect([...parts.keys()].filter(k=>k.startsWith('word/media/'))).toHaveLength(7); // seal, cover art, five pictures
+    expect([...parts.keys()].filter(k=>k.startsWith('word/media/'))).toHaveLength(6); // seal, five pictures
     expect(descriptionSource(undefined)).toBe('unknown');
     expect(()=>descriptionSource('guessed')).toThrow();
   });

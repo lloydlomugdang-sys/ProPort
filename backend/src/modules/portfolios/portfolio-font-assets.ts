@@ -23,8 +23,6 @@ const displayFiles: Readonly<Record<DisplayFont, string>> = {
   'poppins-regular': 'Poppins-Regular.ttf', 'poppins-bold': 'Poppins-Bold.ttf', 'pinyon-script': 'PinyonScript-Regular.ttf',
 };
 export const displayFontBytes = (font: DisplayFont): Promise<Buffer> => backendAsset(`fonts/${displayFiles[font]}`);
-/** Full Letter page: soft gradient with a white card. Original artwork. */
-export const chapterCoverJpeg = (): Promise<Buffer> => backendAsset('images/chapter-cover.jpg');
 
 const backendAssets = new Map<string, Promise<Buffer>>();
 function backendAsset(path: string): Promise<Buffer> {

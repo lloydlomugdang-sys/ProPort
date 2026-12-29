@@ -92,7 +92,7 @@ describe('editable evidence portfolio DOCX', () => {
     expect(body).toContain('My editable TOR reflection.');
     expect(body.indexOf('TOR Source, PDF page 1 of 2')).toBeLessThan(body.indexOf('TOR Source, PDF page 2 of 2'));
     const media = [...parts].filter(([name]) => name.startsWith('word/media/'));
-    expect(media).toHaveLength(9); // seal, cover artwork, five uploaded images, two PDF pages
+    expect(media).toHaveLength(8); // seal, five uploaded images, two PDF pages
     const green = await sharp(docxMedia(parts, 'CV Source, image 1')).stats();
     expect(green.channels[1]!.mean).toBeGreaterThan(100);
     expect(green.channels[0]!.mean).toBe(0);

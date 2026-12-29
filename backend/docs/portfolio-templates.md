@@ -123,8 +123,8 @@ separate approval and implementation; SO3 covers the supported structure only.
 
 ## Page design (version 2, Dec 28 2026)
 
-PDF and DOCX follow the layout of a senior's approved portfolio. The chapter
-artwork is our own; nothing from that portfolio is stored in the repository.
+PDF and DOCX follow the page order and layout of a senior's approved portfolio,
+not its colors or artwork; nothing from that portfolio is stored in the repository.
 
 - Title page: a seal at each margin with the school name in script (Pinyon
   Script, only when it is typed in mixed case) and the program between them; the
@@ -132,8 +132,9 @@ artwork is our own; nothing from that portfolio is stored in the repository.
   Built-in labels are not printed; a label the student rewords is. Long details
   first use up the open space, then a second page (DOCX asks to shorten them).
 - Contents: "Chapter N: name", then folders, then files, with dot leaders.
-- Chapter and folder pages: `chapter-cover.jpg` with Poppins headings that shrink
-  to fit, never splitting a word.
+- Chapter and folder pages: plain white, with dark Poppins headings that shrink to
+  fit, never splitting a word. No background or accent color, so portfolios do not
+  all carry one student's design (lloyd, Dec 29 2026).
 - Pictures, and one-page PDFs in Certificates and Other Achievements, sit under
   their heading with the description and reflection below them. Prose is
   justified; lines typed with a dash or bullet become bullets. All other PDFs
